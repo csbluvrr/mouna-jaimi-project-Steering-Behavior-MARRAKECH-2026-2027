@@ -42,11 +42,12 @@ class SceneManager {
       return;
     }
 
-    if (!this.current) {
+    if (!this.current || (data && data.skipOutTransition)) {
+      if (this.current) this.current.cleanup();
       this.current = next;
       this.currentName = name;
       this.current.init(data);
-      this.transTheme = 'default';
+      this.transTheme = (data && data.skipOutTransition) ? 'cream_in' : 'default';
       this.transPhase = 'IN';
       this.transT = 1;
       return;
@@ -89,7 +90,7 @@ class SceneManager {
 
   /** Décalage horizontal léger pour l'effet de glissement doux lors des transitions. */
   getSlideOffset() {
-    if (this.transPhase === 'IDLE') return 0;
+    if (this.transPhase === 'IDLE' || this.transTheme === 'cream_in') return 0;
     const ease = this.transT * this.transT * (3 - 2 * this.transT);
     return this.transPhase === 'OUT' ? -Math.round(ease * 20) : Math.round(ease * 20);
   }
@@ -205,6 +206,10 @@ class SceneManager {
         const d = sz + 14 + (i % 2) * 10;
         g.rect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 2, 2);
       }
+    } else if (this.transTheme === 'cream_in') {
+      // Prolongement harmonieux du zoom Switch -> Hub : simple fondu crème sans glissement !
+      g.fill(255, 248, 224, Math.round(ease * 255));
+      g.rect(0, 0, vw, vh);
     } else {
       // Transition pastel douce (Hub / Title)
       g.fill(48, 34, 46, Math.round(ease * 242));

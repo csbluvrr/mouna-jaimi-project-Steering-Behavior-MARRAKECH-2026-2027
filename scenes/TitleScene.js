@@ -405,7 +405,7 @@ class TitleScene extends Scene {
         : 1 - Math.pow(-2 * this.zoomT + 2, 3) / 2;
       if (this.zoomT >= 1) {
         this.zooming = false;
-        this.game.scenes.switchTo('hub');
+        this.game.scenes.switchTo('hub', { skipOutTransition: true });
         return;
       }
     }
@@ -439,9 +439,9 @@ class TitleScene extends Scene {
     }
     g.pop();
 
-    // Fondu crème chaleureux sur la fin du zoom pour une entrée magique dans le Hub
+    // Fondu crème chaleureux sur la fin du zoom (rejoint exactement le fondu entrant 'cream_in' du Hub !)
     if (this.zooming && ease > 0.68) {
-      const fa = Math.round(((ease - 0.68) / 0.32) * 235);
+      const fa = Math.round(((ease - 0.68) / 0.32) * 255);
       g.push();
       g.noStroke();
       g.fill(255, 248, 224, fa);
