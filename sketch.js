@@ -314,9 +314,15 @@ function setupFullscreenButton() {
       }
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) {
-        triggerMenuToggle();
+      if (e.repeat) return;
+      // Dans un mini-jeu, Échap ouvre/ferme d'abord son propre menu Pause (Reprendre / Recommencer / Retour)
+      const curScene = game.scenes ? game.scenes.current : null;
+      const bookOpen = game.pauseMenu && game.pauseMenu.open;
+      if (!bookOpen && curScene && typeof curScene.handleEscape === 'function' &&
+          game.scenes.transPhase === 'IDLE' && curScene.handleEscape()) {
+        return;
       }
+      triggerMenuToggle();
     }
   }, true);
 

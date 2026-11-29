@@ -188,6 +188,12 @@ canvas {
   gap: 4px;
 }
 
+#derby-panel #dp-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 #derby-panel .dp-stats {
   background: #e8cfa6;
   border: 1.5px solid #6b4b5b;

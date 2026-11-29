@@ -6,9 +6,10 @@
  * - boundaries : reste dans le cadre visible du parc
  */
 class HubButterfly extends Vehicle {
-  constructor(x, y, assets) {
+  constructor(x, y, assets, bounds = [14, 78, 452, 168]) {
     super(x, y, random(0.45, 0.7), 0.05);
     this.assets = assets;
+    this.bounds = bounds; // Rectangle [x, y, w, h] dans lequel le papillon reste (son aile du parc)
     this.vel = p5.Vector.random2D().mult(this.maxSpeed);
     this.distanceCercle = 18;
     this.wanderRadius = 9;
@@ -21,7 +22,10 @@ class HubButterfly extends Vehicle {
       if (!v.mooRef) return createVector(0, 0);
       return v.flee(v.mooRef.pos, 42);
     }, 2.5, true);
-    this.behaviors.add('boundaries', (v) => v.boundaries(14, 78, 452, 168, 18), 2.0, true);
+    this.behaviors.add('boundaries', (v) => {
+      const [bx, by, bw, bh] = v.bounds;
+      return v.boundaries(bx, by, bw, bh, 18);
+    }, 2.0, true);
   }
 
   step(moo) {

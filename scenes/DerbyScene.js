@@ -5,8 +5,8 @@
  *    avec panneau latéral de curseurs (rayons, portée, population, couches, neurones,
  *    mutation, activation), vitesse 1x/5x/20x, visualisation du réseau, sauvegarde/chargement
  *    des poids + configurations dans localStorage, et arrêt automatique quand >= 60% finissent un tour.
- * 2) Race Day : course immédiate avec cerveaux sauvegardés + cerveau pré-entraîné inclus,
- *    compte à rebours, classement en direct, couronne sur le leader, bottes de foin cliquables
+ * 2) Race Day : course avec un cerveau choisi par couloir (sauvegardé, champion de la session,
+ *    ou pilote à règles sans réseau de neurones si rien n'est encore entraîné), compte à rebours, classement en direct, couronne sur le leader, bottes de foin cliquables
  *    (comportement avoid), podium et tickets !
  */
 class DerbyScene extends Scene {
@@ -63,6 +63,7 @@ class DerbyScene extends Scene {
     this.fx = [];
     this.raceCountdown = 0;
     this.raceStandings = [];
+    this.raceLaneChoices = new Array(8).fill('auto'); // Pilote choisi pour chacun des 8 couloirs de Race Day
     this.panelEl = null;
     this.inspectorEl = null;
     this.inspectorSel = null;
@@ -267,28 +268,40 @@ class DerbyScene extends Scene {
     for (let i = 0; i < 8; i++) {
       let brain = null;
       let cfg = { ...this.config };
-      let label = DerbyBunny.NAMES[i];
+      const label = DerbyBunny.NAMES[i];
+      let driver = 'Rule driver';
 
-      if (i < saved.length && saved[i].brainData) {
-        try {
-          brain = NeuralNetwork.deserialize(saved[i].brainData);
-          cfg = { ...cfg, ...saved[i].config };
-          label = saved[i].name || label;
-        } catch (e) {
-          cfg.useRuleFallback = true;
-        }
-      } else if (i === saved.length && this.bestBrainEver) {
-        brain = this.bestBrainEver.copy();
-        label = 'Champ G' + this.generation;
-      } else {
-        cfg.useRuleFallback = true;
+      // Choix du pilote pour ce couloir (menu "Race Grid" du panneau Training Lab) :
+      // 'auto' = cerveaux sauvegardés dans l'ordre, puis champion de la session, puis pilote à règles
+      // 'saved:k' = cerveau sauvegardé n°k | 'champ' = meilleur cerveau de la session | 'rule' = pilote à règles
+      let choice = this.raceLaneChoices[i] || 'auto';
+      if (choice === 'auto') {
+        if (i < saved.length) choice = 'saved:' + i;
+        else if (i === saved.length && this.bestBrainEver) choice = 'champ';
+        else choice = 'rule';
       }
+
+      if (choice.startsWith('saved:')) {
+        const entry = saved[Number(choice.slice(6))];
+        try {
+          brain = NeuralNetwork.deserialize(entry.brainData);
+          cfg = { ...cfg, ...entry.config };
+          driver = entry.name || 'Saved brain';
+        } catch (e) {
+          brain = null;
+        }
+      } else if (choice === 'champ' && this.bestBrainEver) {
+        brain = this.bestBrainEver.copy();
+        driver = 'Champ G' + this.generation;
+      }
+      if (!brain) cfg.useRuleFallback = true;
 
       const offset = (i - 3.5) * 2.2;
       const nx = sx - Math.sin(heading) * offset;
       const ny = sy + Math.cos(heading) * offset;
       const bunny = new DerbyBunny(nx, ny, heading, cfg, this.game.assets, brain, i, label);
       bunny.maxSpeed = 2.12 + random(-0.08, 0.18);
+      bunny.driverLabel = brain ? driver : 'Rule driver';
       this.bunnies.push(bunny);
     }
   }
@@ -322,7 +335,7 @@ class DerbyScene extends Scene {
 
     const entry = {
       name: 'Brain G' + this.generation + ' (' + Math.round(this.bestFitnessEver) + ')',
-      config: { ...this.config },
+      config: this.configForBrain(targetBrain),
       brainData: targetBrain.serialize(),
       savedAt: new Date().toISOString()
     };
@@ -337,6 +350,20 @@ class DerbyScene extends Scene {
     this.game.save.save();
     this.game.sound.playSfx('success_bell', 0.8);
     this.refreshSavedDropdown();
+  }
+
+  /**
+   * Configuration réellement utilisée par un cerveau (topologie lue sur le réseau lui-même) :
+   * les curseurs ont pu changer depuis l'entraînement de ce cerveau.
+   */
+  configForBrain(brain) {
+    return {
+      ...this.config,
+      rayCount: brain.input_nodes - 1,
+      hiddenNodes: brain.hidden_nodes,
+      hiddenLayers: brain.hidden_layers,
+      activation: brain.activation
+    };
   }
 
   loadSavedBrain(index) {
@@ -809,6 +836,8 @@ class DerbyScene extends Scene {
       </div>
       <input id="dp-import-file" type="file" accept=".json,application/json" style="display:none" />
       <select id="dp-saved-list"><option value="">-- Load Saved Brain --</option></select>
+      <div class="dp-title">RACE GRID (brain per lane)</div>
+      <div id="dp-lanes"></div>
       <button id="dp-back" class="dp-btn dp-back">Back to Fair</button>
     `;
     el.style.display = Vehicle.debug ? 'flex' : 'none';
@@ -922,6 +951,44 @@ class DerbyScene extends Scene {
       opt.textContent = b.name;
       sel.appendChild(opt);
     });
+    this.refreshLaneSelects();
+  }
+
+  /** Reconstruit les 8 menus "Race Grid" : choix du cerveau (sauvegardé, champion ou pilote à règles) par couloir. */
+  refreshLaneSelects() {
+    if (!this.panelEl) return;
+    const wrap = this.panelEl.querySelector('#dp-lanes');
+    if (!wrap) return;
+    const list = this.game.save.data.savedBrains || [];
+    const options = [
+      ['auto', 'Auto'],
+      ['rule', 'Rule driver (no NN)'],
+      ['champ', 'Session champion']
+    ].concat(list.map((b, k) => ['saved:' + k, b.name]));
+
+    wrap.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const lbl = document.createElement('label');
+      lbl.textContent = (i + 1) + '. ' + DerbyBunny.NAMES[i];
+      const sel = document.createElement('select');
+      for (const [value, text] of options) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = text;
+        sel.appendChild(opt);
+      }
+      // Un cerveau sauvegardé supprimé ou décalé revient sur "Auto"
+      if (!options.some(([value]) => value === this.raceLaneChoices[i])) {
+        this.raceLaneChoices[i] = 'auto';
+      }
+      sel.value = this.raceLaneChoices[i];
+      sel.addEventListener('change', () => {
+        this.raceLaneChoices[i] = sel.value;
+        if (this.mode === 'RACE' && this.state === 'BETTING') this.prepareRaceGrid();
+      });
+      lbl.appendChild(sel);
+      wrap.appendChild(lbl);
+    }
   }
 
   updatePanelStats() {
@@ -979,7 +1046,7 @@ class DerbyScene extends Scene {
     if (!targetBrain) return;
     const payload = {
       name: 'MooDerby_G' + this.generation + '_Fit' + Math.round(this.bestFitnessEver),
-      config: { ...this.config },
+      config: this.configForBrain(targetBrain),
       brainData: targetBrain.serialize(),
       exportedAt: new Date().toISOString()
     };
@@ -1283,7 +1350,7 @@ class DerbyScene extends Scene {
 
     const lines = [
       '• WATCH & BET: Pick a bunny, bet tickets (1st = 3x, Top 3 = 1.5x),',
-      '  and watch randomly selected pre-trained AI racers!',
+      '  racers drive with your saved brains (rule driver if none yet)!',
       '• TRAINING LAB: Open the Neuroevolution trainer (TF.js), adjust',
       '  rays, layers, neurons & mutation, and save your own brains!',
       '• Click the track during a race to drop hay bales (avoid AI).'
@@ -1371,9 +1438,12 @@ class DerbyScene extends Scene {
       const sp = assets.getSheetFrame('characters/animals/bunnies/bunny_' + colName + '.png', 32, 32, 0, 0);
       if (sp) g.image(sp, c.x + 2, c.y + 4);
       const bName = b ? b.name : DerbyBunny.NAMES[c.idx];
-      PixelUI.txt(g, font, bName, c.x + 34, c.y + 10, sel ? g.color(62, 108, 70) : g.color(107, 75, 91), LEFT, 8, 52);
+      PixelUI.txt(g, font, bName, c.x + 34, c.y + 6, sel ? g.color(62, 108, 70) : g.color(107, 75, 91), LEFT, 8, 52);
+      // Pilote de ce lapin : réseau de neurones sauvegardé / champion, ou pilote à règles
+      const driver = b && b.driverLabel ? b.driverLabel : 'Rule driver';
+      PixelUI.txt(g, font, driver, c.x + 34, c.y + 17, b && b.brain ? g.color(64, 110, 160) : g.color(144, 98, 93), LEFT, 6.5, 52);
       if (sel) {
-        PixelUI.txt(g, font, 'PICKED', c.x + 34, c.y + 23, g.color(70, 130, 78), LEFT, 7);
+        PixelUI.txt(g, font, 'PICKED', c.x + 34, c.y + 27, g.color(70, 130, 78), LEFT, 7);
       }
     }
 
@@ -1566,6 +1636,20 @@ class DerbyScene extends Scene {
     }
   }
 
+  /** Appelé par sketch.js sur Échap : pause / reprise de la course ou de l'entraînement. */
+  handleEscape() {
+    if (this.state === 'INTRO') {
+      this.backToHub();
+      return true;
+    }
+    if (this.state === 'RUNNING' || this.state === 'PAUSED') {
+      this.state = this.state === 'RUNNING' ? 'PAUSED' : 'RUNNING';
+      this.game.sound.playSfx('ui_click');
+      return true;
+    }
+    return false;
+  }
+
   keyPressed(k, kc) {
     if (this.state === 'INTRO') {
       if (this.introIdx === undefined) this.introIdx = 0;
@@ -1598,8 +1682,6 @@ class DerbyScene extends Scene {
           this.state = 'RUNNING';
         }
         this.game.sound.playSfx('ui_click', 0.8);
-      } else if (kc === ESCAPE) {
-        this.backToHub();
       }
       return;
     }
@@ -1663,12 +1745,6 @@ class DerbyScene extends Scene {
           else this.startTraining(true);
         } else this.backToHub();
       }
-      return;
-    }
-    if (kc === ESCAPE) {
-      if (this.state === 'RUNNING') this.state = 'PAUSED';
-      else if (this.state === 'PAUSED') this.state = 'RUNNING';
-      else this.backToHub();
       return;
     }
     if (this.state === 'GRADUATED' || this.state === 'RACE_FINISH') {

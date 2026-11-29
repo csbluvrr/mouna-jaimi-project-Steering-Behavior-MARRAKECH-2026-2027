@@ -1,10 +1,11 @@
 /**
  * Moo, le personnage principal contrôlé par le joueur dans le Hub.
- * Hérite de Vehicle (règle d'architecture du cours : tout objet animé est un Vehicle),
- * mais utilise un déplacement de personnage principal simple, réactif et naturel :
- * - Clavier (Flèches / WASD / ZQSD) : déplacement direct immédiat sans inertie gênante.
- * - Clic souris : marche directement vers le point cliqué (arrive simple sans évitement parasite).
- * - Glissement propre contre les obstacles solides du décor.
+ * Hérite de Vehicle (règle d'architecture du cours : tout objet animé est un Vehicle) et se
+ * déplace uniquement par forces de steering (vitesse désirée - vitesse actuelle) via son BehaviorManager :
+ * - Clavier (Flèches / WASD / ZQSD) : 'keyboardSteer', maxForce élevé pour une réponse vive.
+ * - Clic souris : 'arriveClick', arrive() vers le point cliqué.
+ * - Glissement propre contre les obstacles solides du décor (collision AABB après intégration).
+ * Dans The Legend of Moo, Moo est piloté par une physique de plateformer (gravité, sauts) : voir FoxScene.
  */
 class Moo extends Vehicle {
   constructor(x, y, assets) {
@@ -20,6 +21,18 @@ class Moo extends Vehicle {
     this.isMoving = false;
     this.isRunning = false;
     this.runDust = [];
+
+    // Pilotage 100% Reynolds via BehaviorManager (maxForce élevé = réponse vive, sans inertie gênante) :
+    // - 'keyboardSteer' : vitesse désirée = direction des touches × maxSpeed (0 si aucune touche -> freinage)
+    // - 'arriveClick'   : arrive() vers le point cliqué à la souris
+    this.maxForce = 0.45;
+    this.inputDir = createVector(0, 0);
+    this.behaviors.add('keyboardSteer', (v) => {
+      const steer = p5.Vector.mult(v.inputDir, v.maxSpeed).sub(v.vel);
+      steer.limit(v.maxForce);
+      return steer;
+    }, 1.0, true);
+    this.behaviors.add('arriveClick', (v) => (v.targetPos ? v.arrive(v.targetPos) : createVector(0, 0)), 1.0, false);
   }
 
   /** Définit une destination cliquée à la souris. */
@@ -36,9 +49,10 @@ class Moo extends Vehicle {
   }
 
   /**
-   * Déplacement classique de personnage principal :
-   * 1) Si une touche directionnelle est maintenue, déplacement direct immédiat.
-   * 2) Sinon, si un point a été cliqué, marche directe jusqu'au point.
+   * Déplacement du personnage principal par steering :
+   * 1) Si une touche directionnelle est maintenue -> 'keyboardSteer' vers cette direction.
+   * 2) Sinon, si un point a été cliqué -> 'arriveClick' (arrive) jusqu'au point.
+   * 3) Sinon -> 'keyboardSteer' avec une vitesse désirée nulle (freinage doux).
    */
   step(solids, walkBounds) {
     let kx = 0;
@@ -54,25 +68,34 @@ class Moo extends Vehicle {
     this.maxSpeed = wantRun ? this.runSpeed : this.walkSpeed;
 
     if (kx !== 0 || ky !== 0) {
-      // Déplacement clavier direct (annule une éventuelle destination cliquée)
+      // Une touche directionnelle annule une éventuelle destination cliquée
       this.targetPos = null;
       const len = Math.hypot(kx, ky);
-      this.vel.set((kx / len) * this.maxSpeed, (ky / len) * this.maxSpeed);
-    } else if (this.targetPos) {
-      // Marche directe vers le point cliqué
-      const dx = this.targetPos.x - this.pos.x;
-      const dy = this.targetPos.y - this.pos.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 1.8) {
-        this.stop();
-      } else {
-        const speed = dist < this.rayonZoneDeFreinage
-          ? Math.max(0.45, this.maxSpeed * (dist / this.rayonZoneDeFreinage))
-          : this.maxSpeed;
-        this.vel.set((dx / dist) * speed, (dy / dist) * speed);
-      }
+      this.inputDir.set(kx / len, ky / len);
     } else {
-      // Aucune entrée -> arrêt net
+      this.inputDir.set(0, 0);
+    }
+
+    // Destination cliquée atteinte -> arrêt
+    if (this.targetPos && p5.Vector.dist(this.pos, this.targetPos) < 1.8) {
+      this.stop();
+    }
+
+    // Clic en cours -> arrive() ; sinon pilotage clavier (qui freine jusqu'à l'arrêt sans touche)
+    if (this.targetPos) {
+      this.behaviors.deactivate('keyboardSteer');
+      this.behaviors.activate('arriveClick');
+    } else {
+      this.behaviors.deactivate('arriveClick');
+      this.behaviors.activate('keyboardSteer');
+    }
+
+    // Intégration d'Euler (le déplacement de pos est fait plus bas, avec glissement contre les obstacles)
+    this.applyManagedBehaviors();
+    this.vel.add(this.acc);
+    this.vel.limit(this.maxSpeed);
+    this.acc.set(0, 0);
+    if (!this.targetPos && this.inputDir.magSq() === 0 && this.vel.magSq() < 0.01) {
       this.vel.set(0, 0);
     }
 

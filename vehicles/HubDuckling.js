@@ -1,8 +1,12 @@
 /**
  * Caneton d'ambiance autour de la mare du Hub (sous-classe de Vehicle).
  * Combine wander + separation + boundaries autour de la mare via BehaviorManager.
+ * La zone de nage correspond à la mare du Hub (centre 152, 212) : x = 122..170, y = 204..222
+ * (pos.x est le bord gauche du sprite 16x16, dessiné 15 px au-dessus de pos.y).
  */
 class HubDuckling extends Vehicle {
+  static SWIM_ZONE = [122, 204, 48, 18];
+
   constructor(x, y, assets) {
     super(x, y, 0.35, 0.03);
     this.assets = assets;
@@ -15,7 +19,8 @@ class HubDuckling extends Vehicle {
 
     this.behaviors.add('wander', (v) => v.wander(), 0.9, true);
     this.behaviors.add('separation', (v) => v.separation(v.flockRef, 18), 1.4, true);
-    this.behaviors.add('boundaries', (v) => v.boundaries(348, 200, 112, 46, 12), 2.5, true);
+    const [zx, zy, zw, zh] = HubDuckling.SWIM_ZONE;
+    this.behaviors.add('boundaries', (v) => v.boundaries(zx, zy, zw, zh, 6), 2.5, true);
   }
 
   step(ducklings) {

@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261129b';
+const ASSET_VER = 'v=20261129e';
 
 class AssetManager {
   constructor() {
@@ -121,12 +121,7 @@ class AssetManager {
       files.add(zBase + 'Props/PNG/sprFancyPot.png');
       files.add(zBase + 'Props/PNG/sprBluePot.png');
 
-      // Ressources Caterpillar Crawl (Snake) + effets communs
-      ['green', 'pink', 'blue', 'gold'].forEach((col) => {
-        files.add('minigames/pokemoo/legacy_caterpillar/caterpillar_head_' + col + '.png');
-        files.add('minigames/pokemoo/legacy_caterpillar/caterpillar_body_' + col + '.png');
-        files.add('minigames/pokemoo/legacy_caterpillar/caterpillar_tail_' + col + '.png');
-      });
+      // Ressources PokéMoo (Snake) + effets communs
       files.add('world/items/plants_items.png');
       files.add('fx/sparkle_4frames_9x9.png');
       files.add('fx/confetti_6colors_3x3.png');
@@ -146,10 +141,7 @@ class AssetManager {
         files.add('characters/animals/bunnies/bunny_' + c + '.png');
       });
 
-      // Ressources Fox Showdown
-      files.add('characters/animals/fox/fox_sheet.png');
-      files.add('minigames/legend_of_moo/legacy_fox/projectile_acorn.png');
-      files.add('minigames/legend_of_moo/legacy_fox/projectile_carrot.png');
+      // Ressources The Legend of Moo (icônes de secours des bonus + anneau de ramassage)
       files.add('minigames/legend_of_moo/legacy_fox/powerup_shield.png');
       files.add('minigames/legend_of_moo/legacy_fox/powerup_triple.png');
       files.add('minigames/legend_of_moo/legacy_fox/powerup_heal.png');

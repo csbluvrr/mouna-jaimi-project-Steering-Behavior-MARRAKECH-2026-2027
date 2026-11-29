@@ -659,6 +659,20 @@ class FoxScene extends Scene {
     }
   }
 
+  /** Appelé par sketch.js sur Échap : pause / reprise du duel, ou retour au Hub depuis l'intro. */
+  handleEscape() {
+    if (this.state === 'INTRO') {
+      this.backToHub();
+      return true;
+    }
+    if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+      this.state = this.state === 'PLAYING' ? 'PAUSED' : 'PLAYING';
+      this.game.sound.playSfx('ui_click');
+      return true;
+    }
+    return false;
+  }
+
   keyPressed(k, kc) {
     if (this.state === 'INTRO') {
       if (k === ' ' || kc === ENTER) {

@@ -16,7 +16,10 @@ class DerbyBunny extends Vehicle {
   constructor(startX, startY, startHeading, config, assets, brain = null, colourIdx = 0, customName = null) {
     super(startX, startY, 2.35, 0.25);
     this.assets = assets;
-    this.config = config;
+    // Un cerveau fourni impose son nombre de rayons (entrées - 1 pour la vitesse) : on peut ainsi
+    // faire courir un cerveau sauvegardé avec d'autres réglages que ceux des curseurs actuels.
+    this.config = brain ? { ...config, rayCount: brain.input_nodes - 1 } : config;
+    config = this.config;
     this.r = 4;
 
     this.colourIdx = colourIdx % DerbyBunny.COLOURS.length;
@@ -31,9 +34,10 @@ class DerbyBunny extends Vehicle {
     if (brain) {
       this.brain = brain;
     } else if (config.useRuleFallback) {
-      // Cerveau "pré-entraîné" heuristique livré par défaut pour Race Day immédiat
+      // Pilote à règles (PAS un réseau de neurones) : compare l'espace libre à gauche et à droite.
+      // Utilisé en Race Day tant qu'aucun cerveau n'a été entraîné/sauvegardé, et comme voiture-balai.
       this.brain = null;
-      this.isPretrained = true;
+      this.isRuleBased = true;
     } else {
       this.brain = new NeuralNetwork(config.rayCount + 1, config.hiddenNodes, 2, {
         hiddenLayers: config.hiddenLayers,
@@ -134,8 +138,8 @@ class DerbyBunny extends Vehicle {
       const out = this.brain.predict(inputs);
       steerOut = out[0];
       throttleOut = out[1];
-    } else if (this.isPretrained) {
-      // Cerveau pré-entraîné réactif pour que Race Day fonctionne dès le 1er clic
+    } else if (this.isRuleBased) {
+      // Pilote à règles : tourne vers le côté le plus dégagé, ralentit si l'avant est bouché
       const rc = this.config.rayCount;
       const half = rc >> 1;
       let leftSum = 0;

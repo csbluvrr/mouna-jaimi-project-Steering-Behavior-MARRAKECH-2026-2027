@@ -1,10 +1,10 @@
 /**
  * Mini-jeu 3 : Duckling Herder (Boids + textToPoints).
- * - Intro : les 20 canetons volent en arrive() sur les points de textToPoints
- *   pour former "3", "2", "1", "START!" puis éclatent en mode Boids.
+ * - Intro : les 32 Purins volent en arrive() sur les points de textToPoints
+ *   pour former "3", "2", "1", "GO!" puis éclatent en mode Boids.
  * - Volée : align + cohesion + separation + flee (bulle souris "shoo") + avoid + arrive(enclos).
  * - Quelques canetons rebelles (wander fort) + 1 oie grognon (pursue + wander).
- * - Objectif : rentrer au moins 15/20 canetons dans l'enclos avant le coucher du soleil (75s).
+ * - Objectif : rentrer au moins 24/32 Purins dans l'enclos avant le coucher du soleil (75s).
  */
 class DucklingScene extends Scene {
   constructor(game) {
@@ -175,7 +175,7 @@ class DucklingScene extends Scene {
       }
     }
 
-    // Victoire immédiate si tous les 20 canetons sont rentrés !
+    // Victoire immédiate si tous les Purins sont rentrés !
     if (this.inPenCount >= this.totalDucklings) {
       this.finishRound(true);
     }
@@ -550,7 +550,7 @@ class DucklingScene extends Scene {
       return;
     }
     if (this.state === 'PAUSED') {
-      if (PixelUI.pointInRect(mx, my, this.resumeBtn)) this.state = 'PLAYING';
+      if (PixelUI.pointInRect(mx, my, this.resumeBtn)) this.resumeFromPause();
       else if (PixelUI.pointInRect(mx, my, this.restartBtn)) this.resetRound(false);
       else if (PixelUI.pointInRect(mx, my, this.exitBtn)) this.backToHub();
       return;
@@ -561,21 +561,37 @@ class DucklingScene extends Scene {
     }
   }
 
+  /** Appelé par sketch.js sur Échap : pause / reprise de la manche, ou retour au Hub depuis l'intro. */
+  handleEscape() {
+    if (this.state === 'INTRO_CARD') {
+      this.backToHub();
+      return true;
+    }
+    if (this.state === 'PLAYING' || this.state === 'COUNTDOWN') {
+      this.stateBeforePause = this.state;
+      this.state = 'PAUSED';
+      this.game.sound.playSfx('ui_click');
+      return true;
+    }
+    if (this.state === 'PAUSED') {
+      this.resumeFromPause();
+      return true;
+    }
+    return false;
+  }
+
+  resumeFromPause() {
+    this.state = this.stateBeforePause || 'PLAYING';
+    this.game.sound.playSfx('ui_click');
+  }
+
   keyPressed(k, kc) {
     if (this.state === 'INTRO_CARD') {
       if (k === ' ' || kc === ENTER) {
         this.seenIntro = true;
         this.state = 'COUNTDOWN';
         this.game.sound.playSfx('countdown_tick', 0.7);
-      } else if (kc === ESCAPE) {
-        this.backToHub();
       }
-      return;
-    }
-    if (kc === ESCAPE) {
-      if (this.state === 'PLAYING') this.state = 'PAUSED';
-      else if (this.state === 'PAUSED') this.state = 'PLAYING';
-      else this.backToHub();
       return;
     }
     if (this.state === 'PAUSED') {
@@ -587,7 +603,7 @@ class DucklingScene extends Scene {
         this.pauseIdx = (this.pauseIdx + 1) % 3;
         this.game.sound.playSfx('ui_click', 0.5);
       } else if (k === ' ' || kc === ENTER) {
-        if (this.pauseIdx === 0) this.state = 'PLAYING';
+        if (this.pauseIdx === 0) this.resumeFromPause();
         else if (this.pauseIdx === 1) this.resetRound(false);
         else this.backToHub();
       }

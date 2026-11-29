@@ -10,7 +10,7 @@
 class GardenFruit extends Vehicle {
   constructor(x, y, type, assets, bounds = [14, 30, 452, 228]) {
     super(x, y, 0.9, 0.08);
-    this.type = type; // 'berry' | 'shy' | 'golden' | 'blueberry' | 'lemon'
+    this.type = type; // 'berry' | 'shy' | 'golden' (Scorbunnies) | 'blueberry' (Quick Ball) | 'double' (Rare Candy) | 'rotten' (Toxic Orb)
     this.assets = assets;
     this.bounds = bounds;
     this.r = 6;
@@ -62,7 +62,11 @@ class GardenFruit extends Vehicle {
       }, 1.3, true);
     }
     this.behaviors.add('avoidCorners', (v) => v.avoidCorners(), 1.8, true);
-    this.behaviors.add('avoidWalls', (v) => v.avoidWalls(), 1.4, true);
+    // Évitement anticipé des 4 murs du jardin : boundaries() du cours (marge 28 px)
+    this.behaviors.add('boundaries', (v) => {
+      const [bx, by, bw, bh] = v.bounds;
+      return v.boundaries(bx, by, bw, bh, 28);
+    }, 2.1, true);
     this.behaviors.add('avoidObstacles', (v) => v.avoid(v.obstaclesRef), 2.0, true);
   }
 
@@ -91,31 +95,6 @@ class GardenFruit extends Vehicle {
       }
     }
     return steerTotal;
-  }
-
-  /** Évitement anticipé des 4 murs droits du jardin. */
-  avoidWalls() {
-    const [bx, by, bw, bh] = this.bounds;
-    const m = 28;
-    let desired = null;
-    if (this.pos.x < bx + m) desired = createVector(this.maxSpeed, this.vel.y);
-    else if (this.pos.x > bx + bw - m) desired = createVector(-this.maxSpeed, this.vel.y);
-
-    if (this.pos.y < by + m) {
-      const dy = createVector(this.vel.x, this.maxSpeed);
-      desired = desired ? p5.Vector.add(desired, dy) : dy;
-    } else if (this.pos.y > by + bh - m) {
-      const dy = createVector(this.vel.x, -this.maxSpeed);
-      desired = desired ? p5.Vector.add(desired, dy) : dy;
-    }
-
-    if (desired) {
-      desired.setMag(this.maxSpeed);
-      const steer = p5.Vector.sub(desired, this.vel);
-      steer.limit(this.maxForce * 1.5);
-      return steer;
-    }
-    return createVector(0, 0);
   }
 
   /** Barrière physique absolue : impossible de toucher les 4 coins ou de traverser un obstacle. */
@@ -172,7 +151,6 @@ class GardenFruit extends Vehicle {
     // Un orbe toxique ne bouge jamais
     if (this.type === 'rotten') return false;
 
-    this.headRef = head;
     this.obstaclesRef = obstacles;
     this.normalSpeed = this.type === 'shy' ? vNorm * 1.15 : vNorm;
     this.evadeSpeed = this.type === 'shy' ? vEvade * 1.15 : vEvade;

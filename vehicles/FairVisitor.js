@@ -52,18 +52,61 @@ class FairVisitor extends Vehicle {
     this.othersRef = [];
     this.obstaclesRef = [];
 
+    this.sepRadius = 22;
+    this.behaviorSet = null;
+
     if (!stationary) {
       this.vel = p5.Vector.random2D().mult(speed * 0.7);
+      // Tous les comportements possibles sont enregistrés une fois ; useBehaviorSet() choisit
+      // lesquels sont actifs (et leurs poids) selon la routine en cours.
       this.behaviors.add('wander', (v) => v.wander(), 1.1, true);
-      this.behaviors.add('separation', (v) => v.separation(v.othersRef, 22), 1.4, true);
+      this.behaviors.add('separation', (v) => v.separation(v.othersRef, v.sepRadius), 1.4, true);
       this.behaviors.add('avoid', (v) => v.avoid(v.obstaclesRef), 2.1, true);
       this.behaviors.add('boundaries', (v) => {
         const [bx, by, bw, bh] = v.bounds;
         return v.boundaries(bx, by, bw, bh, 14);
       }, 2.3, true);
+      this.behaviors.add('arriveSpot', (v) => (v.destVec ? v.arrive(v.destVec, 18) : createVector(0, 0)), 1.25, false);
+      this.behaviors.add('arriveTrio', (v) => (v.trioTarget ? v.arrive(v.trioTarget, 16) : createVector(0, 0)), 1.35, false);
+      this.useBehaviorSet('free');
       if (this.parkSpots && this.parkSpots.length > 0 && !this.trioMode && this.kind !== 'new_bunny') {
         this.pickNextParkSpot();
       }
+    }
+  }
+
+  /**
+   * Configure le BehaviorManager selon l'activité du visiteur :
+   * - 'free' : errance libre (wander + boundaries + avoid + separation)
+   * - 'spot' : marche vers une attraction (arrive + avoid + separation)
+   * - 'trio' : marche en groupe vers le prochain lieu du Fun Gang (arrive + avoid + separation serrée)
+   */
+  useBehaviorSet(set) {
+    if (this.behaviorSet === set) return;
+    this.behaviorSet = set;
+    const b = this.behaviors;
+    const on = (name, weight) => {
+      b.activate(name);
+      b.changeWeight(name, weight);
+    };
+    ['wander', 'boundaries', 'arriveSpot', 'arriveTrio'].forEach((name) => b.deactivate(name));
+
+    if (set === 'trio') {
+      on('arriveTrio', 1.35);
+      on('avoid', 1.8);
+      on('separation', 0.85);
+      this.sepRadius = 16;
+    } else if (set === 'spot') {
+      on('arriveSpot', 1.25);
+      on('avoid', 2.0);
+      on('separation', 1.0);
+      this.sepRadius = 20;
+    } else {
+      on('wander', 1.1);
+      on('boundaries', 2.3);
+      on('avoid', 2.1);
+      on('separation', 1.4);
+      this.sepRadius = 22;
     }
   }
 
@@ -116,12 +159,8 @@ class FairVisitor extends Vehicle {
       } else if (this.trioTarget) {
         this.routineState = 'STROLL';
         this.maxSpeed = 0.72;
-        const arr = this.arrive(this.trioTarget, 16);
-        const av = this.avoid(this.obstaclesRef);
-        const sep = this.separation(this.othersRef, 16);
-        this.applyForce(arr.mult(1.35));
-        this.applyForce(av.mult(1.8));
-        this.applyForce(sep.mult(0.85));
+        this.useBehaviorSet('trio');
+        this.applyManagedBehaviors();
         this.update();
         if (Math.abs(this.vel.x) > 0.05) this.facingLeft = this.vel.x < 0;
       }
@@ -157,12 +196,8 @@ class FairVisitor extends Vehicle {
       } else {
         // STROLL : déplacement vers un vrai stand/attraction (arrive + avoid + separation) au lieu de tourner en rond !
         if (this.destVec && this.kind !== 'new_bunny') {
-          const arr = this.arrive(this.destVec, 18);
-          const av = this.avoid(this.obstaclesRef);
-          const sep = this.separation(this.othersRef, 20);
-          this.applyForce(arr.mult(1.25));
-          this.applyForce(av.mult(2.0));
-          this.applyForce(sep.mult(1.0));
+          this.useBehaviorSet('spot');
+          this.applyManagedBehaviors();
           this.update();
 
           const dxT = this.destVec.x - this.pos.x;
@@ -177,6 +212,7 @@ class FairVisitor extends Vehicle {
             this.vel.mult(0);
           }
         } else {
+          this.useBehaviorSet('free');
           this.applyManagedBehaviors();
           this.update();
           const [bx, by, bw, bh] = this.bounds;

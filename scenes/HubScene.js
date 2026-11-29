@@ -241,10 +241,6 @@ class HubScene extends Scene {
       new HubDuckling(150, 204, this.game.assets),
       new HubDuckling(164, 206, this.game.assets)
     ];
-    for (const d of this.ducklings) {
-      d.pondCenter = createVector(this.pondCenter.x, this.pondCenter.y);
-      d.pondRadius = 24;
-    }
 
     // 7. Visiteurs avec routines quotidiennes, conversations NPC-à-NPC et dialogues à choix [Space]
     this.visitors = [
@@ -517,10 +513,18 @@ class HubScene extends Scene {
     };
     this.applyFunGangHangoutActions();
 
-    // 8. Papillons répartis sur tout le parc
+    // 8. Papillons répartis sur tout le parc : 4 par aile, chacun confiné (boundaries) dans son aile
     this.butterflies = [];
+    const wingBounds = [
+      [-466, 78, 452, 168], // Aile Ouest
+      [14,   78, 452, 168], // Place Centrale
+      [494,  78, 452, 168]  // Aile Est
+    ];
     for (let i = 0; i < 12; i++) {
-      this.butterflies.push(new HubButterfly(random(-430, 910), random(108, 226), this.game.assets));
+      const wb = wingBounds[i % 3];
+      const bx = random(wb[0] + 20, wb[0] + wb[2] - 20);
+      const by = random(108, 226);
+      this.butterflies.push(new HubButterfly(bx, by, this.game.assets, wb));
     }
 
     this.game.sound.playMusic('hub');
@@ -1269,9 +1273,12 @@ class HubScene extends Scene {
       // WALK : Ralsei et Susie marchent en formation avec Kris jusqu'au prochain lieu
       fg.timer--;
       const stop = fg.stops[fg.stopIdx];
-      fg.kris.trioTarget = createVector(stop.x, stop.y);
-      fg.ralsei.trioTarget = createVector(stop.x + 24, stop.y + 2);
-      fg.susie.trioTarget = createVector(stop.x - 24, stop.y + 4);
+      for (let i = 0; i < members.length; i++) {
+        const tgt = stop.x + offsets[i][0];
+        const tgy = stop.y + offsets[i][1];
+        if (members[i].trioTarget) members[i].trioTarget.set(tgt, tgy);
+        else members[i].trioTarget = createVector(tgt, tgy);
+      }
 
       const allArrived = members.every((m) =>
         m.trioTarget && p5.Vector.dist(m.pos, m.trioTarget) < 16

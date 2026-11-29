@@ -187,7 +187,13 @@ class SnakeScene extends Scene {
       obs.homeY = oy;
       obs.patrol = o.patrol || null;
       obs.patrolPhase = idx * 1.4;
-      if (obs.patrol) obs.maxSpeed = 1.2;
+      if (obs.patrol) {
+        // Obstacle mobile : il suit son point de patrouille avec arrive() (vrai Vehicle à maxSpeed > 0)
+        obs.maxSpeed = 2.0;
+        obs.maxForce = 0.4;
+        obs.rayonZoneDeFreinage = 10;
+        obs.patrolTarget = createVector(ox, oy);
+      }
       return obs;
     });
 
@@ -362,14 +368,16 @@ class SnakeScene extends Scene {
     // 1. Déplacement de la chenille (instantané au clavier par défaut, ou steering force)
     this.caterpillar.step(mx, my);
 
-    // 1.5. Mise à jour des obstacles patrouilleurs mobiles (via vitesse Vehicle)
+    // 1.5. Obstacles patrouilleurs : le point de patrouille oscille sur son rail, l'obstacle le suit avec arrive()
     for (const obs of this.obstacles) {
       if (obs.patrol) {
         obs.patrolPhase += obs.patrol.speed;
-        const targetX = obs.homeX + Math.sin(obs.patrolPhase) * obs.patrol.dx;
-        const targetY = obs.homeY + Math.sin(obs.patrolPhase) * obs.patrol.dy;
-        obs.vel.set(targetX - obs.pos.x, targetY - obs.pos.y);
-        obs.pos.add(obs.vel);
+        obs.patrolTarget.set(
+          obs.homeX + Math.sin(obs.patrolPhase) * obs.patrol.dx,
+          obs.homeY + Math.sin(obs.patrolPhase) * obs.patrol.dy
+        );
+        obs.applyForce(obs.arrive(obs.patrolTarget));
+        obs.update();
       }
     }
 
@@ -1020,20 +1028,28 @@ class SnakeScene extends Scene {
     }
   }
 
+  /**
+   * Appelé par sketch.js sur Échap : met en pause / reprend la manche, ou quitte la carte d'intro.
+   * Renvoie false pour laisser le livre-menu global s'ouvrir (écrans de fin).
+   */
+  handleEscape() {
+    if (this.state === 'INTRO') {
+      this.backToHub();
+      return true;
+    }
+    if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+      this.togglePause();
+      return true;
+    }
+    return false;
+  }
+
   keyPressed(k, kc) {
     if (this.state === 'INTRO') {
       if (k === ' ' || kc === ENTER) {
         this.seenIntro = true;
         this.state = 'PLAYING';
-      } else if (kc === ESCAPE) {
-        this.backToHub();
       }
-      return;
-    }
-
-    if (kc === ESCAPE) {
-      if (this.state === 'PLAYING' || this.state === 'PAUSED') this.togglePause();
-      else this.backToHub();
       return;
     }
 
