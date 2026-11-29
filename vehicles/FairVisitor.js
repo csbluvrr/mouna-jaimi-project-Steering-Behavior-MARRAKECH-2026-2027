@@ -383,7 +383,7 @@ class FairVisitor extends Vehicle {
     const activeEmote = this.showBubble
       ? this.emote
       : (this.trioAction && this.trioAction.emote ? this.trioAction.emote : (this.routineState === 'CHAT' ? this.chatEmote : pauseEmote));
-    if (activeEmote) {
+    if (activeEmote && !this.suppressEmote) {
       // Frames 0-2 = bulle vide qui s'ouvre : on ne garde qu'un très court "pop" avant l'icône (frame 3)
       const emFrame = this.emoteTimer < 3 ? 2 : 3;
       const emPath = 'characters/npcs/tiny_neighbours/emotes/' + activeEmote + '_emote_16x16.png';

@@ -1052,6 +1052,13 @@ class HubScene extends Scene {
       }
     }
 
+    // Masquer la bulle d'émote du PNJ ciblé quand sa bulle de dialogue (•••) est affichée (évite tout chevauchement)
+    const showSpeechTarget = this.nearbyVisitor && !this.promptTrigger && !this.activeDialogue &&
+      !this.overlay && !this.mapOverlay && (!this.prizeShop || !this.prizeShop.open);
+    for (const v of this.visitors) {
+      v.suppressEmote = Boolean(showSpeechTarget && v === this.nearbyVisitor);
+    }
+
     if (
       this.promptTrigger &&
       this.promptTrigger !== prevTrigger &&
