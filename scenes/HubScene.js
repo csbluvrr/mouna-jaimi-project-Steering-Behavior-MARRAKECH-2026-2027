@@ -2376,58 +2376,60 @@ class HubScene extends Scene {
     if (img) g.image(img, x - 4, y - 9, 14, 14);
   }
 
-  /** Esplanade pavée en mosaïque de pierre entourant la Fontaine à Vœux (100% marchable). */
+  /** Esplanade de la Fontaine à Vœux fusionnée en 2 passes avec le chemin sable principal (zéro coupure !). */
   drawFountainPlazaGround(g, cx, cy) {
     g.push();
     g.noStroke();
 
-    // Allée nord reliant le chemin principal à l'esplanade de la fontaine
-    g.fill(158, 134, 126);
-    g.rect(cx - 14, cy - 36, 28, 20);
-    g.fill(236, 222, 194);
-    g.rect(cx - 12, cy - 35, 24, 18);
+    // Passe 1 : Bordure terre chaude identique au chemin principal (rgb(198, 168, 124))
+    g.fill(198, 168, 124);
+    g.rect(cx - 20, cy - 38, 40, 26, 4);
+    g.ellipse(cx, cy + 1, 118, 54);
+    // Petits pavés de transition douce sur les côtés (intègre naturellement le parvis à l'herbe)
+    g.ellipse(cx - 62, cy + 2, 10, 6);
+    g.ellipse(cx + 62, cy + 2, 10, 6);
 
-    // Grand parvis ovale pavé (contour pierre + pavés crème + anneau mosaïque rose-doré)
-    g.fill(134, 110, 114);
-    g.ellipse(cx, cy + 2, 118, 56);
-    g.fill(232, 218, 192);
-    g.ellipse(cx, cy + 1, 114, 52);
-    g.fill(244, 234, 210);
-    g.ellipse(cx, cy + 1, 96, 44);
+    // Passe 2 : Sable crème exactement assorti à la promenade Est (efface la jointure avec le chemin !)
+    g.fill(234, 212, 168);
+    g.rect(cx - 17, cy - 44, 34, 34);
+    g.ellipse(cx, cy + 1, 112, 48);
+    g.ellipse(cx - 62, cy + 2, 8, 4);
+    g.ellipse(cx + 62, cy + 2, 8, 4);
 
-    // Anneau décoratif en briques pastel autour du bassin
+    // Passe 3 : Douce incrustation de pavés crème chauds autour du bassin (sans contour sombre dur)
+    g.fill(244, 230, 198);
+    g.ellipse(cx, cy + 1, 90, 38);
     g.noFill();
-    g.stroke(214, 178, 152);
-    g.strokeWeight(1.5);
-    g.ellipse(cx, cy + 1, 78, 35);
-    g.stroke(189, 144, 142, 150);
+    g.stroke(208, 178, 138, 145);
     g.strokeWeight(1);
-    for (let i = 0; i < 12; i++) {
-      const a = (TWO_PI * i) / 12;
+    g.ellipse(cx, cy + 1, 90, 38);
+    g.ellipse(cx, cy + 1, 72, 30);
+    for (let i = 0; i < 10; i++) {
+      const a = (TWO_PI * i) / 10;
       g.line(
         Math.round(cx + Math.cos(a) * 32),
         Math.round(cy + 1 + Math.sin(a) * 14),
-        Math.round(cx + Math.cos(a) * 54),
-        Math.round(cy + 1 + Math.sin(a) * 24)
+        Math.round(cx + Math.cos(a) * 44),
+        Math.round(cy + 1 + Math.sin(a) * 19)
       );
     }
 
-    // 4 petits parterres fleuris aux 4 coins diagonaux de l'esplanade
+    // Petites touffes fleuries douces posées naturellement en bordure d'herbe
     g.noStroke();
     const beds = [
-      { x: cx - 44, y: cy - 12, col: [248, 156, 182] },
-      { x: cx + 44, y: cy - 12, col: [252, 222, 124] },
+      { x: cx - 44, y: cy - 13, col: [248, 156, 182] },
+      { x: cx + 44, y: cy - 13, col: [252, 222, 124] },
       { x: cx - 42, y: cy + 18, col: [164, 214, 244] },
       { x: cx + 42, y: cy + 18, col: [248, 156, 182] }
     ];
     for (const bd of beds) {
-      g.fill(107, 75, 91);
-      g.ellipse(bd.x, bd.y, 14, 8);
-      g.fill(118, 178, 102);
-      g.ellipse(bd.x, bd.y - 1, 12, 6);
+      g.fill(118, 176, 94);
+      g.ellipse(bd.x, bd.y, 13, 6);
+      g.fill(144, 198, 108);
+      g.ellipse(bd.x, bd.y - 1, 10, 4);
       g.fill(bd.col[0], bd.col[1], bd.col[2]);
-      g.rect(bd.x - 4, bd.y - 3, 2, 2);
-      g.rect(bd.x + 1, bd.y - 2, 2, 2);
+      g.rect(bd.x - 4, bd.y - 2, 2, 2);
+      g.rect(bd.x + 2, bd.y - 2, 2, 2);
       g.fill(255, 246, 188);
       g.rect(bd.x - 1, bd.y - 1, 2, 2);
     }
