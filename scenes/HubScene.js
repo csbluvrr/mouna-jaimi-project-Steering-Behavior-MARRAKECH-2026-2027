@@ -79,6 +79,12 @@ class HubScene extends Scene {
     this.showTicketCheat = false;
     this.ticketPlusBtn = { x: 66, y: 6, w: 18, h: 16 };
 
+    // Secret de la sortie sud : pousser le mur invisible 14s puis taper "140105" -> Maison & Chambre de Moo !
+    this.secretGatePushSec = 0;
+    this.secretGateReady = false;
+    this.secretGateOpen = false;
+    this.secretCodeBuf = '';
+
     this.ambientSoundTimer = 260;
     this.toast = '';
     this.toastUntil = 0;
@@ -92,6 +98,10 @@ class HubScene extends Scene {
     this.activeDialogue = null;
     this.wishModalOpen = false;
     this.closeWishModal();
+    this.secretGatePushSec = 0;
+    this.secretGateReady = false;
+    this.secretGateOpen = Boolean(data && data.fromHouse);
+    this.secretCodeBuf = '';
     this.fx = [];
 
     // 1. Sols pré-rendus propres & cohérents pour les 3 ailes [-480..0], [0..480], [480..960]
@@ -887,7 +897,36 @@ class HubScene extends Scene {
         this.game.sound.playSfx('ui_click', 0.5);
       }
     } else {
-      this.moo.step(this.solids, this.walkBounds);
+      // Si le passage secret sud est ouvert et que Moo est dans l'allée d'entrée, elle peut marcher au-delà du mur !
+      const inExitLane = this.moo.pos.x >= 214 && this.moo.pos.x <= 266;
+      const activeBounds = (this.secretGateOpen && inExitLane)
+        ? [this.walkBounds[0], this.walkBounds[1], this.walkBounds[2], 274]
+        : this.walkBounds;
+      this.moo.step(this.solids, activeBounds);
+
+      // Détection secrète : pousser vers le bas contre le mur invisible de la sortie sud pendant >= 14 secondes
+      const pushingDown = keyIsDown(DOWN_ARROW) || keyIsDown(83);
+      if (!this.secretGateOpen && inExitLane && this.moo.pos.y >= 229 && pushingDown) {
+        const dtSec = Math.min(0.05, (typeof deltaTime === 'number' ? deltaTime : 16.6) / 1000);
+        this.secretGatePushSec += dtSec;
+        if (this.secretGatePushSec >= 14 && !this.secretGateReady) {
+          this.secretGateReady = true;
+          this.game.sound.playSfx('squeak_1', 0.45);
+          for (let k = 0; k < 8; k++) {
+            this.fx.push(new SparkleFX(240 + random(-18, 18), 240 + random(-6, 6), 'sparkle'));
+          }
+        }
+      } else if (!this.secretGateReady) {
+        this.secretGatePushSec = Math.max(0, this.secretGatePushSec - 0.04);
+      }
+
+      // Une fois le passage secret ouvert, suivre le chemin vers le sud mène à la Maison & Chambre de Moo !
+      if (this.secretGateOpen && inExitLane && this.moo.pos.y >= 262) {
+        this.moo.stop();
+        this.game.sound.playSfx('success_bell', 0.8);
+        this.game.scenes.switchTo('house', { area: 'EXTERIOR' });
+        return;
+      }
     }
 
     // Glissement de caméra continu ultra-fluide
@@ -3698,6 +3737,21 @@ class HubScene extends Scene {
       }
       this.secretLastWasN = false;
       this.secretStarCount = 0;
+    }
+
+    // Code secret "140105" après avoir poussé le mur invisible sud pendant >= 14 secondes !
+    if (this.secretGateReady && !this.secretGateOpen && k >= '0' && k <= '9') {
+      this.secretCodeBuf = (this.secretCodeBuf + k).slice(-6);
+      if (this.secretCodeBuf === '140105') {
+        this.secretGateOpen = true;
+        this.secretCodeBuf = '';
+        this.game.sound.playSfx('success_bell', 0.95);
+        for (let i = 0; i < 18; i++) {
+          this.fx.push(new SparkleFX(240 + random(-24, 24), 244 + random(-8, 12), 'confetti'));
+        }
+        this.showToast('The southern path opens... Follow it outside!', 3000);
+        return;
+      }
     }
 
     if (k === 't' || k === 'T') {

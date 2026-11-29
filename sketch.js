@@ -353,6 +353,7 @@ function setup() {
   game.scenes.register('ducklings', new DucklingScene(game));
   game.scenes.register('derby', new DerbyScene(game));
   game.scenes.register('fox', new FoxScene(game));
+  game.scenes.register('house', new HouseScene(game));
 
   // Chargement des ressources puis ouverture de l'écran titre
   game.assets.loadAll(() => {
