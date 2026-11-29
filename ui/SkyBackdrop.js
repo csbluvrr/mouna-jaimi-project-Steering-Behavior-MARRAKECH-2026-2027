@@ -283,24 +283,22 @@ class SkyBackdrop {
     g.pop();
   }
 
-  /** Douce transition tramée entre la ligne d'arbres (y=94) et la prairie du parc. */
+  /** Douce transition entre la ligne d'arbres (y=94) et la prairie (3 bandes rapides, 0 boucle 1x1 !). */
   static drawHorizonBlend(g, mood, x0, x1, yTop = 94) {
     const w = SkyBackdrop.getWeights(mood);
+    const span = x1 - x0;
     g.push();
     g.noStroke();
     const r = Math.round(lerp(lerp(86, 116, w.afternoon), 36, w.night));
     const gr = Math.round(lerp(lerp(128, 68, w.afternoon), 34, w.night));
     const b = Math.round(lerp(lerp(88, 86, w.afternoon), 72, w.night));
     const a1 = Math.round(lerp(70, 125, w.lantern));
-    const a2 = Math.round(lerp(45, 86, w.lantern));
     g.fill(r, gr, b, a1);
-    g.rect(x0, yTop, x1 - x0, 5);
-    g.fill(r, gr, b, a2);
-    for (let x = x0; x < x1; x += 2) {
-      g.rect(x, yTop + 5, 1, 1);
-      g.rect(x + 1, yTop + 6, 1, 1);
-      g.rect(x, yTop + 8, 1, 1);
-    }
+    g.rect(x0, yTop, span, 5);
+    g.fill(r, gr, b, Math.round(a1 * 0.55));
+    g.rect(x0, yTop + 5, span, 2);
+    g.fill(r, gr, b, Math.round(a1 * 0.28));
+    g.rect(x0, yTop + 7, span, 2);
     g.pop();
   }
 

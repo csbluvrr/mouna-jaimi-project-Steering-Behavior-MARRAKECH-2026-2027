@@ -1322,51 +1322,57 @@ class HubScene extends Scene {
       SkyBackdrop.draw(g, assets, skyMood, vw, this.camX, oy);
     }
 
-    // === 1. MONDE CONTINU [-480 .. 960] ===
+    // === 1. MONDE CONTINU [-480 .. 960] avec frustum culling horizontal (60 FPS fluides !) ===
+    const visL = Math.round(this.camX) - 72;
+    const visR = Math.round(this.camX) + vw + 72;
     g.push();
     g.translate(camOffset, oy);
 
-    // Sols pré-rendus des 3 ailes
-    if (this.westGroundImg)  g.image(this.westGroundImg,  -BUFFER_W, groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
-    if (this.plazaGroundImg) g.image(this.plazaGroundImg, 0,         groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
-    if (this.eastGroundImg)  g.image(this.eastGroundImg,  BUFFER_W,  groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
+    // Sols pré-rendus : ne dessiner que les ailes visibles à l'écran !
+    if (this.westGroundImg && visL < 0)             g.image(this.westGroundImg,  -BUFFER_W, groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
+    if (this.plazaGroundImg && visR > 0 && visL < BUFFER_W) g.image(this.plazaGroundImg, 0, groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
+    if (this.eastGroundImg && visR > BUFFER_W)      g.image(this.eastGroundImg,  BUFFER_W,  groundTop, BUFFER_W, BUFFER_H - groundTop, 0, groundTop, BUFFER_W, BUFFER_H - groundTop);
 
     if (typeof SkyBackdrop !== 'undefined') {
-      SkyBackdrop.drawHorizonBlend(g, skyMood, this.worldLeft, this.worldRight, groundTop);
+      SkyBackdrop.drawHorizonBlend(g, skyMood, Math.max(this.worldLeft, visL), Math.min(this.worldRight, visR), groundTop);
     }
 
-    // Ondulations & nénuphars de la mare + Ruisseau/Pont Est + Esplanade Fontaine + Terrasse Food Court Ouest !
-    this.drawPondSurfaceDetails(g, this.pondCenter.x, this.pondCenter.y);
-    this.drawEastCreekAndBridge(g);
-    this.drawFountainPlazaGround(g, this.fountainPos.x, this.fountainPos.y);
-    this.drawWestFoodCourtGround(g);
+    // Ondulations & zones au sol : dessinées uniquement si visibles !
+    if (visR > 90 && visL < 220)   this.drawPondSurfaceDetails(g, this.pondCenter.x, this.pondCenter.y);
+    if (visR > 720)                this.drawEastCreekAndBridge(g);
+    if (visR > 495 && visL < 665)  this.drawFountainPlazaGround(g, this.fountainPos.x, this.fountainPos.y);
+    if (visL < -150)               this.drawWestFoodCourtGround(g);
 
-    // Fleurs animées par la brise au sol
+    // Fleurs animées par la brise (uniquement celles dans la fenêtre visible !)
     for (const fl of this.ambientFlowers) {
+      if (fl.x < visL || fl.x > visR) continue;
       const sp = assets.getSprite(fl.sprite);
       const sway = Math.round(Math.sin(frameCount * 0.045 + fl.phase) * 0.8);
       if (sp) g.image(sp, fl.x + sway, fl.y);
     }
 
-    // Nappe de pique-nique + encas pixel-art (picnic_foods.png)
-    const blanketSp = assets.getSprite('picnic_blanket');
-    if (blanketSp) g.image(blanketSp, 26, 192);
-    const toast = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 2, 0);
-    const sandwich = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 6, 0);
-    const onigiri = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 0, 1);
-    if (toast) g.image(toast, 45, 199, 11, 11);
-    if (sandwich) g.image(sandwich, 54, 210, 11, 11);
-    if (onigiri) g.image(onigiri, 34, 216, 10, 10);
+    // Nappe de pique-nique + encas pixel-art (uniquement si visible)
+    if (visR > 16 && visL < 96) {
+      const blanketSp = assets.getSprite('picnic_blanket');
+      if (blanketSp) g.image(blanketSp, 26, 192);
+      const toast = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 2, 0);
+      const sandwich = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 6, 0);
+      const onigiri = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 0, 1);
+      if (toast) g.image(toast, 45, 199, 11, 11);
+      if (sandwich) g.image(sandwich, 54, 210, 11, 11);
+      if (onigiri) g.image(onigiri, 34, 216, 10, 10);
+    }
 
     // === 2. TOUS LES OBJETS TRIÉS EN Y (0 chevauchement) ===
     const nearId = this.promptTrigger ? this.promptTrigger.id : null;
     const items = [];
 
-    // Guirlandes de fanions colorés (placées DERRIÈRE tous les stands pour ne jamais masquer leurs enseignes !)
+    // Guirlandes de fanions colorés (placées DERRIÈRE tous les stands + culling horizontal !)
     items.push({
       sortY: 100,
       draw: () => {
         for (const b of this.buntingRow) {
+          if (b.x < visL || b.x > visR) continue;
           const sp = assets.getSprite(b.sprite);
           const sway = Math.round(Math.sin(frameCount * 0.045 + b.x * 0.04) * 1);
           if (sp) g.image(sp, b.x, 90 + ((Math.abs(b.x) / 16) % 2 ? 1 : 0) + sway);
@@ -1374,8 +1380,9 @@ class HubScene extends Scene {
       }
     });
 
-    // Arbres & cerisiers en fleurs (avec léger balancement)
+    // Arbres & cerisiers en fleurs (avec léger balancement + culling horizontal)
     for (const tr of this.ambientTrees) {
+      if (tr.x + 48 < visL || tr.x - 16 > visR) continue;
       items.push({
         sortY: tr.sortY,
         draw: () => {
@@ -1571,8 +1578,9 @@ class HubScene extends Scene {
       { sortY: 132, draw: () => this.drawGardenLamp(g, 772,  114, skyMood) }
     );
 
-    // Visiteurs, canetons & Moo
+    // Visiteurs, canetons & Moo (culling horizontal pour garder 60 FPS !)
     for (const v of this.visitors) {
+      if (v.pos.x < visL || v.pos.x > visR) continue;
       items.push({
         sortY: v.pos.y,
         draw: () => {
@@ -1581,26 +1589,30 @@ class HubScene extends Scene {
         }
       });
     }
-    for (const d of this.ducklings) items.push({ sortY: d.pos.y, draw: () => d.show(g) });
+    if (visR > 90 && visL < 220) {
+      for (const d of this.ducklings) items.push({ sortY: d.pos.y, draw: () => d.show(g) });
+    }
     const mooSortY = this.mooBounceAnim ? this.bouncyCastlePos.y + this.bouncyCastlePos.h + 4 : this.moo.pos.y;
     items.push({ sortY: mooSortY, draw: () => this.moo.show(g, this.game.save.data.equippedOutfit) });
 
     items.sort((a, b) => a.sortY - b.sortY).forEach((it) => it.draw());
 
-    // === 3. LUMIÈRES BASSES, PAPILLONS, ABEILLES & FX ===
+    // === 3. LUMIÈRES BASSES, PAPILLONS, ABEILLES & FX (avec culling horizontal) ===
+    const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
     for (const l of this.lightsRow) {
+      if (l.x < visL || l.x > visR) continue;
       const lit = (Math.floor(frameCount / 28) + l.idx) % 2 === 0;
       const sp = assets.getSprite(lit ? 'lights_on' : 'lights_dim');
       if (sp) g.image(sp, l.x, l.y);
-      // Halo lumineux chaud des guirlandes basses lorsque le coucher de soleil s'installe !
-      const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
       if (lit && sb > 0.1) {
         g.noStroke();
         g.fill(255, 232, 142, Math.round(52 * sb));
         g.circle(l.x + 8, l.y + 4, 14);
       }
     }
-    for (const bf of this.butterflies) bf.show(g);
+    for (const bf of this.butterflies) {
+      if (bf.pos.x >= visL && bf.pos.x <= visR) bf.show(g);
+    }
     this.drawHubBees(g);
 
     // Pétales de cerisier flottants (Aile Ouest)
@@ -2496,6 +2508,9 @@ class HubScene extends Scene {
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
     if (sb <= 0.08) return;
     const t = frameCount;
+    const vw = this.game.viewW || BUFFER_W;
+    const visL = Math.round(this.camX) - 56;
+    const visR = Math.round(this.camX) + vw + 56;
     const ctx = g.drawingContext;
 
     g.push();
@@ -2504,15 +2519,21 @@ class HubScene extends Scene {
     if (ctx) ctx.globalCompositeOperation = 'lighter';
 
     const glowPool = (x, y, r, col, alphaScale = 1) => {
-      const a1 = Math.round(28 * sb * alphaScale);
-      const a2 = Math.round(52 * sb * alphaScale);
-      const a3 = Math.round(92 * sb * alphaScale);
-      g.fill(col[0], col[1], col[2], a1);
+      if (x + r < visL || x - r > visR) return;
+      g.fill(col[0], col[1], col[2], Math.round(30 * sb * alphaScale));
       g.circle(x, y, r * 2);
-      g.fill(col[0], col[1], col[2], a2);
-      g.circle(x, y, r * 1.15);
-      g.fill(255, 250, 224, a3);
-      g.circle(x, y, Math.max(4, r * 0.35));
+      g.fill(col[0], col[1], col[2], Math.round(54 * sb * alphaScale));
+      g.circle(x, y, r * 1.12);
+      g.fill(255, 250, 224, Math.round(90 * sb * alphaScale));
+      g.circle(x, y, Math.max(4, r * 0.34));
+    };
+
+    const fastBulb = (x, y, r, col, alphaScale = 1) => {
+      if (x + r < visL || x - r > visR) return;
+      g.fill(col[0], col[1], col[2], Math.round(44 * sb * alphaScale));
+      g.circle(x, y, r * 2);
+      g.fill(255, 250, 224, Math.round(85 * sb * alphaScale));
+      g.rect(x - 1, y - 1, 3, 3);
     };
 
     // 1. Les 7 lampadaires du parc (grand halo chaud + flaque de lumière au sol !)
@@ -2524,34 +2545,34 @@ class HubScene extends Scene {
     ];
     for (let i = 0; i < lamps.length; i++) {
       const [lx, ly] = lamps[i];
+      if (lx + 32 < visL || lx - 32 > visR) continue;
       const flick = 0.92 + Math.sin(t * 0.11 + i * 1.7) * 0.08;
       glowPool(lx, ly, 26, [255, 214, 120], flick * 1.05);
       g.fill(255, 218, 134, Math.round(32 * sb * flick));
       g.ellipse(lx, ly + 22, 44, 16);
     }
 
-    // 2. Grande Roue centrale : halo doré + 8 nacelles multicolores lumineuses !
-    const fwCx = 240;
-    const fwCy = 88;
-    const fwCols = [[255, 138, 178], [255, 224, 108], [124, 214, 255], [198, 152, 255]];
-    glowPool(fwCx, fwCy, 44, [255, 216, 140], 0.72);
-    for (let i = 0; i < 8; i++) {
-      const a = t * 0.008 + (TWO_PI * i) / 8;
-      const px = Math.round(fwCx + Math.cos(a) * 42);
-      const py = Math.round(fwCy + Math.sin(a) * 42);
-      glowPool(px, py, 10, fwCols[i % fwCols.length], 0.85);
+    // 2. Grande Roue centrale + Arche d'entrée (uniquement si Place Centrale visible)
+    if (visR > 140 && visL < 340) {
+      const fwCx = 240;
+      const fwCy = 88;
+      const fwCols = [[255, 138, 178], [255, 224, 108], [124, 214, 255], [198, 152, 255]];
+      glowPool(fwCx, fwCy, 44, [255, 216, 140], 0.72);
+      for (let i = 0; i < 8; i++) {
+        const a = t * 0.008 + (TWO_PI * i) / 8;
+        fastBulb(Math.round(fwCx + Math.cos(a) * 42), Math.round(fwCy + Math.sin(a) * 42), 9, fwCols[i % fwCols.length], 0.95);
+      }
+      glowPool(160, 42, 18, [255, 212, 118], 0.95);
+      glowPool(320, 42, 18, [255, 212, 118], 0.95);
     }
-    // Lanternes de l'arche d'entrée MOO'S FUNFAIR
-    glowPool(160, 42, 18, [255, 212, 118], 0.95);
-    glowPool(320, 42, 18, [255, 212, 118], 0.95);
 
     // 3. Lueur chaleureuse colorée sous chaque stand principal + Prize Boutique + Chariots
     const boothGlows = [
-      [this.booths[0].x + 28, this.booths[0].y + 38, [255, 148, 142]], // Derby
-      [this.booths[1].x + 28, this.booths[1].y + 38, [142, 206, 255]], // PokeMoo
-      [this.booths[2].x + 28, this.booths[2].y + 38, [255, 228, 124]], // Purins
-      [this.booths[3].x + 28, this.booths[3].y + 38, [146, 234, 162]], // Legend
-      [this.prizeBoothPos.x + 28, this.prizeBoothPos.y + 38, [255, 168, 212]], // Prize
+      [this.booths[0].x + 28, this.booths[0].y + 38, [255, 148, 142]],
+      [this.booths[1].x + 28, this.booths[1].y + 38, [142, 206, 255]],
+      [this.booths[2].x + 28, this.booths[2].y + 38, [255, 228, 124]],
+      [this.booths[3].x + 28, this.booths[3].y + 38, [146, 234, 162]],
+      [this.prizeBoothPos.x + 28, this.prizeBoothPos.y + 38, [255, 168, 212]],
       [this.cottonCartPos.x + 24, this.cottonCartPos.y + 24, [255, 164, 206]],
       [this.lemonadeCartPos.x + 24, this.lemonadeCartPos.y + 24, [255, 232, 112]],
       [this.popcornCartPos.x + 24, this.popcornCartPos.y + 24, [255, 166, 118]],
@@ -2567,18 +2588,21 @@ class HubScene extends Scene {
     glowPool(this.stagePos.x + 22, this.stagePos.y + 24, 26, [255, 146, 188], 0.88);
     glowPool(this.stagePos.x + 62, this.stagePos.y + 24, 26, [142, 214, 255], 0.88);
 
-    // 5. Guirlande lumineuse du Food Court Ouest (chaque ampoule brille vivement !)
-    for (let lx = -386; lx <= -176; lx += 20) {
-      const c = ((lx + 386) / 20) % 2 === 0 ? [255, 228, 124] : [255, 166, 198];
-      glowPool(lx, 176, 11, c, 0.85);
+    // 5. Guirlande lumineuse du Food Court Ouest (uniquement si visible)
+    if (visL < -160) {
+      for (let lx = -386; lx <= -176; lx += 20) {
+        const c = ((lx + 386) / 20) % 2 === 0 ? [255, 228, 124] : [255, 166, 198];
+        fastBulb(lx, 176, 10, c, 0.9);
+      }
     }
 
-    // 6. Guirlandes multicolores de tout le périmètre sud (or, rose, cyan, menthe) !
+    // 6. Guirlandes multicolores visibles du périmètre sud (culling strict !)
     const fairyCols = [[255, 228, 120], [255, 148, 186], [134, 218, 255], [162, 242, 176]];
     for (const l of this.lightsRow) {
+      if (l.x + 16 < visL || l.x > visR) continue;
       const lit = (Math.floor(t / 24) + l.idx) % 2 === 0;
       const col = fairyCols[l.idx % fairyCols.length];
-      glowPool(l.x + 8, l.y + 4, lit ? 11 : 7, col, lit ? 0.95 : 0.45);
+      fastBulb(l.x + 8, l.y + 4, lit ? 10 : 6, col, lit ? 1.0 : 0.5);
     }
 
     if (ctx) ctx.globalCompositeOperation = 'source-over';
@@ -2846,8 +2870,10 @@ class HubScene extends Scene {
     g.pop();
   }
 
-  /** Table de café du Food Court avec parasol rayé pixel-art pastel, banc bois et encas assortis ! */
+  /** Table de café du Food Court avec parasol rayé pixel-art pastel (culling + bandes rapides, 0 boucle 1x1 !). */
   drawFoodCourtTable(g, x, y, pCol, snackKind) {
+    const vw = this.game.viewW || BUFFER_W;
+    if (x + 38 < this.camX - 40 || x - 14 > this.camX + vw + 40) return;
     g.push();
     g.noStroke();
 
@@ -2927,14 +2953,17 @@ class HubScene extends Scene {
       g.rect(cx - r.hw - 1, baseY + r.dy, (r.hw + 1) * 2, 2);
     }
     g.rect(cx - 18, baseY, 36, 1);
-    // 5 bandes rayées verticales (couleur / blanc / couleur / blanc / couleur)
+    // 5 bandes rayées verticales dessinées en tranches (5 appels au lieu de 180 !!)
+    const stripes = [[-18, -11, 0], [-11, -4, 1], [-4, 4, 0], [4, 11, 1], [11, 18, 0]];
     for (const r of rows) {
       const yy = baseY + r.dy;
-      for (let dx = -r.hw; dx < r.hw; dx++) {
-        const band = Math.floor((dx + 18) / 7) % 2;
-        if (band === 0) g.fill(pCol[0], pCol[1], pCol[2]);
-        else g.fill(255, 252, 244);
-        g.rect(cx + dx, yy, 1, 1);
+      for (const [s0, s1, isWhite] of stripes) {
+        const x0 = Math.max(-r.hw, s0);
+        const x1 = Math.min(r.hw, s1);
+        if (x1 <= x0) continue;
+        if (isWhite) g.fill(255, 252, 244);
+        else g.fill(pCol[0], pCol[1], pCol[2]);
+        g.rect(cx + x0, yy, x1 - x0, 1);
       }
     }
     // Petite bordure festonnée + pompon doré au sommet
