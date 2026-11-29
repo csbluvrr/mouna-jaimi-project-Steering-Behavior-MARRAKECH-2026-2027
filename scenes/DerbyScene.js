@@ -93,7 +93,7 @@ class DerbyScene extends Scene {
     this.mode = 'RACE'; // Toujours Race Day par défaut à l'entrée du stand
     this.createSidePanel();
     this.loadTrack(this.trackId, true);
-    this.state = this.seenIntro ? 'BETTING' : 'INTRO';
+    this.state = 'INTRO'; // Toujours proposer le choix Race Day / Training Barn à l'entrée du stand
   }
 
   /** Charge un des 3 circuits (Clover S-Curve, Twister Pro, ou Meadow Classic). */
