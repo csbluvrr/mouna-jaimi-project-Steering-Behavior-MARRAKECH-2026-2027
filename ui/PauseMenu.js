@@ -2,7 +2,9 @@
  * Menu Livre animé (déclenché par Échap ou M).
  * Utilise les 5 sprites d'ouverture/fermeture du livre (menu swipe animation1..5.png)
  * avec 4 onglets marque-pages cliquables et une animation fluide de page qui tourne :
- * - Page 0 (Status)   : Profil de Moo, tickets, étoiles, carte de tampons + accès rapide
+ * - Page 0 (Status)   : Profil de Moo, tickets, étoiles, carte de tampons + accès rapide.
+ *                       Dans un mini-jeu, la page de droite devient la page PAUSED (le jeu est figé tant
+ *                       que le livre est ouvert) avec les actions fournies par scene.getPauseActions().
  * - Page 1 (Games)    : Les 4 mini-jeux de la fête foraine + accès direct & commandes
  * - Page 2 (Settings) : Plein écran (F), Son, Mode Debug (H) + légende Steering Behaviors
  * - Page 3 (Exit)     : Reprendre, Retour au Hub, Écran Titre
@@ -91,11 +93,19 @@ class PauseMenu {
     return this.state !== 'CLOSED';
   }
 
+  /** Scène courante si c'est un mini-jeu (elle fournit ses actions de pause via getPauseActions()). */
+  getPausedGame() {
+    const cur = this.game.scenes ? this.game.scenes.current : null;
+    return cur && typeof cur.getPauseActions === 'function' ? cur : null;
+  }
+
   toggle() {
     if (this.state === 'CLOSED' || this.state === 'CLOSING') {
       this.state = 'OPENING';
       this.animFrame = 0;
       this.selectedIdx = 0;
+      // Ouvert depuis un mini-jeu : le livre s'ouvre directement sur la page Pause
+      if (this.getPausedGame()) this.pageIdx = 0;
       this.pendingAction = null;
       if (this.game.sound) this.game.sound.playSfx('ui_click', 0.85);
     } else if (this.state === 'OPEN' || this.state === 'FLIPPING') {
@@ -191,7 +201,20 @@ class PauseMenu {
       const btns = [
         { label: 'Resume Game', action: () => this.close(), accent: true }
       ];
-      if (sceneName === 'hub') {
+      const pausedGame = this.getPausedGame();
+      if (pausedGame) {
+        // Page Pause d'un mini-jeu : actions propres au jeu (Restart, mode de contrôle...) puis retour au Hub
+        for (const pa of pausedGame.getPauseActions()) {
+          btns.push({
+            label: pa.label,
+            action: pa.keepOpen ? pa.action : () => this.close(pa.action)
+          });
+        }
+        btns.push({
+          label: 'Back to Fair',
+          action: () => this.close(() => this.game.scenes.switchTo('hub', { fromBooth: sceneName }))
+        });
+      } else if (sceneName === 'hub') {
         btns.push({
           label: 'Prize Shop',
           action: () => this.close(() => {
@@ -704,7 +727,7 @@ class PauseMenu {
 
     if (idx === 0) {
       // PAGE 0 DROITE : Actions rapides
-      this.drawPageHeader(g, font, 'QUICK MENU', rp);
+      this.drawPageHeader(g, font, this.getPausedGame() ? 'PAUSED' : 'QUICK MENU', rp);
       const buttons = this.getPageButtons(0, m);
       buttons.forEach((b, i) => {
         const hov = PixelUI.pointInRect(mx, my, b);

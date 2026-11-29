@@ -14,7 +14,7 @@ class DerbyScene extends Scene {
     super(game);
     // Race Day est le mode par défaut à l'entrée du stand ; Training Lab s'affiche uniquement en Debug [H] !
     this.mode = 'RACE';     // 'RACE' | 'TRAINING'
-    this.state = 'INTRO';   // 'INTRO' | 'BETTING' | 'RUNNING' | 'PAUSED' | 'GRADUATED' | 'RACE_FINISH'
+    this.state = 'INTRO';   // 'INTRO' | 'BETTING' | 'RUNNING' | 'GRADUATED' | 'RACE_FINISH' (pause = livre-menu)
     this.seenIntro = false;
 
     // Système de pari de tickets pendant Race Day
@@ -70,9 +70,6 @@ class DerbyScene extends Scene {
     this._wasPausedBeforeInspect = false;
 
     this.startBtn = { x: 185, y: 184, w: 110, h: 22 };
-    this.resumeBtn = { x: 180, y: 112, w: 120, h: 20 };
-    this.restartBtn = { x: 180, y: 138, w: 120, h: 20 };
-    this.exitBtn = { x: 180, y: 164, w: 120, h: 20 };
   }
 
   init() {
@@ -708,7 +705,6 @@ class DerbyScene extends Scene {
     // Overlays (flushLayer pour que les cartes recouvrent proprement le HUD HD derrière)
     if (this.state === 'INTRO') { PixelUI.flushLayer(g); this.drawIntroCard(g); }
     else if (this.state === 'BETTING') { PixelUI.flushLayer(g); this.drawBettingCard(g); }
-    else if (this.state === 'PAUSED') { PixelUI.flushLayer(g); this.drawPauseMenu(g); }
     else if (this.state === 'GRADUATED' || this.state === 'RACE_FINISH') { PixelUI.flushLayer(g); this.drawFinishCard(g); }
   }
 
@@ -1476,29 +1472,15 @@ class DerbyScene extends Scene {
     );
   }
 
-  drawPauseMenu(g) {
-    const font = this.game.assets.font;
-    const { mx, my } = this.game.getMouseBufferPos();
-    g.noStroke();
-    g.fill(0, 0, 0, 115);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 148, 72, 184, 128);
-    g.fill(189, 117, 126);
-    g.rect(148, 72, 184, 22);
-    PixelUI.txt(g, font, 'PAUSED', 240, 78, g.color(243, 244, 231), CENTER);
-
-    if (this.pauseIdx === undefined) this.pauseIdx = 0;
-    const pBtns = [
-      { rect: this.resumeBtn, label: 'Resume (Esc)', accent: g.color(223, 240, 187) },
-      { rect: this.restartBtn, label: 'Restart' },
-      { rect: this.exitBtn, label: 'Back to Fair' }
-    ];
-    pBtns.forEach((b, i) => {
-      if (PixelUI.pointInRect(mx, my, b.rect)) this.pauseIdx = i;
-      const sel = this.pauseIdx === i;
-      PixelUI.drawButton(g, font, b.rect, (sel ? '> ' : '') + b.label, sel, b.accent);
-    });
+  /** Actions de la page PAUSED du livre-menu (Resume et Back to Fair sont ajoutés par PauseMenu). */
+  getPauseActions() {
+    return [{
+      label: this.mode === 'RACE' ? 'Restart Race' : 'Restart Training',
+      action: () => {
+        if (this.mode === 'RACE') this.startRaceDay(false);
+        else this.startTraining(true);
+      }
+    }];
   }
 
   drawFinishCard(g) {
@@ -1608,14 +1590,6 @@ class DerbyScene extends Scene {
       }
       return;
     }
-    if (this.state === 'PAUSED') {
-      if (PixelUI.pointInRect(mx, my, this.resumeBtn)) this.state = 'RUNNING';
-      else if (PixelUI.pointInRect(mx, my, this.restartBtn)) {
-        if (this.mode === 'RACE') this.startRaceDay(false);
-        else this.startTraining(true);
-      } else if (PixelUI.pointInRect(mx, my, this.exitBtn)) this.backToHub();
-      return;
-    }
     if (this.state === 'GRADUATED' || this.state === 'RACE_FINISH') {
       if (this.finishAgainBtn && PixelUI.pointInRect(mx, my, this.finishAgainBtn)) {
         this.game.sound.playSfx('ui_click');
@@ -1634,20 +1608,6 @@ class DerbyScene extends Scene {
       this.hayObstacles.push(new Obstacle(tx, ty, 12, 'hay'));
       this.game.sound.playSfx('ui_click', 0.6);
     }
-  }
-
-  /** Appelé par sketch.js sur Échap : pause / reprise de la course ou de l'entraînement. */
-  handleEscape() {
-    if (this.state === 'INTRO') {
-      this.backToHub();
-      return true;
-    }
-    if (this.state === 'RUNNING' || this.state === 'PAUSED') {
-      this.state = this.state === 'RUNNING' ? 'PAUSED' : 'RUNNING';
-      this.game.sound.playSfx('ui_click');
-      return true;
-    }
-    return false;
   }
 
   keyPressed(k, kc) {
@@ -1727,23 +1687,6 @@ class DerbyScene extends Scene {
         this.game.sound.playSfx('ui_click', 0.5);
       } else if (k === ' ' || kc === ENTER) {
         this.startRaceDay(true);
-      }
-      return;
-    }
-    if (this.state === 'PAUSED') {
-      if (this.pauseIdx === undefined) this.pauseIdx = 0;
-      if (kc === UP_ARROW || k === 'w' || k === 'W' || k === 'z' || k === 'Z') {
-        this.pauseIdx = (this.pauseIdx + 2) % 3;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (kc === DOWN_ARROW || k === 's' || k === 'S') {
-        this.pauseIdx = (this.pauseIdx + 1) % 3;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (k === ' ' || kc === ENTER) {
-        if (this.pauseIdx === 0) this.state = 'RUNNING';
-        else if (this.pauseIdx === 1) {
-          if (this.mode === 'RACE') this.startRaceDay(false);
-          else this.startTraining(true);
-        } else this.backToHub();
       }
       return;
     }

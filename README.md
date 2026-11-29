@@ -52,7 +52,7 @@ Testé sous Firefox et Edge/Chrome.
 | Clic | Marcher jusqu'au point cliqué (Hub) · lancer un boomerang (Legend) · poser une botte de foin (Derby) |
 | Espace / Entrée | Interagir, valider, sauter |
 | Shift | Courir dans le Hub |
-| Échap | Mini-jeu : pause / reprise · Hub : livre-menu |
+| Échap | Ouvre / ferme le livre-menu. Dans un mini-jeu, il sert de **menu Pause** : le jeu est figé et le livre s'ouvre sur la page *PAUSED* (Resume, Restart, Back to Fair…) |
 | M | Hub : carte du parc (téléportation) · ailleurs : livre-menu |
 | P | Hub : affiche « Today's Games » |
 | **H** | **Mode debug** : vecteurs vitesse (bleu) et force (orange), rayons de vision, obstacles, panneaux de curseurs |

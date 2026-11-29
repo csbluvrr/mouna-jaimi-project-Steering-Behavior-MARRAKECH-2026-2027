@@ -10,7 +10,7 @@
 class FoxScene extends Scene {
   constructor(game) {
     super(game);
-    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'PAUSED' | 'WIN' | 'LOSE'
+    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'WIN' | 'LOSE' (pause = livre-menu)
     this.seenIntro = false;
 
     this.moo = null;
@@ -45,9 +45,6 @@ class FoxScene extends Scene {
     this.earnedTickets = 0;
 
     this.startBtn = { x: 180, y: 204, w: 120, h: 24 };
-    this.resumeBtn = { x: 180, y: 112, w: 120, h: 20 };
-    this.restartBtn = { x: 180, y: 138, w: 120, h: 20 };
-    this.exitBtn = { x: 180, y: 164, w: 120, h: 20 };
     this.retryEndBtn = { x: 130, y: 192, w: 104, h: 22 };
     this.hubEndBtn = { x: 246, y: 192, w: 104, h: 22 };
   }
@@ -476,7 +473,6 @@ class FoxScene extends Scene {
     this.drawHud(g);
 
     if (this.state === 'INTRO') this.drawIntroCard(g);
-    else if (this.state === 'PAUSED') { PixelUI.flushLayer(g); this.drawPauseMenu(g); }
     else if (this.state === 'WIN' || this.state === 'LOSE') { PixelUI.flushLayer(g); this.drawEndCard(g); }
   }
 
@@ -576,31 +572,6 @@ class FoxScene extends Scene {
     });
   }
 
-  drawPauseMenu(g) {
-    const font = this.game.assets.font;
-    const { mx, my } = this.game.getMouseBufferPos();
-    g.noStroke();
-    g.fill(0, 0, 0, 115);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 148, 72, 184, 128);
-    g.fill(76, 148, 104);
-    g.rect(148, 72, 184, 22);
-    PixelUI.txt(g, font, 'PAUSED', 240, 78, g.color(243, 244, 231), CENTER);
-
-    if (this.pauseIdx === undefined) this.pauseIdx = 0;
-    const pBtns = [
-      { rect: this.resumeBtn, label: 'Resume (Esc)', accent: g.color(223, 240, 187) },
-      { rect: this.restartBtn, label: 'Restart' },
-      { rect: this.exitBtn, label: 'Back to Fair' }
-    ];
-    pBtns.forEach((b, i) => {
-      if (PixelUI.pointInRect(mx, my, b.rect)) this.pauseIdx = i;
-      const sel = this.pauseIdx === i;
-      PixelUI.drawButton(g, font, b.rect, (sel ? '> ' : '') + b.label, sel, b.accent);
-    });
-  }
-
   drawEndCard(g) {
     const font = this.game.assets.font;
     const { mx, my } = this.game.getMouseBufferPos();
@@ -647,30 +618,15 @@ class FoxScene extends Scene {
       this.fireBoomerang(mx, my);
       return;
     }
-    if (this.state === 'PAUSED') {
-      if (PixelUI.pointInRect(mx, my, this.resumeBtn)) this.state = 'PLAYING';
-      else if (PixelUI.pointInRect(mx, my, this.restartBtn)) this.resetRound(false);
-      else if (PixelUI.pointInRect(mx, my, this.exitBtn)) this.backToHub();
-      return;
-    }
     if (this.state === 'WIN' || this.state === 'LOSE') {
       if (PixelUI.pointInRect(mx, my, this.retryEndBtn)) this.resetRound(false);
       else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.backToHub();
     }
   }
 
-  /** Appelé par sketch.js sur Échap : pause / reprise du duel, ou retour au Hub depuis l'intro. */
-  handleEscape() {
-    if (this.state === 'INTRO') {
-      this.backToHub();
-      return true;
-    }
-    if (this.state === 'PLAYING' || this.state === 'PAUSED') {
-      this.state = this.state === 'PLAYING' ? 'PAUSED' : 'PLAYING';
-      this.game.sound.playSfx('ui_click');
-      return true;
-    }
-    return false;
+  /** Actions de la page PAUSED du livre-menu (Resume et Back to Fair sont ajoutés par PauseMenu). */
+  getPauseActions() {
+    return [{ label: 'Restart', action: () => this.resetRound(false) }];
   }
 
   keyPressed(k, kc) {
@@ -684,21 +640,6 @@ class FoxScene extends Scene {
     if (this.state === 'PLAYING') {
       if (kc === UP_ARROW || k === 'w' || k === 'W' || k === 'z' || k === 'Z' || k === ' ') {
         this.triggerJump();
-      }
-      return;
-    }
-    if (this.state === 'PAUSED') {
-      if (this.pauseIdx === undefined) this.pauseIdx = 0;
-      if (kc === UP_ARROW || k === 'w' || k === 'W' || k === 'z' || k === 'Z') {
-        this.pauseIdx = (this.pauseIdx + 2) % 3;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (kc === DOWN_ARROW || k === 's' || k === 'S') {
-        this.pauseIdx = (this.pauseIdx + 1) % 3;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (k === ' ' || kc === ENTER) {
-        if (this.pauseIdx === 0) this.state = 'PLAYING';
-        else if (this.pauseIdx === 1) this.resetRound(false);
-        else this.backToHub();
       }
       return;
     }

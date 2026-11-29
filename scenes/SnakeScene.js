@@ -102,7 +102,7 @@ class SnakeScene extends Scene {
   constructor(game) {
     super(game);
     this.bounds = [14, 30, 452, 228];
-    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'PAUSED' | 'LEVEL_CLEAR' | 'VICTORY_ALL' | 'CRASH'
+    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'LEVEL_CLEAR' | 'VICTORY_ALL' | 'CRASH' (pause = livre-menu)
     this.seenIntro = false;
 
     this.currentLevel = 1;
@@ -139,10 +139,6 @@ class SnakeScene extends Scene {
     this.bannerFrames = 0;
 
     this.startBtn = { x: 185, y: 186, w: 110, h: 22 };
-    this.resumeBtn = { x: 170, y: 98, w: 140, h: 18 };
-    this.modeBtn = { x: 170, y: 120, w: 140, h: 18 };
-    this.restartBtn = { x: 170, y: 142, w: 140, h: 18 };
-    this.exitBtn = { x: 170, y: 164, w: 140, h: 18 };
     this.actionEndBtn = { x: 126, y: 190, w: 110, h: 22 };
     this.hubEndBtn = { x: 246, y: 190, w: 108, h: 22 };
   }
@@ -763,7 +759,6 @@ class SnakeScene extends Scene {
     PixelUI.txt(g, font, modeTxt + ' | M Menu', 313, 8, g.color(144, 98, 93), LEFT, 8.5, 108);
 
     if (this.state === 'INTRO') this.drawIntroCard(g);
-    else if (this.state === 'PAUSED') this.drawPauseMenu(g);
     else if (this.state === 'LEVEL_CLEAR' || this.state === 'VICTORY_ALL' || this.state === 'CRASH') {
       this.drawEndCard(g);
     }
@@ -787,32 +782,6 @@ class SnakeScene extends Scene {
       btnLabel: 'PLAY! (Space)',
       mx,
       my
-    });
-  }
-
-  drawPauseMenu(g) {
-    const font = this.game.assets.font;
-    const { mx, my } = this.game.getMouseBufferPos();
-    g.noStroke();
-    g.fill(0, 0, 0, 115);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 138, 66, 204, 140);
-    g.fill(122, 174, 112);
-    g.rect(138, 66, 204, 22);
-    PixelUI.txt(g, font, 'PAUSED — LEVEL ' + this.currentLevel, 240, 72, g.color(243, 244, 231), CENTER);
-
-    const pauseBtns = [
-      { rect: this.resumeBtn, label: 'Resume (Esc)', accent: g.color(223, 240, 187) },
-      { rect: this.modeBtn, label: this.controlMode === 'KEYBOARD' ? 'Mode: Arrows [C]' : 'Mode: Mouse [C]' },
-      { rect: this.restartBtn, label: 'Restart Level' },
-      { rect: this.exitBtn, label: 'Back to Fair' }
-    ];
-    if (this.pauseIdx === undefined) this.pauseIdx = 0;
-    pauseBtns.forEach((b, i) => {
-      if (PixelUI.pointInRect(mx, my, b.rect)) this.pauseIdx = i;
-      const sel = this.pauseIdx === i;
-      PixelUI.drawButton(g, font, b.rect, (sel ? '> ' : '') + b.label, sel, b.accent);
     });
   }
 
@@ -944,15 +913,24 @@ class SnakeScene extends Scene {
     });
   }
 
+  /** La pause passe par le livre-menu global (le jeu est figé tant qu'il est ouvert). */
   togglePause() {
-    if (this.state === 'PLAYING') {
-      this.game.sound.playSfx('ui_click');
-      this.state = 'PAUSED';
-    } else if (this.state === 'PAUSED') {
-      this.game.sound.playSfx('ui_click');
-      this.state = 'PLAYING';
-    }
-    this.syncDebugPanelValues();
+    if (this.game.pauseMenu) this.game.pauseMenu.toggle();
+  }
+
+  /** Actions affichées sur la page PAUSED du livre-menu (Resume et Back to Fair sont ajoutés par PauseMenu). */
+  getPauseActions() {
+    return [
+      {
+        label: this.controlMode === 'KEYBOARD' ? 'Mode: Arrows [C]' : 'Mode: Mouse [C]',
+        keepOpen: true,
+        action: () => {
+          this.toggleControlMode();
+          this.syncDebugPanelValues();
+        }
+      },
+      { label: 'Restart Level', action: () => this.loadLevel(this.currentLevel, 'PLAYING') }
+    ];
   }
 
   syncDebugPanelValues() {
@@ -974,7 +952,7 @@ class SnakeScene extends Scene {
     const modeBtn = this.debugPanelEl.querySelector('#sd-mode');
     if (modeBtn) modeBtn.textContent = this.controlMode === 'KEYBOARD' ? 'Mode: Arrows' : 'Mode: Mouse';
     const pauseBtn = this.debugPanelEl.querySelector('#sd-pause');
-    if (pauseBtn) pauseBtn.textContent = this.state === 'PAUSED' ? 'Resume [P]' : 'Pause [P]';
+    if (pauseBtn) pauseBtn.textContent = 'Pause [P]';
     const inst = this.debugPanelEl.querySelector('#sd-instant');
     if (inst) inst.checked = this.tuning.instantTurn;
     this.debugPanelEl.querySelectorAll('[data-lv]').forEach((btn) => {
@@ -1015,33 +993,10 @@ class SnakeScene extends Scene {
       }
       return;
     }
-    if (this.state === 'PAUSED') {
-      if (PixelUI.pointInRect(mx, my, this.resumeBtn)) this.state = 'PLAYING';
-      else if (PixelUI.pointInRect(mx, my, this.modeBtn)) this.toggleControlMode();
-      else if (PixelUI.pointInRect(mx, my, this.restartBtn)) this.loadLevel(this.currentLevel, 'PLAYING');
-      else if (PixelUI.pointInRect(mx, my, this.exitBtn)) this.backToHub();
-      return;
-    }
     if (this.state === 'LEVEL_CLEAR' || this.state === 'VICTORY_ALL' || this.state === 'CRASH') {
       if (PixelUI.pointInRect(mx, my, this.actionEndBtn)) this.handleEndPrimaryAction();
       else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.backToHub();
     }
-  }
-
-  /**
-   * Appelé par sketch.js sur Échap : met en pause / reprend la manche, ou quitte la carte d'intro.
-   * Renvoie false pour laisser le livre-menu global s'ouvrir (écrans de fin).
-   */
-  handleEscape() {
-    if (this.state === 'INTRO') {
-      this.backToHub();
-      return true;
-    }
-    if (this.state === 'PLAYING' || this.state === 'PAUSED') {
-      this.togglePause();
-      return true;
-    }
-    return false;
   }
 
   keyPressed(k, kc) {
@@ -1083,23 +1038,6 @@ class SnakeScene extends Scene {
       } else if (kc === RIGHT_ARROW || k === 'd' || k === 'D') {
         this.controlMode = 'KEYBOARD';
         this.caterpillar.setDirection(1, 0);
-      }
-      return;
-    }
-
-    if (this.state === 'PAUSED') {
-      if (this.pauseIdx === undefined) this.pauseIdx = 0;
-      if (kc === UP_ARROW || k === 'w' || k === 'W' || k === 'z' || k === 'Z') {
-        this.pauseIdx = (this.pauseIdx + 3) % 4;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (kc === DOWN_ARROW || k === 's' || k === 'S') {
-        this.pauseIdx = (this.pauseIdx + 1) % 4;
-        this.game.sound.playSfx('ui_click', 0.5);
-      } else if (k === ' ' || kc === ENTER) {
-        if (this.pauseIdx === 0) this.state = 'PLAYING';
-        else if (this.pauseIdx === 1) this.toggleControlMode();
-        else if (this.pauseIdx === 2) this.loadLevel(this.currentLevel, 'PLAYING');
-        else this.backToHub();
       }
       return;
     }
