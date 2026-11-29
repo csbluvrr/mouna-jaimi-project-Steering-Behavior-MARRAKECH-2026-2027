@@ -265,6 +265,35 @@ class FoxScene extends Scene {
     this.resetCampaign(showIntro);
   }
 
+  /** Saut direct vers le niveau 1, 2 ou 3 en mode Debug [H] (avec évolution neuronale correspondante !). */
+  debugJumpToLevel(lvl) {
+    const target = constrain(lvl, 1, this.maxLevels);
+    if (this.bossBrain && typeof this.bossBrain.dispose === 'function') {
+      this.bossBrain.dispose();
+    }
+    const targetGens = target === 1 ? 1 : (target === 2 ? 6 : 12);
+    const evo = FoxBoss.evolveBrain(null, null, targetGens, 12);
+    this.bossBrain = evo.brain;
+    this.bossGen = targetGens;
+    this.prevBossGen = targetGens;
+    this.bossFitness = evo.fitness;
+    this.prevBossFitness = evo.fitness;
+    this.seenIntro = true;
+    this.setupLevel(target, false, true);
+    this.game.sound.playSfx('ui_click', 0.7);
+  }
+
+  /** Boutons de sélection rapide de niveau [LV1] [LV2] [LV3] en mode Debug [H]. */
+  getDebugLevelRects() {
+    return [1, 2, 3].map((lvl, i) => ({
+      lvl,
+      x: 150 + i * 44,
+      y: 25,
+      w: 40,
+      h: 15
+    }));
+  }
+
   spawnPowerUp() {
     const types = ['shield', 'triple', 'heal'];
     const type = random(types);
@@ -976,6 +1005,20 @@ class FoxScene extends Scene {
     if (this.mooShield) tags.push('SHIELD');
     if (this.tripleFrames > 0) tags.push('TRIPLE x' + Math.ceil(this.tripleFrames / 60) + 's');
     tags.forEach((tg, i) => PixelUI.hudChip(g, font, 8 + i * 84, 25, 78, '', tg, [120, 200, 240]));
+
+    // Mode Debug [H] : sélecteur de niveau cliquable [LV1] [LV2] [LV3] (ou touches 1/2/3)
+    if (Vehicle.debug) {
+      const { mx, my } = this.game.getMouseBufferPos();
+      for (const r of this.getDebugLevelRects()) {
+        const active = this.level === r.lvl;
+        const hov = PixelUI.pointInRect(mx, my, r);
+        PixelUI.drawButton(
+          g, font, r, 'LV' + r.lvl, active || hov,
+          active ? g.color(223, 240, 187) : g.color(250, 242, 212),
+          g.color(246, 232, 152)
+        );
+      }
+    }
   }
 
   drawIntroCard(g) {
@@ -1072,6 +1115,13 @@ class FoxScene extends Scene {
   }
 
   mousePressed(mx, my) {
+    if (Vehicle.debug) {
+      const hit = this.getDebugLevelRects().find((r) => PixelUI.pointInRect(mx, my, r));
+      if (hit) {
+        this.debugJumpToLevel(hit.lvl);
+        return;
+      }
+    }
     if (this.state === 'INTRO') {
       if (PixelUI.pointInRect(mx, my, this.startBtn)) {
         this.seenIntro = true;
@@ -1107,6 +1157,10 @@ class FoxScene extends Scene {
   }
 
   keyPressed(k, kc) {
+    if (Vehicle.debug && (k === '1' || k === '2' || k === '3')) {
+      this.debugJumpToLevel(Number(k));
+      return;
+    }
     if (this.state === 'INTRO') {
       if (k === ' ' || kc === ENTER) {
         this.seenIntro = true;
