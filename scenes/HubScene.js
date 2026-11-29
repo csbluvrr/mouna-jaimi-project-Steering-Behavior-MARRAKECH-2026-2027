@@ -977,20 +977,30 @@ class HubScene extends Scene {
         fw.y += fw.vy;
         if (fw.y <= fw.targetY) {
           fw.burst = true;
+          fw.burstFlash = 1.0;
           fw.sparks = [];
-          for (let k = 0; k < 18; k++) {
-            const a = (TWO_PI * k) / 18 + random(-0.12, 0.12);
-            const sp = random(0.7, 2.0);
-            fw.sparks.push({ x: fw.x, y: fw.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: random(26, 44) });
+          // Couronne extérieure colorée (16 étincelles) + cœur scintillant doré (10 étincelles)
+          for (let k = 0; k < 16; k++) {
+            const a = (TWO_PI * k) / 16 + random(-0.08, 0.08);
+            const sp = random(1.4, 2.35);
+            fw.sparks.push({ x: fw.x, y: fw.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: random(32, 50), maxLife: 50, core: false });
+          }
+          for (let k = 0; k < 10; k++) {
+            const a = (TWO_PI * k) / 10 + random(-0.15, 0.15);
+            const sp = random(0.55, 1.25);
+            fw.sparks.push({ x: fw.x, y: fw.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: random(24, 38), maxLife: 38, core: true });
           }
         }
       } else {
+        if (fw.burstFlash > 0) fw.burstFlash = Math.max(0, fw.burstFlash - 0.055);
         for (let k = fw.sparks.length - 1; k >= 0; k--) {
           const sp = fw.sparks[k];
+          sp.px = sp.x;
+          sp.py = sp.y;
           sp.x += sp.vx;
           sp.y += sp.vy;
           sp.vy += 0.032;
-          sp.vx *= 0.97;
+          sp.vx *= 0.965;
           sp.life--;
           if (sp.life <= 0) fw.sparks.splice(k, 1);
         }
@@ -1687,22 +1697,6 @@ class HubScene extends Scene {
       g.rect(Math.round(pt.x) + 1, Math.round(pt.y) - 1, 1, 1);
     }
 
-    // Feux d'artifice pastel dans le ciel au-dessus de la Scène Est !
-    for (const fw of this.fireworks) {
-      if (!fw.burst) {
-        g.fill(255, 248, 196);
-        g.rect(Math.round(fw.x), Math.round(fw.y), 2, 4);
-      } else {
-        for (const sp of fw.sparks) {
-          const a = Math.min(255, sp.life * 8);
-          g.fill(fw.col[0], fw.col[1], fw.col[2], a);
-          g.rect(Math.round(sp.x), Math.round(sp.y), 2, 2);
-          g.fill(255, 252, 236, Math.round(a * 0.7));
-          g.rect(Math.round(sp.x), Math.round(sp.y), 1, 1);
-        }
-      }
-    }
-
     for (const fx of this.fx) fx.show(g, assets);
 
     if (Vehicle.debug) {
@@ -1751,11 +1745,12 @@ class HubScene extends Scene {
 
     g.pop();
 
-    // Voile crépusculaire / nocturne + éclairage lumineux coloré de toute la fête foraine par-dessus !
+    // Voile crépusculaire / nocturne + éclairage lumineux coloré + feux d'artifice éclatants par-dessus !
     if (typeof SkyBackdrop !== 'undefined') {
       SkyBackdrop.drawMoodGlaze(g, skyMood, vw, vh);
       this.drawNightLightsOverlay(g, skyMood, oy);
     }
+    this.drawFireworksOverlay(g, skyMood, oy);
 
     if (Vehicle.debug) {
       PixelUI.drawTag(g, font, 'DEBUG [H]: Vehicles, Routines & Avoid', vw - 118, 22, g.color(223, 240, 187));
@@ -2669,6 +2664,86 @@ class HubScene extends Scene {
       const lit = (Math.floor(t / 24) + l.idx) % 2 === 0;
       const col = fairyCols[l.idx % fairyCols.length];
       fastBulb(l.x + 8, l.y + 4, lit ? 10 : 6, col, lit ? 1.0 : 0.5);
+    }
+
+    if (ctx) ctx.globalCompositeOperation = 'source-over';
+    g.pop();
+  }
+
+  /**
+   * Feux d'artifice rendus PAR-DESSUS le voile de nuit : plus le ciel est sombre,
+   * plus l'éclat radial, les traînées lumineuses et les halos d'étincelles sont spectaculaires !
+   */
+  drawFireworksOverlay(g, skyMood, oy) {
+    if (!this.fireworks || this.fireworks.length === 0) return;
+    const sw = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getWeights(skyMood) : { afternoon: 0, night: 0, lantern: 0 };
+    // Facteur d'éclat nocturne : 0.25 en plein jour -> 0.85 au coucher de soleil -> 1.35 en pleine nuit !
+    const glowBoost = 0.25 + sw.afternoon * 0.65 + sw.night * 1.1;
+    const ctx = g.drawingContext;
+
+    g.push();
+    g.translate(-Math.round(this.camX), oy);
+    g.noStroke();
+
+    for (const fw of this.fireworks) {
+      if (!fw.burst) {
+        // Fusée montante avec traînée lumineuse dorée
+        if (ctx) ctx.globalCompositeOperation = 'lighter';
+        g.fill(fw.col[0], fw.col[1], fw.col[2], Math.round(95 * glowBoost));
+        g.circle(Math.round(fw.x) + 1, Math.round(fw.y) + 2, 10 + glowBoost * 6);
+        g.fill(255, 248, 186, Math.round(160 * Math.min(1.2, glowBoost + 0.3)));
+        g.rect(Math.round(fw.x), Math.round(fw.y) + 4, 2, 6);
+        if (ctx) ctx.globalCompositeOperation = 'source-over';
+        g.fill(255, 252, 224);
+        g.rect(Math.round(fw.x), Math.round(fw.y), 2, 4);
+      } else {
+        // Grand flash radial qui illumine le ciel nocturne au moment de l'explosion !
+        if (fw.burstFlash > 0.02) {
+          if (ctx) ctx.globalCompositeOperation = 'lighter';
+          const fl = fw.burstFlash;
+          const rBig = (46 + (1 - fl) * 44) * (0.75 + glowBoost * 0.45);
+          g.fill(fw.col[0], fw.col[1], fw.col[2], Math.round(fl * 78 * glowBoost));
+          g.circle(fw.x, fw.y, rBig * 2);
+          g.fill(255, 248, 210, Math.round(fl * 120 * glowBoost));
+          g.circle(fw.x, fw.y, rBig * 0.7);
+        }
+
+        // Étincelles lumineuses avec traînées et halo additif (surtout la nuit !)
+        if (ctx) ctx.globalCompositeOperation = 'lighter';
+        for (const sp of fw.sparks) {
+          const lifeRatio = Math.min(1, sp.life / 24);
+          const a = Math.min(255, Math.round(lifeRatio * 255));
+          const sx = Math.round(sp.x);
+          const sy = Math.round(sp.y);
+
+          // Halo coloré autour de chaque étincelle (d'autant plus visible que le ciel est sombre)
+          if (glowBoost > 0.4) {
+            const hr = sp.core ? 5 : 8;
+            g.fill(fw.col[0], fw.col[1], fw.col[2], Math.round(a * 0.34 * glowBoost));
+            g.circle(sx, sy, hr);
+          }
+
+          // Fine traînée directionnelle
+          if (sp.px !== undefined) {
+            g.stroke(fw.col[0], fw.col[1], fw.col[2], Math.round(a * 0.7));
+            g.strokeWeight(1);
+            g.line(sx, sy, Math.round(sp.px - sp.vx * 1.4), Math.round(sp.py - sp.vy * 1.4));
+            g.noStroke();
+          }
+
+          // Cœur brillant de l'étincelle
+          if (sp.core) {
+            g.fill(255, 250, 192, a);
+            g.rect(sx, sy, 2, 2);
+          } else {
+            g.fill(fw.col[0], fw.col[1], fw.col[2], a);
+            g.rect(sx - 1, sy - 1, 3, 3);
+            g.fill(255, 252, 240, Math.round(a * 0.85));
+            g.rect(sx, sy, 1, 1);
+          }
+        }
+        if (ctx) ctx.globalCompositeOperation = 'source-over';
+      }
     }
 
     if (ctx) ctx.globalCompositeOperation = 'source-over';
