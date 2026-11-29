@@ -320,7 +320,7 @@ class PauseMenu {
     if (sceneName !== 'title') {
       exitBtns.push({
         label: 'Title Screen',
-        action: () => this.close(() => this.game.scenes.switchTo('title'))
+        action: () => this.close(() => this.game.scenes.switchTo('title', { skipOutTransition: true, zoomOut: true }))
       });
     }
     return exitBtns.map((b, i) => ({

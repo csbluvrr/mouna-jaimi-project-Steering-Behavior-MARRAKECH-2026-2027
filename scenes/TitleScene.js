@@ -14,6 +14,7 @@ class TitleScene extends Scene {
     this.usesWideCamera = true; // Plein écran bord à bord (zéro marge latérale quelle que soit la fenêtre !)
     this.showCredits = false;
     this.zooming = false;
+    this.zoomingOut = false;
     this.zoomT = 0;
 
     // Buffer réutilisable (480x272) pour rendre la scène animée DANS l'écran de la Switch (0 alloc dans draw)
@@ -51,10 +52,16 @@ class TitleScene extends Scene {
     ];
   }
 
-  init() {
+  init(data = {}) {
     this.showCredits = false;
     this.zooming = false;
-    this.zoomT = 0;
+    if (data && data.zoomOut) {
+      this.zoomingOut = true;
+      this.zoomT = 1;
+    } else {
+      this.zoomingOut = false;
+      this.zoomT = 0;
+    }
     if (this.game.sound) this.game.sound.playMusic('title');
   }
 
@@ -396,7 +403,7 @@ class TitleScene extends Scene {
     this.creditsBtn = { x: vw - 66, y: vh - 22, w: 58, h: 16 };
     this.closeCreditsBtn = { x: Math.round(vw / 2) - 44, y: Math.round(vh / 2) + 78, w: 88, h: 20 };
 
-    // Progression du zoom cinématique dans l'écran de la Switch
+    // Progression du zoom cinématique (entrée dans la Switch OU sortie depuis le jeu !)
     let ease = 0;
     if (this.zooming) {
       this.zoomT = Math.min(1, this.zoomT + 0.024);
@@ -407,6 +414,15 @@ class TitleScene extends Scene {
         this.zooming = false;
         this.game.scenes.switchTo('hub', { skipOutTransition: true });
         return;
+      }
+    } else if (this.zoomingOut) {
+      this.zoomT = Math.max(0, this.zoomT - 0.026);
+      ease = this.zoomT < 0.5
+        ? 4 * this.zoomT * this.zoomT * this.zoomT
+        : 1 - Math.pow(-2 * this.zoomT + 2, 3) / 2;
+      if (this.zoomT <= 0) {
+        this.zoomingOut = false;
+        ease = 0;
       }
     }
 
@@ -450,8 +466,8 @@ class TitleScene extends Scene {
       return;
     }
 
-    // 3. UI discrète par-dessus (uniquement quand le zoom n'est pas lancé)
-    if (!this.zooming) {
+    // 3. UI discrète par-dessus (uniquement quand aucun zoom n'est en cours)
+    if (!this.zooming && !this.zoomingOut) {
       if (!this.showCredits) {
         if (this.hasSavedProgress()) {
           const d = this.game.save.data;
@@ -498,7 +514,7 @@ class TitleScene extends Scene {
   }
 
   mousePressed(mx, my) {
-    if (this.zooming) return;
+    if (this.zooming || this.zoomingOut) return;
     if (this.showCredits) {
       if (PixelUI.pointInRect(mx, my, this.closeCreditsBtn)) {
         this.game.sound.playSfx('ui_click');
@@ -516,7 +532,7 @@ class TitleScene extends Scene {
   }
 
   keyPressed(k, kc) {
-    if (this.zooming) return;
+    if (this.zooming || this.zoomingOut) return;
     if (this.showCredits) {
       if (kc === ESCAPE || k === ' ' || kc === ENTER) {
         this.game.sound.playSfx('ui_click');
