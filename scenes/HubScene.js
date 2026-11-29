@@ -262,14 +262,26 @@ class HubScene extends Scene {
 
     // 7. Visiteurs avec routines quotidiennes, conversations NPC-à-NPC et dialogues à choix [Space]
     this.visitors = [
-      // Aile Ouest (Shopping & Gourmandises)
-      new FairVisitor(-202, 138, 'girl', this.game.assets, {
-        name: 'Lina', stationary: true, emote: 'Heart',
+      // Aile Ouest (Shopping & Gourmandises — Le Marchand de RE4 tient le Prize Stand + Leon S. Kennedy en visite !)
+      new FairVisitor(-202, 138, 'guest_strip', this.game.assets, {
+        name: 'The Merchant', guestFile: 'merchant_idle', guestW: 32, guestH: 36, guestFrames: 4,
+        stationary: true, portrait: 'portrait_merchant', emote: 'Star',
         dialogue: {
-          text: "Welcome to the Prize Boutique, Moo! Looking for a new outfit today?",
+          text: "Got somethin' that might interest ya, strangah! What're ya buyin'?",
           choices: [
-            { label: '1. Show me the Prize Boutique!', reply: "Right away! Try on anything you like!", action: 'open_prize' },
-            { label: '2. What accessory suits me?', reply: "The Flower Crown or Fairy Wings look magical on you!" }
+            { label: '1. Open the Prize Boutique!', reply: "Heh heh heh... Thank ya, strangah!", action: 'open_prize' },
+            { label: '2. Got any rare items?', reply: "Only the finest hats, glasses & scarves in the fair! Heh heh heh..." }
+          ]
+        }
+      }),
+      new FairVisitor(-154, 156, 'guest_4dir', this.game.assets, {
+        name: 'Leon S. Kennedy', guestFile: 'leon_sheet', portrait: 'portrait_leon',
+        bounds: [-410, 140, 620, 56], emote: 'Exclamation',
+        dialogue: {
+          text: "Where's everyone going? Bingo? ...Oh, right, it's Moo's Funfair.",
+          choices: [
+            { label: '1. Seen the Merchant around?', reply: "Yeah, he set up right by the Prize Stand. Says he's got 'rare things' for your tickets." },
+            { label: '2. Nice bomber jacket, Leon!', reply: "Thanks, Moo. Way nicer taking a break here than fighting Ganados." }
           ]
         }
       }),

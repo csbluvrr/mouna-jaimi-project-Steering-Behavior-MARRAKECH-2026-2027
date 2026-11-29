@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261129ao';
+const ASSET_VER = 'v=20261129ap';
 
 class AssetManager {
   constructor() {
@@ -74,7 +74,8 @@ class AssetManager {
         'niko_walk', 'niko_sit', 'knight_walk', 'link_walk',
         'luffy_walk', 'zoro_walk', 'chopper_walk', 'perona_walk', 'law_walk',
         'portrait_niko', 'portrait_ralsei', 'portrait_susie', 'portrait_knight',
-        'zaynab_sheet', 'portrait_zaynab'
+        'zaynab_sheet', 'portrait_zaynab',
+        'leon_sheet', 'portrait_leon', 'merchant_idle', 'portrait_merchant'
       ].forEach((gName) => {
         files.add('characters/npcs/guests/' + gName + '.png');
       });
