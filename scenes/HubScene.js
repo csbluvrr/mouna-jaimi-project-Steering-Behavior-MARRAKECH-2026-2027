@@ -1312,7 +1312,7 @@ class HubScene extends Scene {
     const vh = this.game.viewH || BUFFER_H;
     const oy = Math.floor((vh - BUFFER_H) / 2);
     const camOffset = -Math.round(this.camX);
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = 'auto';
     const groundTop = 94;
 
     g.background(156, 204, 102);
@@ -1703,7 +1703,7 @@ class HubScene extends Scene {
     const t = frameCount;
     const cx = c.x + 36;
     const baseY = c.y + 58;
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = 'auto';
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
 
     g.push();
@@ -2211,7 +2211,7 @@ class HubScene extends Scene {
 
   drawPondSurfaceDetails(g, cx, cy) {
     const t = frameCount;
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = 'auto';
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
     g.push();
     if (sb > 0.05) {
@@ -2360,7 +2360,7 @@ class HubScene extends Scene {
   /** Grande Fontaine à Vœux sculptée à 3 niveaux avec pièces dorées, cascades et jets scintillants. */
   drawHubFountain(g, cx, cy, isNear) {
     const t = frameCount;
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = 'auto';
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
 
     g.push();
@@ -2954,7 +2954,7 @@ class HubScene extends Scene {
     const pondX = cx + 28;
     const pondY = 212;
     const t = frameCount;
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = 'auto';
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
 
     g.push();
@@ -3547,11 +3547,9 @@ class HubScene extends Scene {
     }
 
     if (k === 't' || k === 'T') {
-      const next = this.game.save.data.skyMood === 'sunset' ? 'day' : 'sunset';
-      this.game.save.data.skyMood = next;
-      this.game.save.save();
+      const phaseName = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.skipToNextPhase() : 'Sunny Day';
       this.game.sound.playSfx('ui_click', 0.7);
-      this.showToast(next === 'sunset' ? 'Sky: Sunset Glow!' : 'Sky: Sunny Day!', 1800);
+      this.showToast('Time: ' + phaseName + '!', 1800);
       return;
     }
 
