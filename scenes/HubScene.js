@@ -439,6 +439,19 @@ class HubScene extends Scene {
         name: 'Zoro', guestFile: 'zoro_walk', guestW: 32, guestH: 32, guestFrames: 4,
         bounds: [805, 144, 115, 54], emote: 'Interrogation',
         greeting: "Wait... how did I end up at a funfair? Which way is the Sunny?!"
+      }),
+
+      // === INVITÉE SPÉCIALE : Zaynab, amie de l'autrice venue visiter la fête (sprite 4 poses + portrait) ===
+      new FairVisitor(300, 170, 'guest_4dir', this.game.assets, {
+        name: 'Zaynab', guestFile: 'zaynab_sheet', portrait: 'portrait_zaynab',
+        bounds: [-430, 142, 1340, 62], emote: 'Heart',
+        dialogue: {
+          text: "Moo!! I finally came to visit the fair you built — it's even cuter in person! Where should I go first?",
+          choices: [
+            { label: '1. Ride the Mini Carousel with me!', reply: "Yay! Pastel ponies, here I come! Ding-ding!", action: 'ring_carousel' },
+            { label: '2. Try Catch the Purins!', reply: "Herding fluffy puddings into a farm? Say less, I'm on it!" }
+          ]
+        }
       })
     ];
 
@@ -479,8 +492,8 @@ class HubScene extends Scene {
     for (const v of this.visitors) {
       if (v.stationary || v.trioMode || v.kind === 'new_bunny') continue;
       v.othersRef = this.visitors;
-      if (v.name === 'Zoro' || v.name === 'Niko') {
-        v.parkSpots = allSpots; // Zoro (toujours perdu) & Niko (explore toute la fête) traversent les 3 ailes !
+      if (v.name === 'Zoro' || v.name === 'Niko' || v.name === 'Zaynab') {
+        v.parkSpots = allSpots; // Zoro (toujours perdu), Niko & Zaynab (visitent toute la fête) traversent les 3 ailes !
       } else if (v.pos.x < 0) {
         v.parkSpots = westSpots; // Habitués de l'Aile Ouest (Sweet Street & Boutique)
       } else if (v.pos.x > 480) {
@@ -1639,7 +1652,7 @@ class HubScene extends Scene {
       } else if (this.nearbyVisitor) {
         // Petite icône pixel de bulle de dialogue animée (•••) au-dessus du personnage !
         const ix = Math.round(this.nearbyVisitor.pos.x);
-        const iy = Math.round(this.nearbyVisitor.pos.y - 34 + Math.sin(frameCount * 0.14) * 1.5);
+        const iy = Math.round(this.nearbyVisitor.pos.y - (this.nearbyVisitor.emoteY - 1) + Math.sin(frameCount * 0.14) * 1.5);
         g.push();
         g.noStroke();
         g.fill(107, 75, 91);
@@ -3032,14 +3045,11 @@ class HubScene extends Scene {
 
     g.push();
     g.noStroke();
-    g.fill(26, 20, 32, 135);
-    g.rect(0, 0, vw, vh);
+    PixelUI.dim(g, 135);
 
-    // Cadre parchemin principal de la carte
+    // Cadre parchemin principal de la carte + ruban-titre
     PixelUI.panel(g, ox + 40, oy + 28, 400, 212, g.color(250, 242, 212));
-    g.fill(112, 162, 198);
-    g.rect(ox + 42, oy + 30, 396, 22, 1);
-    PixelUI.txt(g, font, "MOO'S FUNFAIR — MINI MAP", ox + 240, oy + 35, g.color(255, 252, 238), CENTER, 10);
+    PixelUI.ribbon(g, font, ox + 240, oy + 20, 190, "MOO'S FUNFAIR MAP", [112, 162, 198], 10);
 
     // Zone prairie illustrée de la mini-carte (mx0..mx0+mw, my0..my0+mh)
     const mx0 = ox + 52;
@@ -3164,6 +3174,9 @@ class HubScene extends Scene {
 
     // Barre d'info en bas : nom du lieu sélectionné/survolé + astuce clic/clavier
     const activeDest = hoveredDest || dests[this.mapIdx];
+    if (activeDest) {
+      PixelUI.drawTag(g, font, activeDest.label, activeDest.cx, activeDest.cy - 13, g.color(255, 248, 206));
+    }
     const infoTxt = activeDest
       ? 'Click or Enter/Space -> ' + activeDest.label + '  (Arrows to switch)'
       : 'Arrows / Click any attraction to fast-travel!  •  Esc / M to close';
@@ -3264,28 +3277,32 @@ class HubScene extends Scene {
     const { mx, my } = this.game.getMouseBufferPos();
     const { ox, oy, vw, vh } = this.getOverlayOffsets();
 
-    g.noStroke();
-    g.fill(0, 0, 0, 110);
-    g.rect(0, 0, vw, vh);
+    PixelUI.dim(g, 120);
+    PixelUI.panel(g, ox + 70, oy + 34, 340, 176, g.color(250, 242, 212));
+    PixelUI.ribbon(g, font, ox + 240, oy + 24, 170, "TODAY'S GAMES", [189, 117, 126], 10);
 
-    PixelUI.panel(g, ox + 70, oy + 34, 340, 176);
-    g.fill(189, 117, 126);
-    g.rect(ox + 70, oy + 34, 340, 22);
-    PixelUI.txt(g, font, "TODAY'S GAMES", ox + 240, oy + 40, g.color(243, 244, 231), CENTER, 10);
-
+    const blurbs = {
+      derby: 'Neuro-evolution racing',
+      snake: 'Arrive & evade snake',
+      ducklings: 'Boids flocking herd',
+      fox: 'Steering boss battle'
+    };
     if (this.posterIdx === undefined) this.posterIdx = 0;
     this.cardRects().forEach((c, i) => {
       const hov = PixelUI.pointInRect(mx, my, c);
       if (hov) this.posterIdx = i;
       const sel = i === this.posterIdx;
       const yy = Math.round(c.y + (sel ? -2 + Math.sin(frameCount * 0.3) : 0));
-      PixelUI.panel(g, c.x, yy, c.w, c.h, sel ? g.color(223, 240, 187) : g.color(232, 207, 166));
-      PixelUI.txt(g, font, (sel ? '> ' : '') + c.gm.title, c.x + 8, yy + 5, sel ? g.color(62, 106, 70) : g.color(107, 75, 91), LEFT, 9, c.w - 14);
-      // Nouveau logo thématique encadré (2x) sur chaque carte du poster
-      PixelUI.panel(g, c.x + 8, yy + 25, 26, 24, g.color(247, 236, 198));
-      this.drawGameLogo(g, c.gm.id, c.x + 21, yy + 37, 1.5);
+      PixelUI.panel(g, c.x, yy, c.w, c.h, sel ? g.color(223, 240, 187) : g.color(240, 226, 192));
+      // Logo du jeu encadré à gauche
+      PixelUI.panel(g, c.x + 7, yy + 8, 30, 30, g.color(250, 242, 212));
+      this.drawGameLogo(g, c.gm.id, c.x + 22, yy + 23, 1.7);
+      PixelUI.txt(g, font, c.gm.title, c.x + 44, yy + 5, sel ? g.color(62, 106, 70) : g.color(107, 75, 91), LEFT, 9, c.w - 50);
+      PixelUI.txt(g, font, blurbs[c.gm.id] || '', c.x + 44, yy + 19, g.color(150, 110, 116), LEFT, 7, c.w - 50);
+      // Étoiles gagnées (icônes pixel) + touche raccourci
       const stars = this.game.save.data.stars[c.gm.id] || 0;
-      PixelUI.txt(g, font, 'press ' + (i + 1) + '  [' + '*'.repeat(stars) + '-'.repeat(3 - stars) + ']', c.x + 42, yy + 32, g.color(144, 98, 93), LEFT, 8.5, 108);
+      for (let s = 0; s < 3; s++) PixelUI.drawStar(g, c.x + 44 + s * 13, yy + 36, s < stars, 1);
+      PixelUI.txt(g, font, String(i + 1), c.x + c.w - 12, yy + 37, g.color(150, 110, 116), CENTER, 8);
     });
     PixelUI.txt(g, font, 'Arrows / 1-4: Pick  •  Space/Enter: Play  •  Esc / M: Close', ox + 240, oy + 190, g.color(144, 98, 93), CENTER, 8);
   }

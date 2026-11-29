@@ -194,11 +194,8 @@ class TitleScene extends Scene {
 
     if (!this.showCredits) {
       // Panneau parchemin d'accueil à droite de Moo
-      PixelUI.panel(g, 232, 108, 198, 118, g.color(247, 236, 202));
-      g.noStroke();
-      g.fill(189, 117, 126);
-      g.rect(235, 111, 192, 18, 2);
-      PixelUI.txt(g, font, 'WELCOME TO THE FUNFAIR!', 331, 114, g.color(255, 250, 236), CENTER, 8.5, 186);
+      PixelUI.panel(g, 232, 112, 198, 114, g.color(250, 242, 212));
+      PixelUI.ribbon(g, font, 331, 102, 176, 'WELCOME TO THE FUNFAIR!', [189, 117, 126], 8.5);
 
       const playHover = PixelUI.pointInRect(mx, my, this.playBtn);
       const credHover = PixelUI.pointInRect(mx, my, this.creditsBtn);
@@ -232,22 +229,31 @@ class TitleScene extends Scene {
       };
       PixelUI.drawButton(g, font, credRect, (credSel ? '> ' : '') + 'CREDITS', credSel);
 
-      PixelUI.txt(g, font, '4 Steering & AI Mini-Games', 331, 210, g.color(144, 98, 93), CENTER, 7.5, 188);
+      if (this.hasSavedProgress()) {
+        // Progression sauvegardée : étoiles et tickets
+        const d = this.game.save.data;
+        const totalStars = Object.values(d.stars || {}).reduce((a, b) => a + b, 0);
+        PixelUI.drawStar(g, 266, 208, totalStars > 0, 1);
+        PixelUI.txt(g, font, totalStars + ' / 12', 279, 208, g.color(144, 98, 93), LEFT, 7.5);
+        const tk = assets.getSprite('ticket');
+        if (tk) g.image(tk, 330, 207);
+        PixelUI.txt(g, font, String(d.tickets || 0), 349, 208, g.color(144, 98, 93), LEFT, 7.5);
+      } else {
+        PixelUI.txt(g, font, '4 Steering & AI Mini-Games', 331, 210, g.color(144, 98, 93), CENTER, 7.5, 188);
+      }
       PixelUI.txt(g, font, 'Arrows: Select  •  Space/Enter: Confirm  •  [F] Fullscreen', 240, 250, g.color(255, 246, 206), CENTER, 8);
     } else {
       // Fenêtre de crédits (Sprout Lands + Minifolks + Nouveaux packs)
-      PixelUI.panel(g, 68, 56, 344, 188, g.color(247, 236, 200));
-      g.noStroke();
-      g.fill(189, 117, 126);
-      g.rect(71, 59, 338, 20, 2);
-      PixelUI.txt(g, font, 'CREDITS & LICENSES', 240, 63, g.color(255, 250, 236), CENTER, 9);
+      PixelUI.panel(g, 68, 62, 344, 182, g.color(250, 242, 212));
+      PixelUI.ribbon(g, font, 240, 52, 190, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
 
       PixelUI.txt(g, font, 'Game & Steering AI: Mouna (Master IA2)', 240, 88, g.color(107, 75, 91), CENTER, 8.5, 326);
       PixelUI.txt(g, font, 'Tiles & UI: Sprout Lands by Cup Nooble (credited)', 240, 108, g.color(107, 75, 91), CENTER, 8, 326);
       PixelUI.txt(g, font, 'Animals & Characters: Minifolks, Fox, Bunny & NPC Packs', 240, 126, g.color(107, 75, 91), CENTER, 8, 326);
       PixelUI.txt(g, font, 'Mini-Games Art: Pokemon, Pompompurin & Legend of Zink Packs', 240, 144, g.color(107, 75, 91), CENTER, 8, 326);
       PixelUI.txt(g, font, 'Course: Craig Reynolds & M. Buffa (p5.js + TensorFlow.js)', 240, 164, g.color(144, 98, 93), CENTER, 8, 326);
-      PixelUI.txt(g, font, 'Dynamic Pixel Art + Native HD Typography', 240, 184, g.color(144, 98, 93), CENTER, 7.5, 326);
+      PixelUI.txt(g, font, 'Dynamic Pixel Art + Native HD Typography', 240, 182, g.color(144, 98, 93), CENTER, 7.5, 326);
+      PixelUI.txt(g, font, 'Special guest at the fair: Zaynab', 240, 197, g.color(189, 117, 126), CENTER, 7.5, 326);
 
       PixelUI.drawButton(
         g,

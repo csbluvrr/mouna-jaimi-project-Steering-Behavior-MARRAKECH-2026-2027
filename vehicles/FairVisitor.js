@@ -33,6 +33,8 @@ class FairVisitor extends Vehicle {
     this.trioFaceX = null;
     this.emote = options.emote || 'Happy'; // 'Heart' | 'Happy' | 'Star' | 'Exclamation' | 'Surprised' | 'Interrogation'
     this.emoteTimer = 0;
+    // Hauteur de l'émote au-dessus des pieds : plus haute pour les grands sprites (Zaynab : 42 px)
+    this.emoteY = options.emoteY || (kind === 'guest_4dir' ? 58 : 35);
     this.bounds = options.bounds || [24, 136, 432, 86];
     this.phase = random(TWO_PI);
     this.facingLeft = Boolean(options.facingLeft);
@@ -319,6 +321,19 @@ class FairVisitor extends Vehicle {
       const bob = act ? Math.round(Math.sin(frameCount * 0.14 + this.phase) * 0.8) : (moving ? 0 : Math.round(Math.sin(frameCount * 0.08 + this.phase) * 0.6));
       if (this.facingLeft && (!act || act.allowFlip !== false)) g.scale(-1, 1);
       if (img) g.image(img, -Math.round(dw / 2), -dh + 2 + bob, dw, dh);
+    } else if (this.kind === 'guest_4dir') {
+      // Planche de 4 poses 32x44 : 0 = face, 1 = profil (regarde à gauche), 2 = dos, 3 = salut de la main.
+      // La pose suit la direction du déplacement ; elle salue quand Moo est proche ou pendant une discussion.
+      let col = 0;
+      if (this.showBubble || this.routineState === 'CHAT') col = 3;
+      else if (moving) col = (this.dirRow === 1 || this.dirRow === 2) ? 1 : (this.dirRow === 3 ? 2 : 0);
+      else if (this.routineState === 'PAUSE' && this.dirRow === 3) col = 2;
+      const img = this.assets.getSheetFrame('characters/npcs/guests/' + this.guestFile + '.png', 32, 44, col, 0);
+      const bob = moving
+        ? -Math.abs(Math.round(Math.sin(frameCount * 0.22 + this.phase) * 1.5))
+        : Math.round(Math.sin(frameCount * 0.06 + this.phase) * 0.6);
+      if ((col === 1 && this.dirRow === 2) || (col === 3 && this.facingLeft)) g.scale(-1, 1);
+      if (img) g.image(img, -16, -42 + bob);
     } else if (this.kind === 'guest_single') {
       // Invités crossover 1-frame avec petit sautillement mignon en marchant (Luffy, Zoro, Chopper)
       const img = this.assets.getImage('characters/npcs/guests/' + this.guestFile + '.png');
@@ -356,11 +371,12 @@ class FairVisitor extends Vehicle {
       ? this.emote
       : (this.trioAction && this.trioAction.emote ? this.trioAction.emote : (this.routineState === 'CHAT' ? this.chatEmote : pauseEmote));
     if (activeEmote) {
-      const emFrame = Math.min(3, Math.floor(this.emoteTimer / 4));
+      // Frames 0-2 = bulle vide qui s'ouvre : on ne garde qu'un très court "pop" avant l'icône (frame 3)
+      const emFrame = this.emoteTimer < 3 ? 2 : 3;
       const emPath = 'characters/npcs/tiny_neighbours/emotes/' + activeEmote + '_emote_16x16.png';
       const emImg = this.assets.getSheetFrame(emPath, 16, 16, emFrame, 0);
       if (emImg) {
-        g.image(emImg, px - 8, py - 35 + Math.round(bob));
+        g.image(emImg, px - 8, py - this.emoteY + Math.round(bob));
       }
     }
 

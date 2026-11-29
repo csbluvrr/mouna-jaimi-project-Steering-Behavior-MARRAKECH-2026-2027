@@ -45,8 +45,8 @@ class FoxScene extends Scene {
     this.earnedTickets = 0;
 
     this.startBtn = { x: 180, y: 204, w: 120, h: 24 };
-    this.retryEndBtn = { x: 130, y: 192, w: 104, h: 22 };
-    this.hubEndBtn = { x: 246, y: 192, w: 104, h: 22 };
+    this.retryEndBtn = PixelUI.RESULT_BTNS[0];
+    this.hubEndBtn = PixelUI.RESULT_BTNS[1];
   }
 
   init() {
@@ -304,140 +304,15 @@ class FoxScene extends Scene {
       g.background(126, 178, 212);
     }
 
-    // Collines, murs antiques & colonnes du temple Zelda avec torches vacillantes, bannières et runes
-    const t = frameCount;
-    g.noStroke();
-    g.fill(88, 128, 96);
-    g.rect(0, 94, 480, 178);
-    // Arche lointaine du sanctuaire
-    g.fill(66, 94, 80, 150);
-    g.rect(92, 102, 296, 138);
-    g.fill(82, 118, 96, 140);
-    g.rect(112, 114, 256, 126);
-
-    for (let idx = 0; idx < 4; idx++) {
-      const px = [24, 168, 296, 440][idx];
-      g.fill(74, 108, 86, 200);
-      g.rect(px, 98, 16, 142);
-      g.fill(102, 138, 114, 185);
-      g.rect(px + 2, 98, 4, 142);
-      // Chapiteau & socle de colonne
-      g.fill(116, 148, 124, 210);
-      g.rect(px - 2, 96, 20, 5);
-      g.rect(px - 2, 234, 20, 6);
-
-      // Runes mystiques cyan scintillantes sur les colonnes centrales
-      if (idx === 1 || idx === 2) {
-        const runeA = Math.round(95 + Math.sin(t * 0.08 + idx) * 65);
-        g.fill(124, 226, 246, runeA);
-        g.rect(px + 6, 146, 4, 2);
-        g.rect(px + 7, 150, 2, 5);
-        g.rect(px + 6, 157, 4, 2);
-      }
-
-      // Bannière royale rouge & or suspendue
-      g.fill(168, 64, 78, 210);
-      g.rect(px + 3, 104, 10, 20);
-      g.triangle(px + 3, 124, px + 8, 130, px + 13, 124);
-      g.fill(248, 208, 92, 220);
-      g.rect(px + 6, 108, 4, 10);
-
-      // Torche murale animée avec halo chaud
-      const tx = px + 8;
-      const ty = 176;
-      const flick = Math.sin(t * 0.25 + idx * 1.9);
-      g.fill(255, 194, 96, Math.round(42 + flick * 14));
-      g.circle(tx, ty - 2, 24 + flick * 3);
-      g.fill(92, 62, 54);
-      g.rect(tx - 2, ty, 4, 8);
-      g.fill(255, 142, 64);
-      g.triangle(tx - 3, ty, tx, ty - 7 - Math.round(flick), tx + 3, ty);
-      g.fill(255, 238, 148);
-      g.rect(tx - 1, ty - 4, 2, 4);
-    }
-
-    // Symbole Triforce doré lumineux gravé au centre du temple (s'illumine en victoire !)
-    g.push();
-    g.noStroke();
-    const winBoost = this.state === 'WIN' ? 90 : 0;
-    const triPulse = Math.round(36 + Math.sin(t * 0.07) * 16 + winBoost * 0.5);
-    g.fill(255, 226, 118, triPulse);
-    g.circle(240, 78, this.state === 'WIN' ? 76 : 46);
-    g.fill(252, 216, 102, Math.min(255, 145 + winBoost));
-    g.triangle(240, 62, 232, 76, 248, 76);
-    g.triangle(232, 76, 224, 90, 240, 90);
-    g.triangle(248, 76, 240, 90, 256, 90);
-    // Particules de mana dorées dérivant dans le temple
-    for (let i = 0; i < 10; i++) {
-      const mx = Math.round(((i * 53 + t * (0.14 + (i % 3) * 0.05)) % 470) + 5);
-      const my = Math.round(108 + ((i * 31) % 124) + Math.sin(t * 0.06 + i) * 5);
-      g.fill(255, 238, 162, Math.round(90 + Math.sin(t * 0.1 + i) * 70));
-      g.rect(mx, my, 2, 2);
-    }
-    g.pop();
-
-    // 2. Sol du temple + 3 plateformes en blocs Zelda (sprBlueBlock / sprDarkPurpleBlock)
-    const blockImg = assets.getImage(zBase + 'Props/PNG/sprBlueBlock.png');
-    const floorImg = assets.getImage(zBase + 'Props/PNG/sprDarkPurpleBlock.png');
-
-    // Sol principal (y = 240..272)
-    g.fill(92, 142, 76);
-    g.rect(0, this.groundY, 480, 5);
-    g.fill(72, 62, 86);
-    g.rect(0, this.groundY + 5, 480, 27);
-    if (floorImg) {
-      for (let fx = 0; fx < 480; fx += 16) {
-        g.image(floorImg, fx, this.groundY + 4, 16, 16);
-      }
-    }
-    // Vases antiques Zelda décoratifs + brasiers animés (Tiny Swords Fire_01) aux bords du temple
-    const fancyPot = assets.getImage(zBase + 'Props/PNG/sprFancyPot.png');
-    const bluePot = assets.getImage(zBase + 'Props/PNG/sprBluePot.png');
-    const fireCol = Math.floor(frameCount / 5) % 8;
-    const fireImg = assets.getSheetFrame('packs/tiny_swords/fx/Fire_01.png', 64, 64, fireCol, 0);
-    if (fancyPot) {
-      g.image(fancyPot, 8, this.groundY - 15, 16, 16);
-      g.image(fancyPot, 456, this.groundY - 15, 16, 16);
-    }
-    if (fireImg) {
-      g.image(fireImg, 4, this.groundY - 34, 24, 24);
-      g.image(fireImg, 452, this.groundY - 34, 24, 24);
-    }
-    if (bluePot) {
-      g.image(bluePot, 24, this.groundY - 14, 14, 14);
-      g.image(bluePot, 442, this.groundY - 14, 14, 14);
-    }
-
-    // 3 plateformes flottantes Zelda
-    for (const pl of this.platforms) {
-      g.fill(52, 38, 64, 110);
-      g.rect(pl.x + 2, pl.y + 4, pl.w, pl.h, 2);
-      if (blockImg) {
-        for (let bx = pl.x; bx < pl.x + pl.w; bx += 16) {
-          g.image(blockImg, bx, pl.y, Math.min(16, pl.x + pl.w - bx), 14);
-        }
-      } else {
-        g.fill(116, 134, 178);
-        g.rect(pl.x, pl.y, pl.w, pl.h, 2);
-      }
-      // Herbe verte lumineuse sur le dessus de chaque plateforme
-      g.fill(134, 198, 96);
-      g.rect(pl.x, pl.y, pl.w, 3);
-    }
-
-    // 3. Blocs de couverture au sol (Obstacle extends Vehicle)
-    for (const obs of this.obstacles) {
-      if (floorImg) {
-        g.image(floorImg, Math.round(obs.pos.x - 10), Math.round(obs.pos.y - 10), 20, 20);
-      }
-      obs.showDebug(g);
-    }
+    // Temple pastel en ruines (arrière-plan) puis sol, plateformes et piliers de couverture
+    this.drawTempleBackdrop(g, frameCount);
+    this.drawTempleStage(g, assets, zBase);
 
     // 4. Bonus Zelda + Projectiles + Boss Mage de Feu + Moo (avec sa tenue sauvegardée !)
     for (const pu of this.powerups) pu.show(g);
     for (const p of this.projectiles) p.show(g);
 
-    this.drawZeldaBoss(g, assets, zBase);
+    this.drawZeldaBoss(g, assets);
 
     if (this.moo) {
       if (this.mooShield) {
@@ -476,79 +351,344 @@ class FoxScene extends Scene {
     else if (this.state === 'WIN' || this.state === 'LOSE') { PixelUI.flushLayer(g); this.drawEndCard(g); }
   }
 
-  /** Dessine le Boss Zelda (Fire Cultist) sur la position & l'IA Steering Behaviors de FoxBoss. */
-  drawZeldaBoss(g, assets, zBase) {
-    if (!this.fox) return;
-    const px = Math.round(this.fox.pos.x);
-    const py = Math.round(this.fox.pos.y);
-    const facingLeft = this.moo ? this.moo.pos.x < this.fox.pos.x : this.fox.vel.x < 0;
-    const sheetPath = zBase + (facingLeft ? 'Enemies/PNG/sprFireCultistW.png' : 'Enemies/PNG/sprFireCultistE.png');
-    const img = assets.getImage(sheetPath);
+  /** Arrière-plan : collines douces + temple pastel en ruines (pierre crème, vignes, bannières, torches). */
+  drawTempleBackdrop(g, t) {
+    g.push();
+    g.noStroke();
+
+    // Collines pastel au pied de l'horizon
+    g.fill(156, 200, 140);
+    g.rect(0, 94, 480, 178);
+    g.fill(142, 190, 128);
+    g.ellipse(70, 124, 220, 60);
+    g.ellipse(410, 120, 240, 66);
+    g.fill(132, 182, 120);
+    g.ellipse(240, 134, 360, 52);
+
+    // Mur du temple en pierre crème avec joints de briques décalés
+    const wx = 56;
+    const ww = 368;
+    const wy = 112;
+    g.fill(107, 75, 91);
+    g.rect(wx - 2, wy - 2, ww + 4, this.groundY - wy + 2);
+    g.fill(232, 220, 198);
+    g.rect(wx, wy, ww, this.groundY - wy);
+    g.fill(216, 202, 178);
+    for (let row = 0, y = wy + 9; y < this.groundY; y += 10, row++) {
+      g.rect(wx, y, ww, 1);
+      for (let x = wx + (row % 2) * 12; x < wx + ww; x += 24) g.rect(x, y - 9, 1, 9);
+    }
+    // Créneaux en ruine sur le haut du mur
+    for (let x = wx; x < wx + ww; x += 22) {
+      const h = 6 + ((x * 7) % 5);
+      g.fill(107, 75, 91);
+      g.rect(x, wy - h - 1, 13, h + 1);
+      g.fill(240, 230, 210);
+      g.rect(x + 1, wy - h, 11, h);
+    }
+    // Ombre douce au pied du mur
+    g.fill(150, 120, 120, 50);
+    g.rect(wx, this.groundY - 18, ww, 18);
+
+    // Grande arche centrale : vitrail lumineux avec la Triforce
+    const ax = 240;
+    const aTop = 124;
+    g.fill(107, 75, 91);
+    g.rect(ax - 46, aTop + 24, 92, this.groundY - aTop - 24);
+    g.arc(ax, aTop + 26, 92, 92, PI, TWO_PI);
+    g.fill(212, 196, 172);
+    g.rect(ax - 44, aTop + 24, 88, this.groundY - aTop - 24);
+    g.arc(ax, aTop + 26, 88, 88, PI, TWO_PI);
+    g.fill(206, 228, 232);
+    g.rect(ax - 38, aTop + 26, 76, this.groundY - aTop - 26);
+    g.arc(ax, aTop + 27, 76, 76, PI, TWO_PI);
+    g.fill(226, 240, 236);
+    g.rect(ax - 30, aTop + 30, 18, this.groundY - aTop - 30);
+    const winBoost = this.state === 'WIN' ? 90 : 0;
+    const pulse = Math.round(40 + Math.sin(t * 0.07) * 18 + winBoost * 0.6);
+    g.fill(255, 226, 118, pulse);
+    g.circle(ax, 160, this.state === 'WIN' ? 80 : 50);
+    g.fill(107, 75, 91);
+    g.triangle(ax, 141, ax - 19, 175, ax + 19, 175);
+    g.fill(252, 214, 100, Math.min(255, 190 + winBoost));
+    g.triangle(ax, 145, ax - 8, 159, ax + 8, 159);
+    g.triangle(ax - 8, 159, ax - 16, 173, ax, 173);
+    g.triangle(ax + 8, 159, ax, 173, ax + 16, 173);
+
+    // Colonnes en pierre crème avec vignes menthe, bannières roses et torches
+    const cols = [30, 150, 314, 434];
+    for (let i = 0; i < cols.length; i++) {
+      const cx = cols[i];
+      g.fill(107, 75, 91);
+      g.rect(cx - 1, 100, 18, this.groundY - 100);
+      g.fill(240, 230, 212);
+      g.rect(cx, 101, 16, this.groundY - 101);
+      g.fill(222, 208, 186);
+      g.rect(cx + 11, 101, 5, this.groundY - 101);
+      g.fill(107, 75, 91);
+      g.rect(cx - 4, 96, 24, 7, 1);
+      g.rect(cx - 4, this.groundY - 7, 24, 7, 1);
+      g.fill(250, 242, 226);
+      g.rect(cx - 3, 97, 22, 5);
+      g.rect(cx - 3, this.groundY - 6, 22, 5);
+
+      // Vigne grimpante
+      g.fill(120, 176, 106);
+      for (let y = 106; y < this.groundY - 10; y += 7) {
+        const vx = cx + 3 + Math.round(Math.sin(y * 0.3 + i) * 4);
+        g.rect(vx, y, 2, 5);
+        if (y % 21 === 1) {
+          g.fill(246, 168, 192);
+          g.rect(vx + 2, y + 1, 2, 2);
+          g.fill(120, 176, 106);
+        }
+      }
+
+      // Bannière rose & or
+      g.fill(107, 75, 91);
+      g.rect(cx + 2, 108, 12, 24);
+      g.fill(214, 120, 140);
+      g.rect(cx + 3, 108, 10, 22);
+      g.triangle(cx + 3, 130, cx + 8, 135, cx + 13, 130);
+      g.fill(252, 214, 110);
+      g.rect(cx + 6, 113, 4, 9);
+
+      // Torche avec halo chaud
+      const ty = 176;
+      const flick = Math.sin(t * 0.25 + i * 1.9);
+      g.fill(255, 200, 110, Math.round(40 + flick * 14));
+      g.circle(cx + 8, ty - 3, 26 + flick * 3);
+      g.fill(107, 75, 91);
+      g.rect(cx + 6, ty, 4, 8);
+      g.fill(255, 152, 84);
+      g.triangle(cx + 4, ty + 1, cx + 8, ty - 8 - Math.round(flick), cx + 12, ty + 1);
+      g.fill(255, 238, 160);
+      g.rect(cx + 7, ty - 4, 2, 4);
+    }
+
+    // Poussière de mana dorée qui flotte dans le temple
+    for (let i = 0; i < 12; i++) {
+      const mx = Math.round(((i * 53 + t * (0.14 + (i % 3) * 0.05)) % 470) + 5);
+      const my = Math.round(106 + ((i * 31) % 124) + Math.sin(t * 0.06 + i) * 5);
+      g.fill(255, 240, 168, Math.round(90 + Math.sin(t * 0.1 + i) * 70));
+      g.rect(mx, my, 2, 2);
+    }
+    g.pop();
+  }
+
+  /** Sol herbeux, plateformes en pierre fleurie, piliers de couverture, vases et braseros. */
+  drawTempleStage(g, assets, zBase) {
+    const gy = this.groundY;
+    g.push();
+    g.noStroke();
+
+    // Sol : liseré d'herbe + terre chaude avec cailloux
+    g.fill(107, 75, 91);
+    g.rect(0, gy - 1, 480, 33);
+    g.fill(196, 160, 122);
+    g.rect(0, gy + 4, 480, 28);
+    g.fill(178, 142, 108);
+    for (let x = 6; x < 480; x += 26) {
+      g.rect(x, gy + 12 + (x % 3) * 4, 6, 3, 1);
+      g.rect(x + 13, gy + 22 - (x % 2) * 3, 4, 2, 1);
+    }
+    g.fill(148, 204, 112);
+    g.rect(0, gy, 480, 5);
+    g.fill(176, 222, 136);
+    g.rect(0, gy, 480, 2);
+    g.fill(120, 176, 96);
+    for (let x = 3; x < 480; x += 9) g.rect(x, gy + 5, 2, (x % 3) + 1);
+
+    // Plateformes flottantes : pierre crème + herbe fleurie + mousse qui pend
+    for (const pl of this.platforms) {
+      g.fill(90, 70, 80, 60);
+      g.rect(pl.x + 3, pl.y + 6, pl.w, pl.h);
+      g.fill(107, 75, 91);
+      g.rect(pl.x - 1, pl.y - 1, pl.w + 2, pl.h + 2, 2);
+      g.fill(228, 214, 190);
+      g.rect(pl.x, pl.y + 3, pl.w, pl.h - 3, 1);
+      g.fill(206, 190, 166);
+      g.rect(pl.x, pl.y + pl.h - 3, pl.w, 3);
+      for (let x = pl.x + 14; x < pl.x + pl.w; x += 16) g.rect(x, pl.y + 4, 1, pl.h - 6);
+      g.fill(148, 204, 112);
+      g.rect(pl.x, pl.y, pl.w, 4, 1);
+      g.fill(176, 222, 136);
+      g.rect(pl.x, pl.y, pl.w, 1);
+      g.fill(120, 176, 96);
+      for (let x = pl.x + 6; x < pl.x + pl.w - 4; x += 13) g.rect(x, pl.y + 4, 2, 3 + (x % 3));
+      for (let x = pl.x + 9; x < pl.x + pl.w - 6; x += 27) {
+        g.fill(252, 236, 140);
+        g.rect(x, pl.y - 2, 2, 2);
+        g.fill(246, 168, 192);
+        g.rect(x + 11, pl.y - 2, 2, 2);
+      }
+    }
+
+    // Piliers de couverture (Obstacle extends Vehicle) : petits socles en pierre moussue
+    for (const obs of this.obstacles) {
+      const ox = Math.round(obs.pos.x - 11);
+      const oy = Math.round(obs.pos.y - 12);
+      g.fill(107, 75, 91);
+      g.rect(ox - 1, oy - 1, 24, 18 + (gy - obs.pos.y), 2);
+      g.fill(232, 220, 198);
+      g.rect(ox, oy, 22, 16 + (gy - obs.pos.y), 1);
+      g.fill(214, 198, 174);
+      g.rect(ox + 15, oy, 7, 16 + (gy - obs.pos.y));
+      g.fill(148, 204, 112);
+      g.rect(ox, oy, 22, 3);
+      obs.showDebug(g);
+    }
+    g.pop();
+
+    // Vases décoratifs et braseros animés aux bords du temple
+    const fancyPot = assets.getImage(zBase + 'Props/PNG/sprFancyPot.png');
+    const pinkPot = assets.getImage(zBase + 'Props/PNG/sprPinkPot.png') || assets.getImage(zBase + 'Props/PNG/sprBluePot.png');
+    const fireImg = assets.getSheetFrame('packs/tiny_swords/fx/Fire_01.png', 64, 64, Math.floor(frameCount / 5) % 8, 0);
+    if (fancyPot) {
+      g.image(fancyPot, 8, gy - 15, 16, 16);
+      g.image(fancyPot, 456, gy - 15, 16, 16);
+    }
+    if (fireImg) {
+      g.image(fireImg, 4, gy - 34, 24, 24);
+      g.image(fireImg, 452, gy - 34, 24, 24);
+    }
+    if (pinkPot) {
+      g.image(pinkPot, 26, gy - 14, 14, 14);
+      g.image(pinkPot, 440, gy - 14, 14, 14);
+    }
+  }
+
+  /**
+   * Boss : le Renard Mage de Feu (sprite fox_new_sheet agrandi) entouré d'une aura et de
+   * flammes en orbite. La position et l'animation viennent de FoxBoss (steering behaviors).
+   */
+  drawZeldaBoss(g, assets) {
+    const f = this.fox;
+    if (!f) return;
+    const px = Math.round(f.pos.x);
+    const py = Math.round(f.pos.y);
+    const t = frameCount;
+
+    // Ligne d'animation du renard selon son état
+    let row = 0;
+    let col = Math.floor(t / 8) % 5;
+    if (f.isKO) { row = 5; col = Math.floor(t / 10) % 6; }
+    else if (f.hurtFlash > 0) { row = 4; col = Math.floor(t / 3) % 5; }
+    else if (f.throwAnimFrames > 0) { row = 3; col = Math.floor(t / 3) % 11; }
+    else if (f.vel.magSq() > 0.04) { row = 2; col = Math.floor(t / 5) % 8; }
+    const img = assets.getSheetFrame('characters/animals/fox/fox_new_sheet.png', 32, 32, col, row);
+    const faceLeft = this.moo ? this.moo.pos.x < f.pos.x : f.vel.x < 0;
 
     g.push();
     g.translate(px, py);
-    if (this.fox.hasShield) {
+    g.noStroke();
+    if (!f.isKO) {
+      // Aura de feu pulsante
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.15);
+      g.fill(255, 168, 96, Math.round(30 + pulse * 30));
+      g.circle(0, -6, 34 + pulse * 4);
+      g.fill(255, 214, 140, Math.round(24 + pulse * 20));
+      g.circle(0, -6, 22);
+      // 3 petites flammes en orbite
+      for (let i = 0; i < 3; i++) {
+        const a = t * 0.06 + (TWO_PI * i) / 3;
+        const fx = Math.round(Math.cos(a) * 17);
+        const fy = Math.round(-6 + Math.sin(a) * 7);
+        g.fill(107, 75, 91);
+        g.rect(fx - 2, fy - 3, 5, 6, 1);
+        g.fill(255, 150, 80);
+        g.rect(fx - 1, fy - 2, 3, 4);
+        g.fill(255, 236, 150);
+        g.rect(fx, fy - 1, 1, 2);
+      }
+    }
+    if (f.hasShield) {
       g.noFill();
       g.stroke(120, 224, 255, 210);
       g.strokeWeight(1.5);
-      g.circle(0, -2, 26);
+      g.circle(0, -6, 34);
+      g.noStroke();
     }
-    if (this.fox.hurtFlash > 0 && Math.floor(frameCount / 2) % 2 === 0 && g.drawingContext) {
+    if (f.hurtFlash > 0 && Math.floor(t / 2) % 2 === 0 && g.drawingContext) {
       g.drawingContext.globalAlpha = 0.5;
     }
-
-    if (img) {
-      const fh = img.height;
-      const fw = fh; // cellules carrées dans les strips horizontaux Zelda
-      const cols = Math.max(1, Math.floor(img.width / fw));
-      const col = this.fox.isKO ? 0 : Math.floor(frameCount / 7) % cols;
-      g.image(img, -14, -18, 28, 28, col * fw, 0, fw, fh);
-    } else {
-      this.fox.show(g);
-    }
+    g.scale(faceLeft ? -1.6 : 1.6, 1.6);
+    if (img) g.image(img, -16, -24);
     if (g.drawingContext) g.drawingContext.globalAlpha = 1;
     g.pop();
 
-    if (this.fox.isKO) {
+    if (f.isKO) {
       const star = assets.getImage('fx/dizzy_star.png');
       for (let i = 0; i < 3; i++) {
-        const a = frameCount * 0.1 + (TWO_PI * i) / 3;
-        if (star) g.image(star, Math.round(px + Math.cos(a) * 11) - 4, Math.round(py - 18 + Math.sin(a) * 4) - 4);
+        const a = t * 0.1 + (TWO_PI * i) / 3;
+        if (star) g.image(star, Math.round(px + Math.cos(a) * 13) - 4, Math.round(py - 30 + Math.sin(a) * 4) - 4);
       }
+    }
+
+    if (Vehicle.debug && !f.isKO) {
+      g.push();
+      g.noFill();
+      g.stroke(210, 150, 240, 130);
+      g.strokeWeight(1);
+      g.circle(f.pos.x, f.pos.y, f.visionRadius * 2);
+      g.pop();
+      PixelUI.drawTag(g, assets.font, f.state, px, py - 34, g.color(247, 235, 170));
+      f.drawDebugVectors(g);
     }
   }
 
   drawHud(g) {
     const font = this.game.assets.font;
 
-    // Cœurs animés de Moo (heart idle1..4.png en haut à gauche)
-    PixelUI.panel(g, 8, 5, 134, 16);
-    PixelUI.txt(g, font, 'MOO', 14, 8, g.color(107, 75, 91), LEFT, 8.5);
+    // Cœurs de Moo
+    PixelUI.panel(g, 8, 4, 128, 17, g.color(250, 242, 212));
+    g.push();
+    g.noStroke();
+    g.fill(214, 120, 140);
+    g.rect(8, 4, 4, 17, 1, 0, 0, 1);
+    g.pop();
+    PixelUI.txt(g, font, 'MOO', 16, 9, g.color(168, 106, 112), LEFT, 6.5);
     const heartFrame = (Math.floor(frameCount / 14) % 4) + 1;
     const heartImg = this.game.assets.getImage('ui/book_menu/heart_hp/heart idle' + heartFrame + '.png');
     for (let i = 0; i < this.mooMaxHp; i++) {
       if (i < this.mooHp && heartImg) {
-        g.image(heartImg, 44 + i * 16, 6, 13, 13);
+        g.image(heartImg, 40 + i * 18, 6, 13, 13);
       } else {
+        g.push();
         g.noStroke();
-        g.fill(i < this.mooHp ? g.color(230, 82, 102) : g.color(185, 165, 165, 140));
-        g.circle(50 + i * 16, 13, 7);
+        g.fill(107, 75, 91, 120);
+        g.circle(46 + i * 18, 12, 9);
+        g.fill(222, 206, 196);
+        g.circle(46 + i * 18, 12, 6);
+        g.pop();
       }
     }
 
-    // Barre de vie du Fire Cultist Boss (en haut à droite)
-    PixelUI.panel(g, 294, 5, 178, 16);
-    PixelUI.txt(g, font, 'BOSS', 300, 8, g.color(168, 74, 94), LEFT, 8.5);
-    const ratio = this.fox ? constrain(this.fox.hp / this.fox.maxHp, 0, 1) : 0;
+    // Barre de vie du Renard Mage de Feu
+    PixelUI.panel(g, 290, 4, 142, 17, g.color(250, 242, 212));
+    g.push();
     g.noStroke();
+    g.fill(238, 134, 82);
+    g.rect(290, 4, 4, 17, 1, 0, 0, 1);
+    const ratio = this.fox ? constrain(this.fox.hp / this.fox.maxHp, 0, 1) : 0;
     g.fill(107, 75, 91);
-    g.rect(338, 9, 126, 8);
-    g.fill(238, 114, 82);
-    g.rect(338, 9, Math.round(126 * ratio), 8);
-
-    if (this.tripleFrames > 0) {
-      PixelUI.drawTag(g, font, 'TRIPLE BOOMERANG!', 218, 22, g.color(255, 224, 120));
+    g.rect(342, 9, 84, 8, 2);
+    g.fill(238, 134, 82);
+    g.rect(343, 10, Math.round(82 * ratio), 6, 2);
+    g.fill(255, 220, 170);
+    g.rect(343, 10, Math.round(82 * ratio), 2);
+    if (this.fox && this.fox.hasShield) {
+      g.fill(120, 224, 255);
+      g.rect(343, 10, 82, 1);
     }
+    g.pop();
+    PixelUI.txt(g, font, 'FOX MAGE', 298, 9, g.color(168, 106, 112), LEFT, 6.5);
+
+    // Bonus actifs de Moo (sous la barre de cœurs)
+    const tags = [];
+    if (this.mooShield) tags.push('SHIELD');
+    if (this.tripleFrames > 0) tags.push('TRIPLE x' + Math.ceil(this.tripleFrames / 60) + 's');
+    tags.forEach((tg, i) => PixelUI.hudChip(g, font, 8 + i * 84, 25, 78, '', tg, [120, 200, 240]));
   }
 
   drawIntroCard(g) {
@@ -556,15 +696,16 @@ class FoxScene extends Scene {
     const { mx, my } = this.game.getMouseBufferPos();
     this.startBtn = { x: 180, y: 204, w: 120, h: 24 };
     PixelUI.drawRulesCard(g, font, {
-      title: 'THE LEGEND OF MOO (2D PLATFORMER)',
-      headerCol: g.color(76, 148, 104),
+      title: 'THE LEGEND OF MOO',
+      headerCol: g.color(96, 160, 112),
       rules: [
-        'Run & double-jump across Hyrule Temple stone platforms!',
-        'Click to throw spinning Zelda Boomerangs at the Fire Mage!',
-        'Dodge homing fireballs & race for Hearts, Magic 3x & Potions.',
-        'Defeat the boss without taking a hit for a 3-star bonus!'
+        'Run & double-jump across the flowery temple ledges!',
+        'Click to throw spinning boomerangs at the Fox Fire-Mage!',
+        'Dodge fireballs (purple ones home in!) & grab Hearts, Magic 3x & Potions.',
+        'Win without taking a single hit for the 3-star bonus!'
       ],
       controls: 'A/D: Run  |  W/Up/Space: Double-Jump  |  S: Drop  |  Click: Boomerang',
+      ai: 'Fox state machine: wander / pursue / seek bonus / flee  •  evade boomerangs  •  avoid  •  seek fireballs',
       btnRect: this.startBtn,
       btnLabel: 'QUEST! (Space)',
       mx,
@@ -577,28 +718,21 @@ class FoxScene extends Scene {
     const { mx, my } = this.game.getMouseBufferPos();
     const won = this.state === 'WIN';
 
-    g.noStroke();
-    g.fill(0, 0, 0, 100);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 92, 58, 296, 166);
-    g.fill(won ? g.color(76, 148, 104) : g.color(189, 117, 126));
-    g.rect(92, 58, 296, 22);
-    PixelUI.txt(g, font, won ? 'HYRULE SAVED! YOU WIN!' : 'SO CLOSE! TRY AGAIN?', 240, 64, g.color(243, 244, 231), CENTER, 10, 280);
-
-    if (won) {
-      const starStr = '*'.repeat(this.earnedStars) + '-'.repeat(3 - this.earnedStars);
-      PixelUI.txt(g, font, 'Stars: [' + starStr + ']' + (!this.wasHit ? '  (NO-HIT BONUS!)' : ''), 240, 102, g.color(107, 75, 91), CENTER, 9.5, 280);
-    } else {
-      PixelUI.txt(g, font, 'Use double-jump & platforms to dodge fireballs!', 240, 104, g.color(107, 75, 91), CENTER, 9, 280);
-    }
-
     if (this.endIdx === undefined) this.endIdx = 0;
     if (PixelUI.pointInRect(mx, my, this.retryEndBtn)) this.endIdx = 0;
     else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.endIdx = 1;
-    PixelUI.drawTag(g, font, '+' + this.earnedTickets + ' Tickets earned!', 240, 166, g.color(223, 240, 187));
-    PixelUI.drawButton(g, font, this.retryEndBtn, (this.endIdx === 0 ? '> ' : '') + 'Play Again', this.endIdx === 0, g.color(223, 240, 187));
-    PixelUI.drawButton(g, font, this.hubEndBtn, (this.endIdx === 1 ? '> ' : '') + 'Back to Fair', this.endIdx === 1);
+
+    PixelUI.drawResultCard(g, font, {
+      title: won ? 'THE TEMPLE IS SAFE!' : 'SO CLOSE! TRY AGAIN?',
+      mood: won ? (this.earnedStars === 3 ? 'gold' : 'win') : 'lose',
+      stars: won ? this.earnedStars : null,
+      lines: won
+        ? [!this.wasHit ? 'Flawless — no hits taken!' : 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp, 'The Fox Fire-Mage is taking a nap...']
+        : ['The Fox Fire-Mage won this round.', 'Tip: double-jump & use the ledges to dodge!'],
+      tickets: this.earnedTickets,
+      labels: ['Play Again', 'Back to Fair'],
+      selIdx: this.endIdx
+    });
   }
 
   backToHub() {

@@ -19,44 +19,62 @@ canvas {
   image-rendering: crisp-edges;
 }
 
-/* Barre de raccourcis en haut à droite assortie à la palette bois pastel Sprout Lands */
+/* Rangée de raccourcis "touches de clavier" (palette bois pastel Sprout Lands) :
+   en haut à droite dans le Hub (dans le ciel), en bas à droite pendant les mini-jeux. */
 #hud-controls {
   position: fixed;
-  top: 12px;
-  right: 14px;
+  top: 10px;
+  right: 12px;
   z-index: 1000;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
+}
+
+body.in-game #hud-controls {
+  top: auto;
+  bottom: 8px;
 }
 
 #hub-shortcuts {
   display: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
 }
 
 .hud-pill {
   pointer-events: auto;
-  font-family: monospace;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+  font-size: 12px;
   font-weight: 700;
   color: #6b4b5b;
-  background: #f7ebaa;
-  border: 3px solid #6b4b5b;
-  box-shadow: inset 0 0 0 2px #b68962, 0 3px 0 #6b4b5b;
-  padding: 5px 11px;
+  background: rgba(250, 242, 212, 0.94);
+  border: 2px solid #6b4b5b;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #d8b98c, 0 2px 0 #6b4b5b;
+  padding: 3px 9px 3px 4px;
   cursor: pointer;
-  letter-spacing: 0.4px;
+  white-space: nowrap;
   transition: transform 0.08s ease, background 0.12s ease;
 }
 
-.hud-pill-sm {
-  font-size: 11px;
-  padding: 4px 9px;
+.hud-pill kbd {
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fbf2d4;
+  background: #6b4b5b;
+  border-radius: 4px;
+  box-shadow: 0 1px 0 #3d2a35;
+  padding: 1px 5px;
+  min-width: 10px;
+  text-align: center;
 }
 
 .hud-pill:hover {
@@ -65,18 +83,23 @@ canvas {
 }
 
 .hud-pill:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 0 0 2px #b68962, 0 1px 0 #6b4b5b;
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 1px #d8b98c, 0 1px 0 #6b4b5b;
 }
 
 .hud-pill-hint {
   cursor: default;
-  background: #f3e4b2;
+  background: rgba(243, 228, 178, 0.88);
 }
 
 .hud-pill-hint:hover {
-  background: #f3e4b2;
+  background: rgba(243, 228, 178, 0.88);
   transform: none;
+}
+
+body.in-game #fullscreen-btn {
+  opacity: 0.8;
+  font-size: 11px;
 }
 
 /* Fenêtre de vœu de la Fontaine à Vœux (palette bois pastel Sprout Lands) */
@@ -156,13 +179,13 @@ canvas {
   right: 14px;
   z-index: 950;
   width: 205px;
-  max-height: calc(100vh - 68px);
+  max-height: calc(100vh - 96px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  font-family: monospace;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   font-size: 11px;
   color: #6b4b5b;
   background: rgba(247, 235, 170, 0.96);
@@ -222,14 +245,14 @@ canvas {
 .debug-side-panel input[type="range"] {
   width: 100%;
   accent-color: #bd757e;
-  font-family: monospace;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   font-size: 11px;
 }
 
 #derby-panel .dp-btn,
 .debug-side-panel .dp-btn {
   flex: 1;
-  font-family: monospace;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   font-size: 11px;
   font-weight: 700;
   color: #6b4b5b;

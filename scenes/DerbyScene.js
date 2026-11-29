@@ -682,24 +682,22 @@ class DerbyScene extends Scene {
       SkyBackdrop.drawMoodGlaze(g, skyMood, 480, 272);
     }
 
-    // 6. Barre HUD ultra-compacte tout en haut (y=2, h=14 — ne cache JAMAIS la piste !)
+    // 6. HUD en puces uniformes tout en haut (hauteur 17 px : ne cache pas la piste)
     const alive = this.bunnies.filter((b) => !b.dead).length;
     if (this.mode === 'RACE') {
       const chosen = this.bunnies[this.betBunnyIdx];
       const chosenName = chosen ? chosen.name : '';
-      PixelUI.panel(g, 6, 2, 224, 14);
-      PixelUI.txt(g, font, 'BET: ' + chosenName + ' (' + this.betAmount + 'T) | Click: hay', 12, 4, g.color(107, 75, 91), LEFT, 7.5, 214);
-
+      PixelUI.hudChip(g, font, 6, 2, 132, 'BET', chosenName + '  •  ' + (this.betAmount > 0 ? this.betAmount + ' T' : 'free'), [189, 117, 126]);
       const sorted = [...this.bunnies].sort((a, b) => b.checkpointsPassed - a.checkpointsPassed);
-      const top3 = sorted.slice(0, 3).map((b, i) => (i + 1) + '.' + b.name).join('  ');
-      PixelUI.panel(g, 234, 2, 240, 14);
-      PixelUI.txt(g, font, top3, 354, 4, g.color(144, 78, 92), CENTER, 7.5, 230);
+      const top3 = sorted.slice(0, 3).map((b, i) => (i + 1) + '. ' + b.name).join('   ');
+      PixelUI.hudChip(g, font, 144, 2, 206, 'LEADERS', top3, [236, 186, 74]);
+      PixelUI.hudChip(g, font, 356, 2, 118, 'CLICK', 'drop hay bale', [196, 160, 100]);
     } else {
-      PixelUI.panel(g, 6, 2, 340, 14);
-      const scLbl = this.trainScenario === 'broom' ? 'BROOM' : (this.trainScenario === 'observe' ? 'OBSERVE' : 'GA');
-      const spLbl = this.trainPaused ? 'PAUSED' : (this.speedMult + 'x');
-      const hudText = 'TRAIN [' + scLbl + '] | GEN ' + this.generation + ' | ALIVE ' + alive + '/' + this.bunnies.length + ' | ' + spLbl;
-      PixelUI.txt(g, font, hudText, 12, 4, g.color(107, 75, 91), LEFT, 7.5, 328);
+      const scLbl = this.trainScenario === 'broom' ? 'Broom' : (this.trainScenario === 'observe' ? 'Observe' : 'Genetic');
+      PixelUI.hudChip(g, font, 6, 2, 92, 'MODE', scLbl, [146, 184, 232]);
+      PixelUI.hudChip(g, font, 104, 2, 70, 'GEN', String(this.generation), [176, 220, 150]);
+      PixelUI.hudChip(g, font, 180, 2, 92, 'ALIVE', alive + ' / ' + this.bunnies.length, [240, 150, 90]);
+      PixelUI.hudChip(g, font, 278, 2, 70, 'SPEED', this.trainPaused ? 'paused' : this.speedMult + 'x', [189, 117, 126]);
     }
 
     // Overlays (flushLayer pour que les cartes recouvrent proprement le HUD HD derrière)
@@ -1335,31 +1333,72 @@ class DerbyScene extends Scene {
     this.startBtn = { x: 68,  y: 202, w: 164, h: 24 };
     this.trainBtn = { x: 248, y: 202, w: 164, h: 24 };
 
-    g.noStroke();
-    g.fill(26, 20, 32, 135);
-    g.rect(0, 0, 480, 272);
-
+    PixelUI.dim(g, 140);
     PixelUI.panel(g, 52, 32, 376, 208, g.color(250, 242, 212));
-    g.fill(189, 117, 126);
-    g.rect(54, 34, 372, 22, 1);
-    PixelUI.txt(g, font, 'BUNNY DERBY — CHOOSE YOUR MODE!', 240, 39, g.color(255, 252, 238), CENTER, 10, 360);
-
-    const lines = [
-      '• WATCH & BET: Pick a bunny, bet tickets (1st = 3x, Top 3 = 1.5x),',
-      '  racers drive with your saved brains (rule driver if none yet)!',
-      '• TRAINING LAB: Open the Neuroevolution trainer (TF.js), adjust',
-      '  rays, layers, neurons & mutation, and save your own brains!',
-      '• Click the track during a race to drop hay bales (avoid AI).'
-    ];
-    lines.forEach((ln, i) => {
-      PixelUI.txt(g, font, ln, 68, 70 + i * 20, g.color(107, 75, 91), LEFT, 8.2, 344);
-    });
-
-    PixelUI.txt(g, font, 'Arrows: Select  |  Space/Enter: Confirm  |  H: Debug', 240, 178, g.color(144, 98, 93), CENTER, 8);
+    PixelUI.ribbon(g, font, 240, 23, 250, 'BUNNY DERBY — CHOOSE YOUR MODE', [189, 117, 126], 10);
 
     if (this.introIdx === undefined) this.introIdx = 0;
     if (PixelUI.pointInRect(mx, my, this.startBtn)) this.introIdx = 0;
     else if (PixelUI.pointInRect(mx, my, this.trainBtn)) this.introIdx = 1;
+
+    // Deux cartes de mode illustrées (course & paris / laboratoire de neuro-évolution)
+    const cards = [
+      {
+        x: 68, title: 'WATCH & BET', col: [223, 240, 187], icon: 'flag',
+        lines: ['Pick a bunny & bet tickets', '1st pays 3x, top 3 pays 1.5x', 'Racers use your saved brains', 'Click the track: drop hay!']
+      },
+      {
+        x: 248, title: 'TRAINING LAB', col: [214, 230, 248], icon: 'brain',
+        lines: ['Neuro-evolution (TF.js)', 'Rays, layers, neurons, mutation', 'Stops when 60% finish a lap', 'Save & race your brains']
+      }
+    ];
+    cards.forEach((cd, i) => {
+      const sel = this.introIdx === i;
+      PixelUI.panel(g, cd.x, 50, 164, 142, sel ? g.color(cd.col[0], cd.col[1], cd.col[2]) : g.color(244, 232, 200));
+      g.push();
+      g.noStroke();
+      const ix = cd.x + 82;
+      const iy = 72;
+      if (cd.icon === 'flag') {
+        g.fill(107, 75, 91);
+        g.rect(ix - 13, iy - 13, 2, 26);
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 6; c++) {
+            g.fill((r + c) % 2 === 0 ? g.color(68, 48, 62) : g.color(252, 248, 236));
+            g.rect(ix - 11 + c * 4, iy - 13 + r * 4, 4, 4);
+          }
+        }
+      } else {
+        // Mini réseau de neurones : 3 entrées -> 3 cachés -> 2 sorties
+        const layersX = [ix - 18, ix, ix + 18];
+        const counts = [3, 3, 2];
+        g.stroke(150, 130, 180);
+        g.strokeWeight(1);
+        for (let l = 0; l < 2; l++) {
+          for (let a = 0; a < counts[l]; a++) {
+            for (let b = 0; b < counts[l + 1]; b++) {
+              g.line(layersX[l], iy - 10 + a * 10 + (3 - counts[l]) * 5, layersX[l + 1], iy - 10 + b * 10 + (3 - counts[l + 1]) * 5);
+            }
+          }
+        }
+        g.noStroke();
+        for (let l = 0; l < 3; l++) {
+          for (let a = 0; a < counts[l]; a++) {
+            g.fill(107, 75, 91);
+            g.circle(layersX[l], iy - 10 + a * 10 + (3 - counts[l]) * 5, 7);
+            g.fill(l === 2 ? g.color(252, 214, 110) : g.color(158, 196, 236));
+            g.circle(layersX[l], iy - 10 + a * 10 + (3 - counts[l]) * 5, 4);
+          }
+        }
+      }
+      g.pop();
+      PixelUI.txt(g, font, cd.title, ix, 92, sel ? g.color(62, 98, 72) : g.color(107, 75, 91), CENTER, 10, 150);
+      cd.lines.forEach((ln, k) => {
+        PixelUI.txt(g, font, ln, ix, 112 + k * 18, g.color(92, 62, 76), CENTER, 7.8, 150);
+      });
+    });
+
+    PixelUI.txt(g, font, 'Arrows: Select  •  Space/Enter: Confirm  •  H: Lab panel', 240, 228, g.color(144, 98, 93), CENTER, 7.5);
 
     PixelUI.drawButton(
       g, font, this.startBtn, (this.introIdx === 0 ? '> ' : '') + 'WATCH & BET',
@@ -1407,17 +1446,13 @@ class DerbyScene extends Scene {
     const tickets = this.game.save.data.tickets || 0;
     const L = this.getBetLayout();
 
-    g.noStroke();
-    g.fill(26, 20, 32, 135);
-    g.rect(0, 0, 480, 272);
-
+    PixelUI.dim(g, 140);
     PixelUI.panel(g, 42, 26, 396, 212, g.color(250, 242, 212));
-    g.fill(189, 117, 126);
-    g.rect(44, 28, 392, 22, 1);
-    PixelUI.txt(g, font, 'PLACE YOUR RACE BET!  (Tickets: ' + tickets + ')', 240, 33, g.color(255, 252, 238), CENTER, 9.5, 380);
+    PixelUI.ribbon(g, font, 220, 17, 210, 'PLACE YOUR RACE BET!', [189, 117, 126], 10);
+    PixelUI.ticketPill(g, font, 388, 18, 'x ' + tickets);
 
     if (this.betFocus === undefined) this.betFocus = 'BUNNY';
-    PixelUI.txt(g, font, '1. Choose your bunny champion (Arrows | 1st = 3x | Top 3 = 1.5x):', 56, 53, this.betFocus === 'BUNNY' ? g.color(168, 74, 94) : g.color(107, 75, 91), LEFT, 8, 370);
+    PixelUI.txt(g, font, '1. Choose your champion  (1st = 3x  •  top 3 = 1.5x)', 56, 51, this.betFocus === 'BUNNY' ? g.color(168, 74, 94) : g.color(107, 75, 91), LEFT, 8, 370);
 
     for (const c of L.bunnyCards) {
       const b = this.bunnies[c.idx];
@@ -1430,9 +1465,16 @@ class DerbyScene extends Scene {
         g.rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, 1); g.pop();
       }
 
+      // Portrait du lapin : le sprite (12x8 dans une case 32x32) est recadré puis agrandi x2
       const colName = b ? b.colour : DerbyBunny.COLOURS[c.idx];
-      const sp = assets.getSheetFrame('characters/animals/bunnies/bunny_' + colName + '.png', 32, 32, 0, 0);
-      if (sp) g.image(sp, c.x + 2, c.y + 4);
+      const hop = sel ? Math.round(Math.abs(Math.sin(frameCount * 0.15)) * -2) : 0;
+      const sp = assets.getSheetFrame('characters/animals/bunnies/bunny_' + colName + '.png', 32, 32, sel ? Math.floor(frameCount / 8) % 4 : 0, sel ? 1 : 0);
+      g.push();
+      g.noStroke();
+      g.fill(107, 75, 91, 50);
+      g.ellipse(c.x + 17, c.y + 31, 24, 5);
+      g.pop();
+      if (sp) g.image(sp, c.x + 3, c.y + 9 + hop, 28, 22, 9, 20, 14, 11);
       const bName = b ? b.name : DerbyBunny.NAMES[c.idx];
       PixelUI.txt(g, font, bName, c.x + 34, c.y + 6, sel ? g.color(62, 108, 70) : g.color(107, 75, 91), LEFT, 8, 52);
       // Pilote de ce lapin : réseau de neurones sauvegardé / champion, ou pilote à règles
@@ -1443,7 +1485,7 @@ class DerbyScene extends Scene {
       }
     }
 
-    PixelUI.txt(g, font, '2. Choose bet amount (Up/Down to switch row):', 56, 154, this.betFocus === 'AMOUNT' ? g.color(168, 74, 94) : g.color(107, 75, 91), LEFT, 8);
+    PixelUI.txt(g, font, '2. Choose your bet  (Up / Down to switch row)', 56, 154, this.betFocus === 'AMOUNT' ? g.color(168, 74, 94) : g.color(107, 75, 91), LEFT, 8);
     for (const bb of L.betBtns) {
       const canAfford = tickets >= bb.amt;
       const sel = this.betAmount === bb.amt;
@@ -1486,50 +1528,39 @@ class DerbyScene extends Scene {
   drawFinishCard(g) {
     const font = this.game.assets.font;
     const { mx, my } = this.game.getMouseBufferPos();
-    this.finishAgainBtn = { x: 96,  y: 190, w: 136, h: 22 };
-    this.finishHubBtn   = { x: 248, y: 190, w: 136, h: 22 };
+    this.finishAgainBtn = PixelUI.RESULT_BTNS[0];
+    this.finishHubBtn = PixelUI.RESULT_BTNS[1];
     if (this.finishIdx === undefined) this.finishIdx = 0;
     if (PixelUI.pointInRect(mx, my, this.finishAgainBtn)) this.finishIdx = 0;
     else if (PixelUI.pointInRect(mx, my, this.finishHubBtn)) this.finishIdx = 1;
 
-    g.noStroke();
-    g.fill(0, 0, 0, 110);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 76, 48, 328, 176);
-    g.fill(189, 117, 126);
-    g.rect(78, 50, 324, 22);
-    const title = this.state === 'GRADUATED' ? 'THE BUNNIES GRADUATED!' : 'RACE DAY PODIUM!';
-    PixelUI.txt(g, font, title, 240, 55, g.color(243, 244, 231), CENTER, 10, 310);
-
+    const labels = [this.mode === 'RACE' ? 'Race Again' : 'Train Again', 'Back to Fair'];
     if (this.state === 'RACE_FINISH' && this.raceStandings.length > 0) {
       const chosen = this.bunnies[this.betBunnyIdx];
-      for (let i = 0; i < Math.min(3, this.raceStandings.length); i++) {
-        const b = this.raceStandings[i];
-        const mark = b === chosen ? ' (YOUR BET!)' : '';
-        PixelUI.txt(
-          g, font, '#' + (i + 1) + '  ' + b.name + mark, 240, 82 + i * 18,
-          b === chosen ? g.color(62, 118, 70) : g.color(107, 75, 91),
-          CENTER, 9.5, 300
-        );
-      }
-      if (this.betResultMsg) {
-        PixelUI.drawTag(g, font, this.betResultMsg, 240, 158, g.color(223, 240, 187));
-      }
+      const rank = chosen ? this.raceStandings.indexOf(chosen) : -1;
+      const podium = this.raceStandings.slice(0, 3)
+        .map((b, i) => ['1st', '2nd', '3rd'][i] + ' ' + b.name + (b === chosen ? ' (you!)' : ''))
+        .join('   ');
+      PixelUI.drawResultCard(g, font, {
+        title: 'RACE DAY PODIUM!',
+        mood: rank === 0 ? 'gold' : (rank >= 1 && rank <= 2 ? 'win' : 'lose'),
+        stars: rank === 0 ? 3 : (rank >= 1 && rank <= 2 ? 2 : 1),
+        lines: [podium, this.betResultMsg],
+        tickets: this.betWonTickets,
+        labels,
+        selIdx: this.finishIdx
+      });
     } else {
-      PixelUI.txt(g, font, '60%+ bunnies completed a full lap!', 240, 98, g.color(107, 75, 91), CENTER, 9.5, 300);
-      PixelUI.txt(g, font, 'Save your brain or switch to Race Day!', 240, 122, g.color(144, 98, 93), CENTER, 9, 300);
+      PixelUI.drawResultCard(g, font, {
+        title: 'THE BUNNIES GRADUATED!',
+        mood: 'gold',
+        stars: 3,
+        lines: ['60%+ of the bunnies finished a full lap!', 'Gen ' + this.generation + '  •  save the brain, then race it!'],
+        tickets: 15,
+        labels,
+        selIdx: this.finishIdx
+      });
     }
-
-    const againLbl = this.mode === 'RACE' ? 'Race Again' : 'Train Again';
-    PixelUI.drawButton(
-      g, font, this.finishAgainBtn, (this.finishIdx === 0 ? '> ' : '') + againLbl,
-      this.finishIdx === 0, g.color(223, 240, 187)
-    );
-    PixelUI.drawButton(
-      g, font, this.finishHubBtn, (this.finishIdx === 1 ? '> ' : '') + 'Back to Fair',
-      this.finishIdx === 1
-    );
   }
 
   backToHub() {

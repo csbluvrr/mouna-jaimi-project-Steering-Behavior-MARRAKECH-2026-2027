@@ -268,6 +268,7 @@ class DerbyBunny extends Vehicle {
 
     g.push();
     g.translate(px, py);
+    g.scale(1.5); // Affichage agrandi pour la lisibilité (la collision reste sur pos, rayon r)
     if (this.dead && g.drawingContext) {
       g.drawingContext.globalAlpha = this.fadeAlpha / 255;
     }
@@ -294,7 +295,7 @@ class DerbyBunny extends Vehicle {
     if (isLeader && !this.dead) {
       const crown = this.assets.getImage('minigames/derby/crown.png');
       if (crown) {
-        g.image(crown, px - Math.floor(crown.width / 2), py - 18);
+        g.image(crown, px - Math.floor(crown.width / 2), py - 24);
       }
     }
   }

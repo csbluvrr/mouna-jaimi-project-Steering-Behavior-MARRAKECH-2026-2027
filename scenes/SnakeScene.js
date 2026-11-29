@@ -139,8 +139,8 @@ class SnakeScene extends Scene {
     this.bannerFrames = 0;
 
     this.startBtn = { x: 185, y: 186, w: 110, h: 22 };
-    this.actionEndBtn = { x: 126, y: 190, w: 110, h: 22 };
-    this.hubEndBtn = { x: 246, y: 190, w: 108, h: 22 };
+    this.actionEndBtn = PixelUI.RESULT_BTNS[0];
+    this.hubEndBtn = PixelUI.RESULT_BTNS[1];
   }
 
   init() {
@@ -738,25 +738,19 @@ class SnakeScene extends Scene {
     // Bannière animée de début de niveau
     const cfg = this.getLevelCfg(this.currentLevel);
     if (this.bannerFrames > 0 && this.state === 'PLAYING') {
-      PixelUI.drawTag(g, font, 'LEVEL ' + cfg.num + ' — ' + cfg.name.toUpperCase(), 240, 52, g.color(247, 235, 170));
+      PixelUI.ribbon(g, font, 240, 40, 200, 'LEVEL ' + cfg.num + ' — ' + cfg.name.toUpperCase(), [206, 78, 86], 9.5);
     }
 
-    // 4. HUD supérieur (PokéMoo Feast!!)
+    // 4. HUD supérieur (puces uniformes du kit PixelUI)
     const goodLeft = this.fruits.filter((f) => f.type !== 'rotten' && f.type !== 'double').length;
-    PixelUI.panel(g, 8, 5, 114, 16);
-    PixelUI.txt(g, font, 'LVL ' + cfg.num + '/5 ' + cfg.name.split(' ')[0], 13, 8, g.color(107, 75, 91), LEFT, 8.5, 104);
-
-    PixelUI.panel(g, 130, 5, 88, 16);
-    PixelUI.txt(g, font, 'BUNS ' + goodLeft + '/' + cfg.nbFruits, 136, 8, g.color(107, 75, 91), LEFT, 8.5, 78);
-
-    PixelUI.panel(g, 224, 5, 78, 16);
     const rings = this.caterpillar ? this.caterpillar.getRingCount() : 1;
-    const boostTag = this.doubleFrames > 0 ? ' 2x!' : '';
-    PixelUI.txt(g, font, 'ROCKS: ' + rings + boostTag, 229, 8, this.doubleFrames > 0 ? g.color(64, 138, 198) : g.color(107, 75, 91), LEFT, 8.5, 70);
-
-    PixelUI.panel(g, 308, 5, 118, 16);
-    const modeTxt = this.controlMode === 'KEYBOARD' ? '[C] Arrows' : '[C] Mouse';
-    PixelUI.txt(g, font, modeTxt + ' | M Menu', 313, 8, g.color(144, 98, 93), LEFT, 8.5, 108);
+    PixelUI.hudChip(g, font, 8, 4, 124, 'LEVEL', cfg.num + '/5 ' + cfg.name, [206, 78, 86]);
+    PixelUI.hudChip(g, font, 138, 4, 92, 'LEFT', goodLeft + ' / ' + cfg.nbFruits, [240, 150, 90]);
+    PixelUI.hudChip(
+      g, font, 236, 4, 80, 'ROCKS', rings + (this.doubleFrames > 0 ? '  2x!' : ''),
+      [150, 150, 164], this.doubleFrames > 0 ? g.color(64, 138, 198) : null
+    );
+    PixelUI.hudChip(g, font, 322, 4, 110, 'MOVE', (this.controlMode === 'KEYBOARD' ? 'Arrows' : 'Mouse') + ' (C)', [120, 170, 110]);
 
     if (this.state === 'INTRO') this.drawIntroCard(g);
     else if (this.state === 'LEVEL_CLEAR' || this.state === 'VICTORY_ALL' || this.state === 'CRASH') {
@@ -778,6 +772,7 @@ class SnakeScene extends Scene {
         'Purple Toxic Orbs shrink Onix by 1 rock (0 rocks = Game Over)!'
       ],
       controls: 'Arrows / WASD: Steer Onix  |  [C] Mouse Mode  |  [H] Debug Sliders',
+      ai: 'Onix arrive (mouse)  •  Scorbunnies evade + wander + avoid  •  Gengars pursue',
       btnRect: this.startBtn,
       btnLabel: 'PLAY! (Space)',
       mx,
@@ -791,38 +786,32 @@ class SnakeScene extends Scene {
     const isClear = this.state === 'LEVEL_CLEAR';
     const isAll = this.state === 'VICTORY_ALL';
 
-    g.noStroke();
-    g.fill(0, 0, 0, 100);
-    g.rect(0, 0, 480, 272);
-
-    PixelUI.panel(g, 84, 58, 312, 164);
-    g.fill(isAll ? g.color(235, 190, 75) : (isClear ? g.color(122, 174, 112) : g.color(189, 117, 126)));
-    g.rect(84, 58, 312, 22);
-    const title = isAll
-      ? 'ALL 5 LEVELS CLEARED!'
-      : (isClear ? 'LEVEL ' + this.currentLevel + ' COMPLETE!' : 'SO CLOSE! TRY AGAIN?');
-    PixelUI.txt(g, font, title, 240, 64, g.color(243, 244, 231), CENTER);
-
-    if (isAll) {
-      PixelUI.txt(g, font, 'Butterfly Master! ★★★  (+18 tickets)', 240, 102, g.color(107, 75, 91), CENTER);
-      PixelUI.txt(g, font, 'Total fruit eaten: ' + this.totalEatenRun, 240, 124, g.color(144, 98, 93), CENTER);
-    } else if (isClear) {
-      const nextCfg = this.getLevelCfg(this.currentLevel + 1);
-      PixelUI.txt(g, font, 'Next: Level ' + nextCfg.num + ' - ' + nextCfg.name, 240, 102, g.color(107, 75, 91), CENTER);
-      PixelUI.txt(g, font, '(' + nextCfg.nbFruits + ' fruit, ' + nextCfg.obstacles.length + ' obstacles)', 240, 124, g.color(144, 98, 93), CENTER);
-    } else {
-      PixelUI.txt(g, font, this.crashReason, 240, 102, g.color(107, 75, 91), CENTER);
-      PixelUI.txt(g, font, 'Rings reached: ' + this.caterpillar.getRingCount(), 240, 124, g.color(144, 98, 93), CENTER);
-    }
-
-    PixelUI.txt(g, font, 'Arrows: Select  |  Space/Enter: Confirm', 240, 162, g.color(144, 98, 93), CENTER);
-
     if (this.endIdx === undefined) this.endIdx = 0;
     if (PixelUI.pointInRect(mx, my, this.actionEndBtn)) this.endIdx = 0;
     else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.endIdx = 1;
-    const primaryLbl = isAll ? 'Play Level 1' : (isClear ? 'Next Level ->' : 'Retry Level');
-    PixelUI.drawButton(g, font, this.actionEndBtn, (this.endIdx === 0 ? '> ' : '') + primaryLbl, this.endIdx === 0, g.color(223, 240, 187));
-    PixelUI.drawButton(g, font, this.hubEndBtn, (this.endIdx === 1 ? '> ' : '') + 'Back to Fair', this.endIdx === 1);
+
+    let lines;
+    if (isAll) {
+      lines = ['Onix is the Stadium Champion!', 'Scorbunnies caught this run: ' + this.totalEatenRun];
+    } else if (isClear) {
+      const nextCfg = this.getLevelCfg(this.currentLevel + 1);
+      lines = [
+        'Next: Level ' + nextCfg.num + ' — ' + nextCfg.name,
+        nextCfg.nbFruits + ' Scorbunnies  •  ' + nextCfg.obstacles.length + ' hazards'
+      ];
+    } else {
+      lines = [this.crashReason, 'Rocks reached: ' + this.caterpillar.getRingCount()];
+    }
+
+    PixelUI.drawResultCard(g, font, {
+      title: isAll ? 'ALL 5 LEVELS CLEARED!' : (isClear ? 'LEVEL ' + this.currentLevel + ' COMPLETE!' : 'SO CLOSE! TRY AGAIN?'),
+      mood: isAll ? 'gold' : (isClear ? 'win' : 'lose'),
+      stars: isAll ? 3 : (isClear ? (this.currentLevel >= 3 ? 2 : 1) : null),
+      lines,
+      tickets: isAll ? 18 : (isClear ? 4 + this.currentLevel : null),
+      labels: [isAll ? 'Play Level 1' : (isClear ? 'Next Level' : 'Retry Level'), 'Back to Fair'],
+      selIdx: this.endIdx
+    });
   }
 
   /** Crée le panneau de curseurs TP 3 (visible uniquement quand Debug [H] est activé). */

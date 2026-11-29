@@ -223,7 +223,7 @@ function setupFullscreenButton() {
 
   const updateLabel = () => {
     const isFS = Boolean(document.fullscreenElement);
-    btn.textContent = isFS ? '[F] Exit Fullscreen' : '[F] Fullscreen';
+    btn.innerHTML = '<kbd>F</kbd>' + (isFS ? 'Exit Fullscreen' : 'Fullscreen');
   };
 
   btn.addEventListener('click', (e) => {
@@ -387,6 +387,12 @@ function draw() {
   if (hubShortEl) {
     const showHubShortcuts = game.scenes.currentName === 'hub' && (!game.pauseMenu || !game.pauseMenu.open);
     hubShortEl.style.display = showHubShortcuts ? 'flex' : 'none';
+  }
+  // Dans un mini-jeu, le bouton plein écran descend en bas à droite (il ne cache plus le HUD du jeu)
+  const inGame = game.scenes.currentName !== 'hub' && game.scenes.currentName !== 'title';
+  if (inGame !== game._inGameClass) {
+    game._inGameClass = inGame;
+    document.body.classList.toggle('in-game', inGame);
   }
   if (cur && cur.usesWideCamera) {
     // Scène à caméra large (Hub) : dessine directement sur toute la largeur viewW x viewH

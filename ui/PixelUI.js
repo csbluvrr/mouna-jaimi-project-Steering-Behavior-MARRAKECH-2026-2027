@@ -251,62 +251,230 @@ class PixelUI {
     );
   }
 
+  // ===========================================================================
+  // Kit visuel commun (étoiles, ruban-titre, puces HUD, cartes de règles et de résultats)
+  // Toutes les scènes l'utilisent pour garder une interface cohérente.
+  // ===========================================================================
+
+  /** Couleurs de la charte Sprout Lands utilisées par le kit. */
+  static INK = [107, 75, 91];
+  static CREAM = [250, 242, 212];
+  static MINT = [223, 240, 187];
+  static ROSE = [189, 117, 126];
+  static SAGE = [104, 160, 106];
+  static GOLD = [236, 186, 74];
+
+  /** Voile sombre doux couvrant tout l'écran (y compris les marges latérales). */
+  static dim(g, alpha = 135) {
+    g.push();
+    g.noStroke();
+    g.fill(38, 26, 40, alpha);
+    g.rect(-600, -400, 2000, 1200);
+    g.pop();
+  }
+
+  /** Motif 9x8 d'une étoile pixel-art (1 = pixel plein). */
+  static STAR_PATTERN = [
+    '....#....',
+    '...###...',
+    '#########',
+    '.#######.',
+    '..#####..',
+    '..##.##..',
+    '.##...##.',
+    '.#.....#.'
+  ];
+
+  /** Étoile pixel-art (pleine = dorée, vide = parchemin) avec contour prune. */
+  static drawStar(g, x, y, filled, s = 1) {
+    const pat = PixelUI.STAR_PATTERN;
+    g.push();
+    g.noStroke();
+    g.fill(107, 75, 91);
+    for (let r = 0; r < pat.length; r++) {
+      for (let c = 0; c < pat[r].length; c++) {
+        if (pat[r][c] !== '#') continue;
+        g.rect(x + (c - 1) * s, y + r * s, s * 3, s);
+        g.rect(x + c * s, y + (r - 1) * s, s, s * 3);
+      }
+    }
+    for (let r = 0; r < pat.length; r++) {
+      for (let c = 0; c < pat[r].length; c++) {
+        if (pat[r][c] !== '#') continue;
+        if (filled) g.fill(r <= 2 ? g.color(255, 226, 112) : g.color(240, 184, 64));
+        else g.fill(r <= 2 ? g.color(238, 224, 196) : g.color(222, 204, 172));
+        g.rect(x + c * s, y + r * s, s, s);
+      }
+    }
+    g.pop();
+  }
+
+  /** Rangée centrée de `max` étoiles dont `earned` pleines. */
+  static drawStarRow(g, cx, y, earned, max = 3, s = 2) {
+    const w = 9 * s;
+    const gap = 4 * s;
+    const total = max * w + (max - 1) * gap;
+    const x0 = Math.round(cx - total / 2);
+    for (let i = 0; i < max; i++) {
+      PixelUI.drawStar(g, x0 + i * (w + gap), y, i < earned, s);
+    }
+  }
+
+  /** Ruban-titre à bouts repliés (bannière de fête foraine). */
+  static ribbon(g, font, cx, y, w, label, col, size = 10) {
+    const c = col || PixelUI.ROSE;
+    const x = Math.round(cx - w / 2);
+    g.push();
+    g.noStroke();
+    // Bouts repliés derrière le ruban
+    g.fill(107, 75, 91);
+    g.rect(x - 12, y + 5, 16, 18);
+    g.rect(x + w - 4, y + 5, 16, 18);
+    g.fill(c[0] * 0.72, c[1] * 0.72, c[2] * 0.72);
+    g.rect(x - 11, y + 6, 14, 16);
+    g.rect(x + w - 3, y + 6, 14, 16);
+    g.fill(107, 75, 91);
+    g.triangle(x - 12, y + 5, x - 6, y + 14, x - 12, y + 23);
+    g.triangle(x + w + 12, y + 5, x + w + 6, y + 14, x + w + 12, y + 23);
+    // Corps du ruban
+    g.fill(107, 75, 91);
+    g.rect(x - 1, y - 1, w + 2, 22, 2);
+    g.fill(c[0], c[1], c[2]);
+    g.rect(x, y, w, 20, 2);
+    g.fill(255, 255, 255, 60);
+    g.rect(x + 2, y + 2, w - 4, 3);
+    g.fill(0, 0, 0, 35);
+    g.rect(x + 2, y + 16, w - 4, 2);
+    g.pop();
+    PixelUI.txt(g, font, label, cx, y + 4, g.color(255, 252, 238), CENTER, size, w - 12);
+  }
+
   /**
-   * Dessine une carte d'introduction & règles claire et bien cadrée (zéro débordement).
-   * @param {Object} cfg { title, headerCol, rules: string[], controls: string, btnRect, btnLabel, mx, my }
+   * Puce HUD uniforme : pastille de couleur + petit libellé + valeur en gras.
+   * Utilisée en haut de chaque mini-jeu pour une barre d'état cohérente.
+   */
+  static hudChip(g, font, x, y, w, label, value, accent, valueCol) {
+    const a = accent || PixelUI.ROSE;
+    PixelUI.panel(g, x, y, w, 17, g.color(250, 242, 212));
+    g.push();
+    g.noStroke();
+    g.fill(a[0], a[1], a[2]);
+    g.rect(x, y, 4, 17, 1, 0, 0, 1);
+    g.pop();
+    const labelW = label ? Math.round(PixelUI.measureText(g, label, 6.5)) + 4 : 0;
+    if (label) PixelUI.txt(g, font, label, x + 8, y + 5, g.color(168, 106, 112), LEFT, 6.5);
+    PixelUI.txt(g, font, value, x + 8 + labelW, y + 3, valueCol || g.color(92, 62, 76), LEFT, 8.5, w - 12 - labelW);
+  }
+
+  /** Pastille "+N tickets" avec l'icône de ticket du parc. */
+  static ticketPill(g, font, cx, y, text) {
+    const w = Math.round(PixelUI.measureText(g, text, 9) + 34);
+    const x = Math.round(cx - w / 2);
+    PixelUI.panel(g, x, y, w, 18, g.color(252, 236, 170));
+    const t = (typeof game !== 'undefined' && game.assets) ? game.assets.getSprite('ticket') : null;
+    if (t) g.image(t, x + 5, y + 1);
+    PixelUI.txt(g, font, text, x + 24, y + 4, g.color(107, 75, 91), LEFT, 9);
+  }
+
+  /** Emplacements standard des deux boutons des cartes de résultats. */
+  static RESULT_BTNS = [
+    { x: 128, y: 190, w: 108, h: 22 },
+    { x: 244, y: 190, w: 108, h: 22 }
+  ];
+
+  /**
+   * Carte de résultat commune à tous les mini-jeux.
+   * @param {Object} cfg { title, mood: 'win'|'lose'|'gold', stars (null ou 0..3), lines: string[],
+   *                       tickets (null ou nombre), labels: [principal, secondaire], selIdx, mx, my }
+   * Les boutons occupent PixelUI.RESULT_BTNS.
+   */
+  static drawResultCard(g, font, cfg) {
+    PixelUI.dim(g, 120);
+    const px = 96;
+    const py = 50;
+    const pw = 288;
+    const ph = 172;
+    PixelUI.panel(g, px, py, pw, ph, g.color(250, 242, 212));
+
+    const moodCol = cfg.mood === 'gold' ? PixelUI.GOLD : (cfg.mood === 'win' ? PixelUI.SAGE : PixelUI.ROSE);
+    PixelUI.ribbon(g, font, 240, py - 10, 210, cfg.title, moodCol, 10);
+
+    // Contenu (étoiles, lignes, tickets) centré verticalement entre le ruban et les boutons
+    const hasStars = cfg.stars !== null && cfg.stars !== undefined;
+    const hasTickets = cfg.tickets !== null && cfg.tickets !== undefined;
+    const lines = cfg.lines || [];
+    const contentH = (hasStars ? 34 : 0) + lines.length * 15 + (hasTickets ? 26 : 0);
+    const areaTop = py + 20;
+    const areaBottom = PixelUI.RESULT_BTNS[0].y - 6;
+    let y = Math.round(areaTop + Math.max(0, (areaBottom - areaTop - contentH) / 2));
+    if (hasStars) {
+      PixelUI.drawStarRow(g, 240, y, cfg.stars, 3, 3);
+      y += 34;
+    }
+    for (const line of lines) {
+      PixelUI.txt(g, font, line, 240, y, g.color(92, 62, 76), CENTER, 9, pw - 24);
+      y += 15;
+    }
+    if (hasTickets) {
+      PixelUI.ticketPill(g, font, 240, y + 6, '+' + cfg.tickets + ' tickets');
+    }
+
+    const labels = cfg.labels || ['Play Again', 'Back to Fair'];
+    PixelUI.RESULT_BTNS.forEach((r, i) => {
+      const sel = cfg.selIdx === i;
+      PixelUI.drawButton(g, font, r, (sel ? '> ' : '') + labels[i], sel, i === 0 ? g.color(223, 240, 187) : null);
+    });
+  }
+
+  /**
+   * Carte d'introduction & règles d'un mini-jeu (ruban-titre, règles à puces, commandes,
+   * comportements de steering utilisés, bouton de départ).
+   * @param {Object} cfg { title, headerCol, rules: string[], controls, ai, btnRect, btnLabel, mx, my }
    */
   static drawRulesCard(g, font, cfg) {
     PixelUI.flushLayer(g);
-    const px = 54;
-    const py = 32;
-    const pw = 372;
-    const ph = 204;
+    const px = 50;
+    const py = 30;
+    const pw = 380;
+    const ph = 210;
+    const head = cfg.headerCol ? [red(cfg.headerCol), green(cfg.headerCol), blue(cfg.headerCol)] : PixelUI.ROSE;
 
     g.push();
-    g.noStroke();
-    g.fill(26, 20, 32, 135);
-    g.rect(0, 0, 480, 272);
-
+    PixelUI.dim(g, 140);
     PixelUI.panel(g, px, py, pw, ph, g.color(250, 242, 212));
+    PixelUI.ribbon(g, font, 240, py - 9, 280, cfg.title, head, 10.5);
 
-    // Bandeau titre coloré
-    g.fill(cfg.headerCol || g.color(189, 117, 126));
-    g.rect(px + 2, py + 2, pw - 4, 22, 1);
-    PixelUI.txt(g, font, cfg.title, px + pw / 2, py + 7, g.color(255, 252, 238), CENTER, 10.5, pw - 16);
-
-    // Encadré "RULES"
-    PixelUI.panel(g, px + 12, py + 32, pw - 24, 102, g.color(244, 230, 190));
-    PixelUI.txt(g, font, 'HOW TO PLAY & RULES', px + 20, py + 37, g.color(168, 86, 98), LEFT, 8.5);
-
+    // Règles avec puces losange colorées
     const rules = cfg.rules || [];
     for (let i = 0; i < rules.length; i++) {
-      PixelUI.txt(
-        g,
-        font,
-        '- ' + rules[i],
-        px + 20,
-        py + 52 + i * 19,
-        g.color(92, 62, 76),
-        LEFT,
-        8.5,
-        pw - 42
-      );
+      const ry = py + 26 + i * 20;
+      g.noStroke();
+      g.fill(107, 75, 91);
+      g.quad(px + 20, ry + 2, px + 25, ry + 7, px + 20, ry + 12, px + 15, ry + 7);
+      g.fill(head[0], head[1], head[2]);
+      g.quad(px + 20, ry + 4, px + 23, ry + 7, px + 20, ry + 10, px + 17, ry + 7);
+      PixelUI.txt(g, font, rules[i], px + 31, ry + 1, g.color(92, 62, 76), LEFT, 8.5, pw - 46);
     }
 
-    // Barre commandes
+    // Commandes
     if (cfg.controls) {
-      PixelUI.panel(g, px + 12, py + 140, pw - 24, 20, g.color(223, 240, 187));
-      PixelUI.txt(g, font, cfg.controls, px + pw / 2, py + 145, g.color(62, 98, 72), CENTER, 8.5, pw - 36);
+      PixelUI.panel(g, px + 12, py + 112, pw - 24, 18, g.color(223, 240, 187));
+      PixelUI.txt(g, font, cfg.controls, px + pw / 2, py + 116, g.color(62, 98, 72), CENTER, 8, pw - 36);
     }
 
-    // Bouton principal
-    const br = cfg.btnRect || { x: 180, y: 204, w: 120, h: 24 };
+    // Comportements de steering / IA utilisés (lien direct avec le cours)
+    if (cfg.ai) {
+      PixelUI.panel(g, px + 12, py + 136, pw - 24, 18, g.color(232, 226, 246));
+      PixelUI.txt(g, font, 'AI: ' + cfg.ai, px + pw / 2, py + 140, g.color(96, 76, 140), CENTER, 7.5, pw - 36);
+    }
+
+    const br = cfg.btnRect || { x: 180, y: 206, w: 120, h: 24 };
     PixelUI.drawButton(
       g,
       font,
       br,
       cfg.btnLabel || 'PLAY! (Space)',
-      PixelUI.pointInRect(cfg.mx, cfg.my, br),
+      PixelUI.pointInRect(cfg.mx, cfg.my, br) || Math.floor(frameCount / 30) % 2 === 0,
       g.color(223, 240, 187),
       g.color(202, 234, 162)
     );

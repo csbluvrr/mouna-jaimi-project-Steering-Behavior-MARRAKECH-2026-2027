@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261129e';
+const ASSET_VER = 'v=20261129h';
 
 class AssetManager {
   constructor() {
@@ -68,7 +68,8 @@ class AssetManager {
         'susie_act_mallet', 'susie_act_laugh', 'susie_act_cheer', 'susie_act_drink', 'susie_act_snack',
         'niko_walk', 'niko_sit', 'knight_walk', 'link_walk',
         'luffy_walk', 'zoro_walk', 'chopper_walk', 'perona_walk', 'law_walk',
-        'portrait_niko', 'portrait_ralsei', 'portrait_susie', 'portrait_knight'
+        'portrait_niko', 'portrait_ralsei', 'portrait_susie', 'portrait_knight',
+        'zaynab_sheet', 'portrait_zaynab'
       ].forEach((gName) => {
         files.add('characters/npcs/guests/' + gName + '.png');
       });
@@ -119,6 +120,7 @@ class AssetManager {
       files.add(zBase + 'Props/PNG/sprBlueBlock.png');
       files.add(zBase + 'Props/PNG/sprDarkPurpleBlock.png');
       files.add(zBase + 'Props/PNG/sprFancyPot.png');
+      files.add(zBase + 'Props/PNG/sprPinkPot.png');
       files.add(zBase + 'Props/PNG/sprBluePot.png');
 
       // Ressources PokéMoo (Snake) + effets communs

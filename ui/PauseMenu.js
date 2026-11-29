@@ -737,28 +737,22 @@ class PauseMenu {
     } else if (idx === 1) {
       // PAGE 1 DROITE : Section RÈGLES DES JEUX + Étoiles
       this.drawPageHeader(g, font, 'GAME RULES', rp);
+      // Un bloc par jeu : nom + étoiles gagnées (icônes pixel) + règle courte
       const rulesList = [
-        { id: 'derby',     t: 'Derby: Bet & race!' },
-        { id: 'snake',     t: 'PokeMoo: Onix eats' },
-        { id: null,        t: 'Scorbunnies, dodge Gengar!' },
-        { id: 'ducklings', t: 'Purins: Shoo cloud to' },
-        { id: null,        t: "Moo's Purin Farm gate!" },
-        { id: 'fox',       t: 'Zelda: Jump & boomerang!' }
+        { id: 'derby',     name: 'Bunny Derby',  t: 'Bet & race the AI bunnies' },
+        { id: 'snake',     name: 'PokeMoo',      t: 'Eat Scorbunnies, dodge Gengar' },
+        { id: 'ducklings', name: 'Purins',       t: 'Shoo them into the farm' },
+        { id: 'fox',       name: 'Legend',       t: 'Jump & boomerang the fox' }
       ];
-      let yy = rp.y + 30;
-      for (const r of rulesList) {
-        if (r.id) {
-          const st = (save.stars && save.stars[r.id]) || 0;
-          const starStr = '*'.repeat(st) + '-'.repeat(3 - st);
-          PixelUI.txt(g, font, r.t, rp.x + 8, yy, roseInk, LEFT, 7.5, 102);
-          PixelUI.txt(g, font, '[' + starStr + ']', rp.x + 110, yy, ink, RIGHT, 7);
-        } else {
-          PixelUI.txt(g, font, '  ' + r.t, rp.x + 8, yy, ink, LEFT, 7.5, 102);
-        }
-        yy += 16;
-      }
-      PixelUI.txt(g, font, 'Win tickets for the', rp.x + 8, rp.y + 134, roseInk, LEFT, 7.5, 102);
-      PixelUI.txt(g, font, 'Prize Booth shop!', rp.x + 8, rp.y + 148, ink, LEFT, 7.5, 102);
+      rulesList.forEach((r, i) => {
+        const y0 = rp.y + 28 + i * 29;
+        const st = (save.stars && save.stars[r.id]) || 0;
+        PixelUI.txt(g, font, r.name, rp.x + 8, y0, roseInk, LEFT, 7.5, 66);
+        for (let s = 0; s < 3; s++) PixelUI.drawStar(g, rp.x + rp.w - 40 + s * 11, y0 + 1, s < st, 1);
+        PixelUI.txt(g, font, r.t, rp.x + 8, y0 + 12, ink, LEFT, 7, rp.w - 14);
+      });
+      PixelUI.txt(g, font, 'Win tickets, then shop at', rp.x + 8, rp.y + 146, roseInk, LEFT, 7, rp.w - 14);
+      PixelUI.txt(g, font, 'the Prize Boutique!', rp.x + 8, rp.y + 157, ink, LEFT, 7, rp.w - 14);
     } else if (idx === 2) {
       // PAGE 2 DROITE : Légende visuelle illustrée des Steering Behaviors (icônes & flèches)
       this.drawPageHeader(g, font, 'STEERING AI', rp);
