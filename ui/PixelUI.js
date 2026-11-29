@@ -20,10 +20,14 @@ class PixelUI {
     const str = String(textStr == null ? '' : textStr);
     let gx = x;
     let gy = y;
+    let txScaleX = 1;
+    let txScaleY = 1;
     if (g && g.drawingContext && typeof g.drawingContext.getTransform === 'function') {
       const m = g.drawingContext.getTransform();
       gx = m.a * x + m.c * y + m.e;
       gy = m.b * x + m.d * y + m.f;
+      txScaleX = Math.hypot(m.a, m.b);
+      txScaleY = Math.hypot(m.c, m.d);
     }
 
     const c = col || (g ? g.color(107, 75, 91) : null);
@@ -36,6 +40,8 @@ class PixelUI {
       str,
       gx,
       gy,
+      txScaleX,
+      txScaleY,
       r,
       gr,
       b,
@@ -83,18 +89,31 @@ class PixelUI {
       const sy = Math.round(it.gy * scaleY);
       const lum = (it.r + it.gr + it.b) / 3;
       const alphaNorm = it.a / 255;
+      const tsx = it.txScaleX !== undefined ? it.txScaleX : 1;
+      const tsy = it.txScaleY !== undefined ? it.txScaleY : 1;
+      const hasScale = Math.abs(tsx - 1) > 0.002 || Math.abs(tsy - 1) > 0.002;
+
+      if (hasScale) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(tsx, tsy);
+      }
+      const dx = hasScale ? 0 : sx;
+      const dy = hasScale ? 0 : sy;
 
       // Ombre douce anti-aliased pour un contraste net sur tous les fonds
       if (lum > 185) {
         ctx.fillStyle = 'rgba(62, 38, 52, ' + (0.65 * alphaNorm).toFixed(2) + ')';
-        ctx.fillText(it.str, sx, sy + Math.max(1, Math.round(scaleY * 0.45)));
+        ctx.fillText(it.str, dx, dy + Math.max(1, Math.round(scaleY * 0.45)));
       } else {
         ctx.fillStyle = 'rgba(255, 250, 232, ' + (0.65 * alphaNorm).toFixed(2) + ')';
-        ctx.fillText(it.str, sx, sy + Math.max(1, Math.round(scaleY * 0.35)));
+        ctx.fillText(it.str, dx, dy + Math.max(1, Math.round(scaleY * 0.35)));
       }
 
       ctx.fillStyle = 'rgba(' + Math.round(it.r) + ',' + Math.round(it.gr) + ',' + Math.round(it.b) + ',' + alphaNorm.toFixed(2) + ')';
-      ctx.fillText(it.str, sx, sy);
+      ctx.fillText(it.str, dx, dy);
+
+      if (hasScale) ctx.restore();
     }
 
     ctx.restore();

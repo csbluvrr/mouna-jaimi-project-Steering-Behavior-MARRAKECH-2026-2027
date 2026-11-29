@@ -367,22 +367,41 @@ class PauseMenu {
       g.triangle(m.spineX - 3, m.by + 234, m.spineX + 3, m.by + 234, m.spineX, m.by + 230);
     }
 
-    // 3. Contenu des pages (uniquement quand le livre est ouvert ou en train de tourner une page)
+    // 3. Contenu des pages (déplié en perspective réelle sur le parchemin pendant OPENING/CLOSING et FLIPPING !)
     if (this.state === 'OPEN') {
       this.drawBunnyTabIcon(g, m.tabs[0]);
       this.drawTabHighlight(g, m, this.pageIdx, mx, my);
       this.drawPageSpread(g, font, this.pageIdx, m, mx, my);
       this.drawFooterHint(g, font, m);
+    } else if (this.state === 'OPENING' || this.state === 'CLOSING') {
+      // Largeur exacte des pages visibles correspondant aux sprites 5 -> 4 -> 3 -> 2 -> 1
+      const frameScales = { 5: 0, 4: 0.14, 3: 0.54, 2: 0.84, 1: 1.0 };
+      const openScale = frameScales[spriteNum] || 0;
+      if (openScale > 0.08) {
+        g.push();
+        g.translate(m.spineX, bounceY);
+        g.scale(openScale, 1);
+        g.translate(-m.spineX, 0);
+        if (openScale >= 0.8) this.drawBunnyTabIcon(g, m.tabs[0]);
+        this.drawPageSpread(g, font, this.pageIdx, m, -999, -999);
+        // Légère ombre de pliure le long de la reliure tant que le livre se déplie
+        g.noStroke();
+        g.fill(107, 75, 91, Math.round((1 - openScale) * 80));
+        g.rect(m.spineX - 8, m.by + 38, 16, 174);
+        g.pop();
+      }
     } else if (this.state === 'FLIPPING') {
       this.drawBunnyTabIcon(g, m.tabs[0]);
       this.drawTabHighlight(g, m, this.flipTo, mx, my);
-      // Pages visibles sous la feuille qui tourne
+      // Pages fixes visibles sous la feuille qui tourne
       const leftIdx = this.flipDir > 0 ? this.flipFrom : this.flipTo;
       const rightIdx = this.flipDir > 0 ? this.flipTo : this.flipFrom;
       this.drawLeftPageOnly(g, font, leftIdx, m, -999, -999);
       this.drawRightPageOnly(g, font, rightIdx, m, -999, -999);
-      this.drawFlippingSheet(g, m, this.flipT, this.flipDir);
       this.drawFooterHint(g, font, m);
+      // Valider les pages de dessous (et leurs textes HD) AVANT de dessiner la feuille qui passe PAR-DESSUS !
+      PixelUI.flushLayer(g);
+      this.drawFlippingSheet(g, font, m, this.flipT, this.flipDir);
     }
 
     g.pop();
@@ -427,18 +446,19 @@ class PauseMenu {
     g.pop();
   }
 
-  /** Dessine la feuille de parchemin animée qui se soulève et bascule par-dessus la reliure. */
-  drawFlippingSheet(g, m, t, dir) {
+  /** Dessine la feuille de parchemin animée avec son VRAI contenu imprimé qui pivote par-dessus la reliure. */
+  drawFlippingSheet(g, font, m, t, dir) {
     // Progression lissée (ease in-out)
     const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
     const angle = ease * Math.PI;
     const cosA = Math.cos(angle); // +1 -> 0 -> -1
     const sinA = Math.sin(angle); // 0 -> +1 -> 0
+    const absCos = Math.abs(cosA);
 
-    const pageW = 122;
+    const pageW = 128;
     const pageH = 172;
     const topY = m.by + 38;
-    const lift = Math.round(sinA * 10);
+    const lift = Math.round(sinA * 8);
 
     // Direction : dir > 0 tourne de droite vers gauche ; dir < 0 de gauche vers droite
     const signedX = dir > 0 ? cosA * pageW : -cosA * pageW;
@@ -448,13 +468,13 @@ class PauseMenu {
     g.push();
     // Ombre douce prune-bois portée sur la reliure pendant le mouvement
     g.noStroke();
-    g.fill(107, 75, 91, Math.round(sinA * 85));
+    g.fill(107, 75, 91, Math.round(sinA * 95));
     const shadowW = Math.max(6, Math.round(sinA * 26));
     g.rect(m.spineX - Math.round(shadowW / 2), topY + 2, shadowW, pageH - 2);
 
     // Feuille de parchemin crème Sprout Lands qui pivote (effet 3D de courbure)
     const isFront = (dir > 0 && cosA >= 0) || (dir < 0 && cosA <= 0);
-    g.fill(isFront ? g.color(255, 248, 220) : g.color(238, 218, 174));
+    g.fill(isFront ? g.color(250, 240, 204) : g.color(242, 226, 186));
     g.stroke(107, 75, 91);
     g.strokeWeight(1.5);
     g.beginShape();
@@ -463,18 +483,23 @@ class PauseMenu {
     g.vertex(x1, topY + pageH - lift);
     g.vertex(x0, topY + pageH);
     g.endShape(CLOSE);
-
-    // Lignes d'écriture esquissées sur la page qui tourne
-    if (Math.abs(x1 - x0) > 22) {
-      g.stroke(182, 137, 98, 150);
-      g.strokeWeight(1);
-      const minX = Math.min(x0, x1) + 8;
-      const maxX = Math.max(x0, x1) - 8;
-      for (let ly = topY + 26; ly < topY + pageH - 24; ly += 16) {
-        g.line(minX, ly - Math.round(lift * 0.5), maxX, ly - Math.round(lift * 0.5));
-      }
-    }
     g.pop();
+
+    // Dessiner le VRAI texte et les vrais boutons de la page qui tourne, comprimés en perspective sur la feuille !
+    if (absCos > 0.1) {
+      g.push();
+      g.translate(m.spineX, -Math.round(lift * 0.45));
+      g.scale(absCos, 1);
+      g.translate(-m.spineX, 0);
+      if (dir > 0) {
+        if (cosA >= 0) this.drawRightPageOnly(g, font, this.flipFrom, m, -999, -999);
+        else this.drawLeftPageOnly(g, font, this.flipTo, m, -999, -999);
+      } else {
+        if (cosA >= 0) this.drawLeftPageOnly(g, font, this.flipFrom, m, -999, -999);
+        else this.drawRightPageOnly(g, font, this.flipTo, m, -999, -999);
+      }
+      g.pop();
+    }
   }
 
   /** Met en valeur l'onglet marque-page actif (et le survol souris). */
