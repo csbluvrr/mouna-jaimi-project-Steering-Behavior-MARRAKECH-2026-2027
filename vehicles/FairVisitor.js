@@ -322,18 +322,25 @@ class FairVisitor extends Vehicle {
       if (this.facingLeft && (!act || act.allowFlip !== false)) g.scale(-1, 1);
       if (img) g.image(img, -Math.round(dw / 2), -dh + 2 + bob, dw, dh);
     } else if (this.kind === 'guest_4dir') {
-      // Planche de 4 poses 36x44 : 0 = face, 1 = profil (regarde à gauche), 2 = dos, 3 = salut.
-      // La pose suit la direction du déplacement ; elle salue quand Moo est proche ou pendant une discussion.
+      // Planche animée 4x4 (32x36 par cellule) :
+      // row 0 = face (idle/walk/smile), row 1 = marche gauche, row 2 = marche droite, row 3 = dos (0..2) + salut joyeux (col 3) !
+      let row = 0;
       let col = 0;
-      if (this.showBubble || this.routineState === 'CHAT') col = 3;
-      else if (moving) col = (this.dirRow === 1 || this.dirRow === 2) ? 1 : (this.dirRow === 3 ? 2 : 0);
-      else if (this.routineState === 'PAUSE' && this.dirRow === 3) col = 2;
-      const img = this.assets.getSheetFrame('characters/npcs/guests/' + this.guestFile + '.png', 36, 44, col, 0);
-      const bob = moving
-        ? -Math.abs(Math.round(Math.sin(frameCount * 0.22 + this.phase) * 1.5))
-        : Math.round(Math.sin(frameCount * 0.06 + this.phase) * 0.6);
-      if ((col === 1 && this.dirRow === 2) || (col === 3 && this.facingLeft)) g.scale(-1, 1);
-      if (img) g.image(img, -13, -30 + bob, 26, 32);
+      if (this.showBubble || this.routineState === 'CHAT') {
+        // Alterne doucement entre sourire ^ ^ (0,3) et salut bras levé (3,3) !
+        const wave = Math.floor(frameCount / 22) % 2 === 0;
+        row = wave ? 3 : 0;
+        col = 3;
+      } else if (moving) {
+        row = this.dirRow === 1 ? 1 : (this.dirRow === 2 ? 2 : (this.dirRow === 3 ? 3 : 0));
+        col = row === 3 ? (Math.floor(frameCount / 8) % 3) : (Math.floor(frameCount / 7) % 4);
+      } else {
+        row = this.dirRow === 3 ? 3 : 0;
+        col = (row === 0 && Math.floor(frameCount / 75) % 4 === 3) ? 3 : 0; // Petit sourire ^ ^ spontané au repos !
+      }
+      const img = this.assets.getSheetFrame('characters/npcs/guests/' + this.guestFile + '.png', 32, 36, col, row);
+      const bob = moving ? 0 : Math.round(Math.sin(frameCount * 0.06 + this.phase) * 0.5);
+      if (img) g.image(img, -15, -33 + bob, 30, 34);
     } else if (this.kind === 'guest_single') {
       // Invités crossover 1-frame avec petit sautillement mignon en marchant (Luffy, Zoro, Chopper)
       const img = this.assets.getImage('characters/npcs/guests/' + this.guestFile + '.png');
