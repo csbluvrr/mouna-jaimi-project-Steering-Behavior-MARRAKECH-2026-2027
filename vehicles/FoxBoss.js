@@ -22,7 +22,7 @@ class FoxBoss extends Vehicle {
     this.level = level;
     this.baseMaxSpeed = speedByLevel;
     this.r = 9;
-    this.maxHp = level === 1 ? 12 : (level === 2 ? 16 : 20);
+    this.maxHp = level === 1 ? 8 : (level === 2 ? 12 : 16);
     this.hp = this.maxHp;
     this.hasShield = false;
     this.tripleFrames = 0; // Le boss peut aussi voler les bonus Magic 3x !
@@ -306,7 +306,7 @@ class FoxBoss extends Vehicle {
         }
       } else {
         // Niveau 1 : tir simple rapide ou double tir quand < 50% PV !
-        if (this.hp <= 6 && random() < 0.5) {
+        if (this.hp <= 4 && random() < 0.45) {
           for (const da of [-0.14, 0.14]) {
             shots.push(makeShot(aim.copy().rotate(da), da > 0 && random() < homingChance));
           }
