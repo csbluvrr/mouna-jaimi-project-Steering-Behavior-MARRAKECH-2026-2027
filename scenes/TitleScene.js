@@ -19,8 +19,8 @@ class TitleScene extends Scene {
     // Buffer réutilisable (480x272) pour rendre la scène animée DANS l'écran de la Switch (0 alloc dans draw)
     this.screenBuf = null;
 
-    // Fenêtre exacte de l'écran transparent dans switch_frame.png (en coordonnées 480x272)
-    this.swRect = { x: 94, y: 92, w: 296, h: 151 };
+    // Fenêtre exacte de l'écran transparent dans le nouveau switch_frame.png (avec 2px de recouvrement sous le cadre noir)
+    this.swRect = { x: 91, y: 51, w: 302, h: 176 };
     this.creditsBtn = { x: 416, y: 252, w: 58, h: 16 };
     this.closeCreditsBtn = { x: 196, y: 214, w: 88, h: 20 };
 
