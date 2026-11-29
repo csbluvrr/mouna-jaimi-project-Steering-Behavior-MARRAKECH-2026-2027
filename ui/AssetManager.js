@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261129u';
+const ASSET_VER = 'v=20261129v';
 
 class AssetManager {
   constructor() {
@@ -42,8 +42,11 @@ class AssetManager {
       const files = new Set(Object.values(data.sprites).map((s) => s.file));
       data.friends.forEach((f) => files.add(f.sheet));
 
-      // Personnages & éléments d'ambiance du hub + écran titre
-      files.add('ui/title_screen.jpg');
+      // Personnages & éléments d'ambiance du hub + écran titre Switch animé
+      files.add('ui/start_screen/switch_frame.png');
+      files.add('ui/start_screen/title_logo.png');
+      files.add('ui/start_screen/moo_peeking.png');
+      files.add('ui/start_screen/start_sign.png');
       files.add('characters/moo/moo_main.png');
       files.add('characters/animals/ducklings/duckling_sheet.png');
       files.add('characters/npcs/catboy/kid_4dir_sheet.png');
