@@ -45,14 +45,14 @@ class HubScene extends Scene {
     this.mapOverlay = false;
     this.prizeShop = new PrizeShop(game);
 
-    // Coordonnées maîtresses sans aucun chevauchement
+    // Coordonnées maîtresses sans aucun chevauchement (stands redessinés en 56x64 alignés au sol y=134)
     this.booths = [
-      { id: 'derby',     title: 'Bunny Derby',       sprite: 'booth_derby',     x: 32,  y: 76, w: 50, h: 58 },
-      { id: 'snake',     title: 'PokeMoo Feast!!',   sprite: 'booth_snake',     x: 122, y: 76, w: 50, h: 58 },
-      { id: 'ducklings', title: 'Catch the Purins!', sprite: 'booth_ducklings', x: 308, y: 76, w: 50, h: 58 },
-      { id: 'fox',       title: 'The Legend of Moo', sprite: 'booth_fox',       x: 398, y: 76, w: 50, h: 58 }
+      { id: 'derby',     title: 'Bunny Derby',       sprite: 'booth_derby',     x: 29,  y: 70, w: 56, h: 64 },
+      { id: 'snake',     title: 'PokeMoo Feast!!',   sprite: 'booth_snake',     x: 119, y: 70, w: 56, h: 64 },
+      { id: 'ducklings', title: 'Catch the Purins!', sprite: 'booth_ducklings', x: 305, y: 70, w: 56, h: 64 },
+      { id: 'fox',       title: 'The Legend of Moo', sprite: 'booth_fox',       x: 395, y: 70, w: 56, h: 64 }
     ];
-    this.prizeBoothPos    = { x: -265, y: 76,  w: 50, h: 58 };
+    this.prizeBoothPos    = { x: -268, y: 70,  w: 56, h: 64 };
     this.bouncyCastlePos  = { x: -132, y: 174, w: 64, h: 60 };
     this.bouncyJumpTimer  = 0;
     this.mooBounceAnim    = null; // Animation de Moo qui saute dans le château gonflable !
@@ -101,7 +101,7 @@ class HubScene extends Scene {
       // Aile Ouest (Barbe à Papa, Limonade, Prize Boutique, Pop-Corn, Food Court & Bancs)
       [this.cottonCartPos.x + 2,   this.cottonCartPos.y + 26,   44, 22],
       [this.lemonadeCartPos.x + 2, this.lemonadeCartPos.y + 26, 44, 22],
-      [this.prizeBoothPos.x + 4,   this.prizeBoothPos.y + 36,   42, 22],
+      [this.prizeBoothPos.x + 4,   this.prizeBoothPos.y + 42,   48, 22],
       [this.popcornCartPos.x + 2,  this.popcornCartPos.y + 26,  44, 22],
       [-404, 198, 22, 10], // Banc Ouest 1
       [-342, 202, 26, 14], // Food Court Table 1
@@ -110,7 +110,7 @@ class HubScene extends Scene {
       [this.bouncyCastlePos.x + 4, this.bouncyCastlePos.y + 18, 56, 40], // Bouncy Castle (allée basse)
 
       // Place Centrale (4 stands + Grande Roue + Pique-nique + Chat + MAP + GAMES + Mare + Vache)
-      ...this.booths.map((b) => [b.x + 4, b.y + 36, 42, 22]),
+      ...this.booths.map((b) => [b.x + 4, b.y + 42, 48, 22]),
       [212, 118, 56, 18],  // Socle Grande Roue
       [34,  212, 18, 12],  // Panier pique-nique
       [116, 194, 72, 36],  // Mare aux canetons (à gauche de l'entrée)
@@ -1383,7 +1383,7 @@ class HubScene extends Scene {
           const sp = assets.getSprite(b.sprite);
           if (sp) g.image(sp, b.x, b.y);
           this.drawMainBoothProps(g, font, b.id, b.x, b.y, nearId === b.id);
-          this.drawBoothNumberBalloon(g, b.x + 25, b.y - 12, bNum, bCol);
+          this.drawBoothNumberBalloon(g, b.x + 28, b.y - 10, bNum, bCol);
         }
       });
     }
@@ -2075,112 +2075,31 @@ class HubScene extends Scene {
     g.pop();
   }
 
-  /** Architectures & props distincts pour les 4 stands principaux (nouveaux logos remplaçant les anciens). */
+  /** Halo interactif discret autour des 4 stands principaux (les nouveaux sprites 56x64 incluent déjà tout le décor !). */
   drawMainBoothProps(g, font, id, x, y, isNear) {
+    if (!isNear) return;
     const t = frameCount;
     g.push();
     g.noStroke();
-    if (isNear) {
-      g.fill(255, 246, 176, Math.round(28 + Math.sin(t * 0.14) * 14));
-      g.rect(x - 2, y + 6, 54, 52, 4);
-    }
-
-    // Plaque de toit parchemin propre pour masquer complètement l'ancien logo du sprite
-    g.fill(107, 75, 91);
-    g.rect(x + 15, y, 20, 14, 2);
-    g.fill(247, 236, 198);
-    g.rect(x + 16, y + 1, 18, 12, 1);
-
-    if (id === 'derby') {
-      // Nouveau logo : Drapeau à damier de course au sommet + mini trophée
-      g.fill(107, 75, 91);
-      g.rect(x + 20, y + 3, 1, 9);
-      g.fill(252, 248, 236);
-      g.rect(x + 21, y + 3, 9, 6);
-      g.fill(58, 44, 56);
-      g.rect(x + 21, y + 3, 3, 2); g.rect(x + 27, y + 3, 3, 2);
-      g.rect(x + 24, y + 5, 3, 2);
-      g.rect(x + 21, y + 7, 3, 2); g.rect(x + 27, y + 7, 3, 2);
-      g.fill(244, 198, 78);
-      g.rect(x + 38, y + 32, 5, 5);
-      g.rect(x + 39, y + 37, 3, 2);
-      PixelUI.panel(g, x + 7, y + 43, 36, 10, g.color(248, 236, 198));
-      this.drawWorldSign(g, 'DERBY', x + 25, y + 48, g.color(142, 66, 78));
-    } else if (id === 'snake') {
-      // Nouveau logo : Poké Ball nette
-      g.fill(107, 75, 91);
-      g.circle(x + 25, y + 7, 11);
-      g.fill(220, 74, 80);
-      g.arc(x + 25, y + 7, 9, 9, PI, TWO_PI);
-      g.fill(250, 248, 240);
-      g.arc(x + 25, y + 7, 9, 9, 0, PI);
-      g.fill(58, 44, 56);
-      g.rect(x + 20, y + 6, 10, 2);
-      g.fill(250, 248, 240);
-      g.circle(x + 25, y + 7, 3);
-      g.fill(134, 138, 152);
-      g.ellipse(x + 9, y + 36, 8, 6);
-      PixelUI.panel(g, x + 5, y + 43, 40, 10, g.color(248, 236, 198));
-      this.drawWorldSign(g, 'POKEMOO', x + 25, y + 48, g.color(184, 58, 66));
-    } else if (id === 'ducklings') {
-      // Nouveau logo : Empreinte de patte marron (Purins)
-      g.fill(128, 78, 50);
-      // Coussinet central
-      g.ellipse(x + 25, y + 9, 7, 5);
-      // 3 petits coussinets d'orteils au-dessus
-      g.circle(x + 21, y + 5, 3);
-      g.circle(x + 25, y + 4, 3);
-      g.circle(x + 29, y + 5, 3);
-      // Petit reflet doux
-      g.fill(164, 108, 72);
-      g.rect(x + 24, y + 8, 2, 1);
-      g.fill(116, 176, 104);
-      g.rect(x + 36, y + 35, 8, 4);
-      g.fill(252, 224, 134); g.rect(x + 37, y + 34, 2, 2);
-      g.fill(246, 152, 174); g.rect(x + 41, y + 34, 2, 2);
-      PixelUI.panel(g, x + 7, y + 43, 36, 10, g.color(248, 236, 198));
-      this.drawWorldSign(g, 'PURINS', x + 25, y + 48, g.color(150, 96, 56));
-    } else if (id === 'fox') {
-      // Nouveau logo : Triforce dorée avec contour net prune-brun pour bien ressortir
-      g.stroke(107, 75, 91);
-      g.strokeWeight(1.2);
-      g.fill(244, 192, 46);
-      g.triangle(x + 25, y + 2, x + 21, y + 7, x + 29, y + 7);
-      g.triangle(x + 21, y + 7, x + 17, y + 12, x + 25, y + 12);
-      g.triangle(x + 29, y + 7, x + 25, y + 12, x + 33, y + 12);
-      g.noStroke();
-      const pot = this.game.assets.getImage('minigames/legend_of_moo/zelda/Props/PNG/sprFancyPot.png');
-      if (pot) g.image(pot, x + 5, y + 29, 11, 11);
-      PixelUI.panel(g, x + 7, y + 43, 36, 10, g.color(248, 236, 198));
-      this.drawWorldSign(g, 'LEGEND', x + 25, y + 48, g.color(102, 72, 136));
-    }
+    g.fill(255, 246, 176, Math.round(28 + Math.sin(t * 0.14) * 14));
+    g.rect(x - 2, y + 8, 60, 56, 4);
     g.pop();
   }
 
-  /** Prize Boutique détaillé avec peluches suspendues, guirlande et cadeaux animés. */
+  /** Halo interactif + cadeaux animés encadrant la nouvelle Prize Boutique 56x64 sans masquer son sprite. */
   drawPrizeBoothDecor(g, x, y, isNear) {
     const t = frameCount;
     g.push();
     g.noStroke();
     if (isNear) {
       g.fill(255, 242, 178, Math.round(28 + Math.sin(t * 0.14) * 14));
-      g.rect(x - 2, y + 6, 54, 52, 4);
+      g.rect(x - 2, y + 8, 60, 56, 4);
     }
-    for (let i = 0; i < 6; i++) {
-      const lit = (Math.floor(t / 16) + i) % 2 === 0;
-      g.fill(lit ? g.color(255, 248, 172) : g.color(248, 176, 198));
-      g.rect(x + 7 + i * 7, y + 23, 2, 2);
-    }
-    // Peluches suspendues (lapin rose, caneton jaune, renard pêche)
-    g.fill(246, 168, 192); g.rect(x + 10, y + 26, 4, 5, 1);
-    g.fill(252, 224, 128); g.rect(x + 23, y + 26, 4, 5, 1);
-    g.fill(242, 164, 108); g.rect(x + 36, y + 26, 4, 5, 1);
-
     const giftCol = Math.floor(t / 16) % 4;
     const redGift = this.game.assets.getSheetFrame('world/decor/present_red.png', 16, 16, giftCol, 0);
     const greenGift = this.game.assets.getSheetFrame('world/decor/present_green.png', 16, 16, (giftCol + 2) % 4, 0);
-    if (redGift) g.image(redGift, x - 14, y + 40, 14, 14);
-    if (greenGift) g.image(greenGift, x + 49, y + 42, 13, 13);
+    if (redGift) g.image(redGift, x - 13, y + 46, 14, 14);
+    if (greenGift) g.image(greenGift, x + 55, y + 48, 13, 13);
     g.pop();
   }
 
