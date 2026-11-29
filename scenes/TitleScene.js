@@ -11,6 +11,7 @@
 class TitleScene extends Scene {
   constructor(game) {
     super(game);
+    this.usesWideCamera = true; // Plein écran bord à bord (zéro marge latérale quelle que soit la fenêtre !)
     this.showCredits = false;
     this.zooming = false;
     this.zoomT = 0;
@@ -387,7 +388,13 @@ class TitleScene extends Scene {
     const assets = this.game.assets;
     const font = assets.font;
     const t = frameCount;
+    const vw = this.game.viewW || BUFFER_W;
+    const vh = this.game.viewH || BUFFER_H;
     const { mx, my } = this.game.getMouseBufferPos();
+
+    // Boutons toujours alignés sur le vrai viewport (plein écran sans marges)
+    this.creditsBtn = { x: vw - 66, y: vh - 22, w: 58, h: 16 };
+    this.closeCreditsBtn = { x: Math.round(vw / 2) - 44, y: Math.round(vh / 2) + 78, w: 88, h: 20 };
 
     // Progression du zoom cinématique dans l'écran de la Switch
     let ease = 0;
@@ -407,19 +414,20 @@ class TitleScene extends Scene {
     const b = this.ensureScreenBuffer();
     this.renderFunfairWorld(b, assets, t);
 
-    // 2. Appliquer le zoom cinématique centré sur l'écran de la Switch
+    // 2. Remplir 100% du viewport (mode cover bord à bord, zéro bande sur les côtés) + zoom cinématique
     const sw = this.swRect;
     const scx = sw.x + sw.w / 2;
     const scy = sw.y + sw.h / 2;
-    const scale = lerp(1.0, 1.96, ease);
-    const tx = lerp(scx, 240, ease);
-    const ty = lerp(scy, 136, ease);
+    const coverScale = Math.max(vw / 480, vh / 272);
+    const scale = lerp(coverScale, coverScale * 1.98, ease);
+    const px = lerp(240, scx, ease);
+    const py = lerp(136, scy, ease);
 
     g.push();
     g.background(194, 142, 244);
-    g.translate(tx, ty);
+    g.translate(vw / 2, vh / 2);
     g.scale(scale);
-    g.translate(-scx, -scy);
+    g.translate(-px, -py);
 
     // Scène animée affichée DANS la fenêtre de l'écran de la Switch !
     g.image(b, sw.x, sw.y, sw.w, sw.h);
@@ -437,7 +445,7 @@ class TitleScene extends Scene {
       g.push();
       g.noStroke();
       g.fill(255, 248, 224, fa);
-      g.rect(0, 0, 480, 272);
+      g.rect(0, 0, vw, vh);
       g.pop();
       return;
     }
@@ -462,22 +470,24 @@ class TitleScene extends Scene {
           g.color(250, 242, 212, 230), g.color(246, 232, 164)
         );
       } else {
+        const cx = Math.round(vw / 2);
+        const cy = Math.round(vh / 2);
         g.push();
         g.noStroke();
         g.fill(26, 20, 32, 150);
-        g.rect(0, 0, 480, 272);
+        g.rect(0, 0, vw, vh);
         g.pop();
 
-        PixelUI.panel(g, 68, 62, 344, 182, g.color(250, 242, 212));
-        PixelUI.ribbon(g, font, 240, 52, 190, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
+        PixelUI.panel(g, cx - 172, cy - 74, 344, 182, g.color(250, 242, 212));
+        PixelUI.ribbon(g, font, cx, cy - 84, 190, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
 
-        PixelUI.txt(g, font, 'Game & Steering AI: Mouna (Master IA2)', 240, 88, g.color(107, 75, 91), CENTER, 8.5, 326);
-        PixelUI.txt(g, font, 'Tiles & UI: Sprout Lands by Cup Nooble (credited)', 240, 108, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Animals & Characters: Minifolks, Fox, Bunny & NPC Packs', 240, 126, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Mini-Games Art: Pokemon, Pompompurin & Legend of Zink Packs', 240, 144, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Course: Craig Reynolds & M. Buffa (p5.js + TensorFlow.js)', 240, 164, g.color(144, 98, 93), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Dynamic Pixel Art + Native HD Typography', 240, 182, g.color(144, 98, 93), CENTER, 7.5, 326);
-        PixelUI.txt(g, font, 'Special guest at the fair: Zaynab', 240, 197, g.color(189, 117, 126), CENTER, 7.5, 326);
+        PixelUI.txt(g, font, 'Game & Steering AI: Mouna (Master IA2)', cx, cy - 48, g.color(107, 75, 91), CENTER, 8.5, 326);
+        PixelUI.txt(g, font, 'Tiles & UI: Sprout Lands by Cup Nooble (credited)', cx, cy - 28, g.color(107, 75, 91), CENTER, 8, 326);
+        PixelUI.txt(g, font, 'Animals & Characters: Minifolks, Fox, Bunny & NPC Packs', cx, cy - 10, g.color(107, 75, 91), CENTER, 8, 326);
+        PixelUI.txt(g, font, 'Mini-Games Art: Pokemon, Pompompurin & Legend of Zink Packs', cx, cy + 8, g.color(107, 75, 91), CENTER, 8, 326);
+        PixelUI.txt(g, font, 'Course: Craig Reynolds & M. Buffa (p5.js + TensorFlow.js)', cx, cy + 28, g.color(144, 98, 93), CENTER, 8, 326);
+        PixelUI.txt(g, font, 'Dynamic Pixel Art + Native HD Typography', cx, cy + 46, g.color(144, 98, 93), CENTER, 7.5, 326);
+        PixelUI.txt(g, font, 'Special guest at the fair: Zaynab', cx, cy + 61, g.color(189, 117, 126), CENTER, 7.5, 326);
 
         PixelUI.drawButton(
           g, font, this.closeCreditsBtn, 'BACK (Esc)',
