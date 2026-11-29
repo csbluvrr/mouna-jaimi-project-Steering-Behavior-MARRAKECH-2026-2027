@@ -346,7 +346,7 @@ class FairVisitor extends Vehicle {
       }
       const img = this.assets.getSheetFrame('characters/npcs/guests/' + this.guestFile + '.png', 32, 36, col, row);
       const bob = moving ? 0 : Math.round(Math.sin(frameCount * 0.06 + this.phase) * 0.5);
-      if (img) g.image(img, -15, -33 + bob, 30, 34);
+      if (img) g.image(img, -16, -35 + bob);
     } else if (this.kind === 'guest_single') {
       // Invités crossover 1-frame avec petit sautillement mignon en marchant (Luffy, Zoro, Chopper)
       const img = this.assets.getImage('characters/npcs/guests/' + this.guestFile + '.png');
