@@ -1341,6 +1341,18 @@ class HubScene extends Scene {
     const nearId = this.promptTrigger ? this.promptTrigger.id : null;
     const items = [];
 
+    // Guirlandes de fanions colorés (placées DERRIÈRE tous les stands pour ne jamais masquer leurs enseignes !)
+    items.push({
+      sortY: 100,
+      draw: () => {
+        for (const b of this.buntingRow) {
+          const sp = assets.getSprite(b.sprite);
+          const sway = Math.round(Math.sin(frameCount * 0.045 + b.x * 0.04) * 1);
+          if (sp) g.image(sp, b.x, 90 + ((Math.abs(b.x) / 16) % 2 ? 1 : 0) + sway);
+        }
+      }
+    });
+
     // Arbres & cerisiers en fleurs (avec léger balancement)
     for (const tr of this.ambientTrees) {
       items.push({
@@ -1553,12 +1565,7 @@ class HubScene extends Scene {
 
     items.sort((a, b) => a.sortY - b.sortY).forEach((it) => it.draw());
 
-    // === 3. GUIRLANDES, LUMIÈRES, PAPILLONS, ABEILLES & FX ===
-    for (const b of this.buntingRow) {
-      const sp = assets.getSprite(b.sprite);
-      const sway = Math.round(Math.sin(frameCount * 0.045 + b.x * 0.04) * 1);
-      if (sp) g.image(sp, b.x, 90 + ((Math.abs(b.x) / 16) % 2 ? 1 : 0) + sway);
-    }
+    // === 3. LUMIÈRES BASSES, PAPILLONS, ABEILLES & FX ===
     for (const l of this.lightsRow) {
       const lit = (Math.floor(frameCount / 28) + l.idx) % 2 === 0;
       const sp = assets.getSprite(lit ? 'lights_on' : 'lights_dim');
