@@ -103,10 +103,11 @@ class HubScene extends Scene {
       [this.lemonadeCartPos.x + 2, this.lemonadeCartPos.y + 26, 44, 22],
       [this.prizeBoothPos.x + 4,   this.prizeBoothPos.y + 42,   48, 22],
       [this.popcornCartPos.x + 2,  this.popcornCartPos.y + 26,  44, 22],
-      [-404, 198, 22, 10], // Banc Ouest 1
-      [-342, 202, 26, 14], // Food Court Table 1
-      [-280, 202, 26, 14], // Food Court Table 2
-      [-218, 202, 26, 14], // Food Court Table 3
+      [-432, 198, 22, 10], // Banc Ouest 1
+      [-368, 204, 26, 14], // Food Court Table 1 (Pink)
+      [-323, 204, 26, 14], // Food Court Table 2 (Blue)
+      [-278, 204, 26, 14], // Food Court Table 3 (Yellow)
+      [-233, 204, 26, 14], // Food Court Table 4 (Mint)
       [this.bouncyCastlePos.x + 4, this.bouncyCastlePos.y + 18, 56, 40], // Bouncy Castle (allée basse)
 
       // Place Centrale (4 stands + Grande Roue + Pique-nique + Chat + MAP + GAMES + Mare + Vache)
@@ -1442,14 +1443,15 @@ class HubScene extends Scene {
 
     // Mobilier, scènes narratives, panneaux & animaux
     items.push(
-      // Bancs en bois + Food Court Ouest (3 tables avec parasols pastel, encas & guirlandes !)
-      { sortY: 206, draw: () => this.drawWoodenBench(g, -404, 196) },
-      { sortY: 214, draw: () => this.drawFoodCourtTable(g, -342, 198, [246, 152, 178], 'sweets') },
-      { sortY: 214, draw: () => this.drawFoodCourtTable(g, -280, 198, [144, 206, 238], 'lunch') },
-      { sortY: 214, draw: () => this.drawFoodCourtTable(g, -218, 198, [252, 218, 114], 'popcorn') },
+      // Bancs en bois + Food Court Ouest (4 tables parasols pastel, tableau menu, poubelle, jardinières & guirlande !)
+      { sortY: 206, draw: () => this.drawWoodenBench(g, -432, 196) },
+      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -368, 200, [246, 152, 188], 'pink') },
+      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -323, 200, [124, 198, 242], 'blue') },
+      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -278, 200, [248, 214, 92],  'yellow') },
+      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -233, 200, [148, 220, 158], 'mint') },
       { sortY: 228, draw: () => this.drawFoodCourtLights(g, skyMood) },
       { sortY: 206, draw: () => this.drawWoodenBench(g, 690, 196) },
-      { sortY: 214, draw: () => this.drawCherryBlossom(g, -412, 198, 'bush') },
+      { sortY: 214, draw: () => this.drawCherryBlossom(g, -444, 198, 'bush') },
       { sortY: 220, draw: () => this.drawCherryBlossom(g, 874,  214, 'bush') },
 
       // Panier pique-nique + amis lapins + chat endormi (scène narrative)
@@ -2661,170 +2663,235 @@ class HubScene extends Scene {
     g.pop();
   }
 
-  /** Terrasse pavée chaleureuse du Food Court Ouest (Sweet Street Café — 100% marchable). */
+  /** Terrasse pavée chaleureuse du Food Court Ouest (damier crème, 4 jardinières, menu ardoise, poubelle & enseigne). */
   drawWestFoodCourtGround(g) {
-    const x = -362;
-    const y = 184;
-    const w = 186;
-    const h = 44;
+    const x = -396;
+    const y = 186;
+    const w = 228;
+    const h = 48;
     g.push();
     g.noStroke();
 
     // 2 petites allées reliant la terrasse à la promenade principale
     g.fill(174, 144, 122);
-    g.rect(x + 28, y - 12, 24, 14);
-    g.rect(x + w - 52, y - 12, 24, 14);
+    g.rect(x + 36, y - 12, 26, 14);
+    g.rect(x + w - 62, y - 12, 26, 14);
     g.fill(236, 218, 186);
-    g.rect(x + 30, y - 12, 20, 15);
-    g.rect(x + w - 50, y - 12, 20, 15);
+    g.rect(x + 38, y - 12, 22, 15);
+    g.rect(x + w - 60, y - 12, 22, 15);
 
-    // Cadre bois/brique + dallage damier pastel crème & terre cuite douce
+    // Cadre bois prune + grand dallage damier crème & sable chaud
     g.fill(107, 75, 91);
-    g.rect(x - 1, y - 1, w + 2, h + 2, 5);
-    g.fill(214, 178, 138);
-    g.rect(x, y, w, h, 4);
-    for (let ty = y + 3; ty < y + h - 4; ty += 8) {
-      for (let tx = x + 3; tx < x + w - 4; tx += 10) {
-        const alt = (((tx - x) / 10 + (ty - y) / 8) | 0) % 2 === 0;
-        g.fill(alt ? g.color(246, 234, 204) : g.color(234, 212, 176));
-        g.rect(tx, ty, 9, 7, 1);
+    g.rect(x - 1, y - 1, w + 2, h + 2, 4);
+    g.fill(218, 190, 154);
+    g.rect(x, y, w, h, 3);
+    const tileW = 12;
+    const tileH = 10;
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 18; col++) {
+        const tx = x + 6 + col * tileW;
+        const ty = y + 4 + row * tileH;
+        const alt = (row + col) % 2 === 0;
+        g.fill(alt ? g.color(248, 238, 210) : g.color(236, 218, 186));
+        g.rect(tx, ty, tileW - 1, tileH - 1);
       }
     }
 
-    // 4 jardinières fleuries aux coins de la terrasse
+    // 4 jardinières bois fleuries aux coins (fleurs rose, jaune, blanche)
     const pots = [
-      [x + 4, y + 3], [x + w - 16, y + 3],
-      [x + 4, y + h - 10], [x + w - 16, y + h - 10]
+      [x + 5, y + 4], [x + w - 20, y + 4],
+      [x + 5, y + h - 14], [x + w - 20, y + h - 14]
     ];
     for (const [px, py] of pots) {
       g.fill(107, 75, 91);
-      g.rect(px, py, 12, 7, 1);
-      g.fill(174, 122, 88);
-      g.rect(px + 1, py + 2, 10, 4);
-      g.fill(116, 176, 98);
-      g.rect(px + 1, py, 10, 3);
-      g.fill(248, 166, 194);
-      g.rect(px + 2, py - 1, 2, 2);
-      g.fill(255, 236, 134);
-      g.rect(px + 7, py - 1, 2, 2);
+      g.rect(px, py + 2, 15, 9, 1);
+      g.fill(164, 114, 78);
+      g.rect(px + 1, py + 6, 13, 4);
+      g.fill(104, 174, 86);
+      g.rect(px + 1, py + 2, 13, 4);
+      g.fill(248, 162, 198); g.rect(px + 2, py, 2, 3);
+      g.fill(252, 226, 114); g.rect(px + 7, py, 2, 3);
+      g.fill(255, 252, 242); g.rect(px + 11, py, 2, 3);
     }
 
-    // Panneau bois "FOOD COURT" au centre-nord de la terrasse
-    PixelUI.panel(g, x + Math.round(w / 2) - 28, y - 4, 56, 10, g.color(250, 242, 212));
-    this.drawWorldSign(g, 'FOOD COURT', x + Math.round(w / 2), y + 1, g.color(168, 78, 104));
+    // Tableau noir Menu A-frame sur le côté gauche (entre les 2 jardinières gauches)
+    const mx = x + 7;
+    const my = y + 16;
+    g.fill(107, 75, 91);
+    g.rect(mx + 1, my + 11, 2, 4);
+    g.rect(mx + 8, my + 11, 2, 4);
+    g.rect(mx, my, 11, 12, 1);
+    g.fill(74, 72, 82);
+    g.rect(mx + 1, my + 1, 9, 10);
+    g.fill(244, 240, 228);
+    g.rect(mx + 2, my + 3, 6, 1);
+    g.rect(mx + 2, my + 5, 7, 1);
+    g.rect(mx + 2, my + 7, 5, 1);
+    g.rect(mx + 2, my + 9, 4, 1);
+    g.fill(246, 158, 192);
+    g.rect(mx + 8, my + 9, 1, 1);
+
+    // Poubelle bleu-gris propre sur le côté droit (entre les 2 jardinières droites)
+    const bx = x + w - 18;
+    const by = y + 16;
+    g.fill(107, 75, 91);
+    g.rect(bx, by, 12, 3, 1);
+    g.rect(bx + 1, by + 3, 10, 11, 1);
+    g.fill(176, 196, 218);
+    g.rect(bx + 1, by + 1, 10, 1);
+    g.fill(142, 168, 196);
+    g.rect(bx + 2, by + 4, 8, 9);
+    g.fill(116, 142, 170);
+    g.rect(bx + 4, by + 5, 1, 7);
+    g.rect(bx + 7, by + 5, 1, 7);
+
+    // Grande enseigne bois crème "FOOD COURT" avec rivets dorés au centre-nord
+    const sx = x + Math.round(w / 2) - 40;
+    const sy = y - 6;
+    g.fill(107, 75, 91);
+    g.rect(sx + 6, sy + 11, 2, 3);
+    g.rect(sx + 72, sy + 11, 2, 3);
+    g.rect(sx, sy, 80, 12, 1);
+    g.fill(252, 244, 214);
+    g.rect(sx + 1, sy + 1, 78, 10);
+    // 4 petits rivets dorés aux coins
+    g.fill(186, 134, 86);
+    g.rect(sx + 3, sy + 2, 2, 2);
+    g.rect(sx + 3, sy + 8, 2, 2);
+    g.rect(sx + 75, sy + 2, 2, 2);
+    g.rect(sx + 75, sy + 8, 2, 2);
+    this.drawWorldSign(g, 'FOOD COURT', sx + 40, sy + 6, g.color(107, 75, 91));
     g.pop();
   }
 
-  /** Table de café/pique-nique du Food Court avec parasol rayé pastel, encas pixel-art et bancs ! */
+  /** Table de café du Food Court avec parasol rayé pixel-art pastel, banc bois et encas assortis ! */
   drawFoodCourtTable(g, x, y, pCol, snackKind) {
-    const assets = this.game.assets;
     g.push();
     g.noStroke();
 
-    // Ombre du parasol sur la terrasse
-    g.fill(92, 74, 82, 58);
-    g.ellipse(x + 14, y + 15, 36, 12);
+    // Ombre ovale douce sous la table sur le damier
+    g.fill(158, 138, 118, 95);
+    g.ellipse(x + 13, y + 17, 30, 7);
 
-    // Bancs avant & arrière
+    // Banc bois avant sous la table
     g.fill(107, 75, 91);
-    g.rect(x, y + 12, 28, 4, 1);
-    g.fill(198, 152, 108);
-    g.rect(x + 1, y + 13, 26, 2);
+    g.rect(x - 1, y + 11, 28, 5, 1);
+    g.fill(188, 138, 92);
+    g.rect(x, y + 12, 26, 3);
 
-    // Pieds + plateau bois chaud + petite nappe crème
+    // Plateau de table crème net + contour prune
     g.fill(107, 75, 91);
-    g.rect(x + 5, y + 8, 3, 7);
-    g.rect(x + 20, y + 8, 3, 7);
-    g.rect(x + 2, y + 2, 24, 9, 1);
-    g.fill(222, 180, 132);
-    g.rect(x + 3, y + 3, 22, 7);
-    g.fill(252, 246, 226);
-    g.rect(x + 6, y + 3, 16, 6);
+    g.rect(x + 3, y + 8, 2, 4);
+    g.rect(x + 21, y + 8, 2, 4);
+    g.rect(x, y + 2, 26, 7, 1);
+    g.fill(252, 248, 232);
+    g.rect(x + 1, y + 3, 24, 5);
 
-    // Vrais encas pixel-art posés sur la table !
-    if (snackKind === 'sweets') {
-      const pie = assets.getSheetFrame('world/decor/candy_and_pie.png', 16, 16, 0, 0);
-      const candy = assets.getSheetFrame('world/decor/candy_and_pie.png', 16, 16, 1, 0);
-      if (pie) g.image(pie, x + 5, y - 1, 9, 9);
-      if (candy) g.image(candy, x + 15, y - 1, 9, 9);
-    } else if (snackKind === 'lunch') {
-      const sand = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 6, 0);
-      if (sand) g.image(sand, x + 6, y - 1, 9, 9);
-      // Petit verre de limonade fraîche
-      g.fill(255, 232, 92);
-      g.rect(x + 17, y + 2, 4, 5);
-      g.fill(255, 252, 232);
-      g.rect(x + 18, y + 1, 1, 2);
+    // Encas pixel-art assortis posés sur chaque table
+    if (snackKind === 'pink') {
+      // Milkshake fraise / cupcake avec cerise + brioche dorée
+      g.fill(107, 75, 91); g.rect(x + 4, y - 2, 5, 5);
+      g.fill(248, 168, 198); g.rect(x + 5, y, 3, 2);
+      g.fill(255, 250, 244); g.rect(x + 5, y - 2, 3, 2);
+      g.fill(236, 92, 118); g.rect(x + 6, y - 3, 1, 1);
+      g.fill(107, 75, 91); g.rect(x + 15, y, 6, 3);
+      g.fill(232, 184, 96); g.rect(x + 16, y + 1, 4, 2);
+    } else if (snackKind === 'blue') {
+      // Verre de limonade jaune avec paille rose + gobelet bleu ciel
+      g.fill(107, 75, 91); g.rect(x + 5, y - 2, 4, 5);
+      g.fill(252, 220, 88); g.rect(x + 6, y - 1, 2, 3);
+      g.fill(238, 104, 134); g.rect(x + 7, y - 4, 1, 3);
+      g.fill(107, 75, 91); g.rect(x + 16, y - 1, 4, 4);
+      g.fill(134, 206, 246); g.rect(x + 17, y, 2, 2);
+    } else if (snackKind === 'yellow') {
+      // Boîte de pop-corn rouge & jaune + petite assiette crème
+      g.fill(107, 75, 91); g.rect(x + 5, y - 2, 5, 5);
+      g.fill(226, 86, 96); g.rect(x + 6, y, 3, 2);
+      g.fill(252, 224, 96); g.rect(x + 6, y - 2, 4, 2);
+      g.fill(107, 75, 91); g.rect(x + 15, y, 6, 3);
+      g.fill(244, 238, 246); g.rect(x + 16, y + 1, 4, 2);
     } else {
-      const onigiri = assets.getSheetFrame('world/decor/picnic_foods.png', 16, 16, 0, 1);
-      if (onigiri) g.image(onigiri, x + 15, y, 8, 8);
-      // Petite boîte de pop-corn rayée
-      g.fill(224, 92, 98);
-      g.rect(x + 7, y + 2, 5, 5);
-      g.fill(255, 240, 156);
-      g.rect(x + 7, y + 1, 5, 2);
+      // Barbe à papa / glace rose + gobelet menthe
+      g.fill(107, 75, 91); g.rect(x + 4, y - 4, 6, 7);
+      g.fill(246, 152, 188); g.rect(x + 5, y - 3, 4, 3);
+      g.fill(218, 168, 114); g.rect(x + 6, y, 2, 2);
+      g.fill(107, 75, 91); g.rect(x + 16, y - 1, 5, 4);
+      g.fill(176, 236, 188); g.rect(x + 17, y, 3, 2);
     }
 
-    // Mât + Grand parasol rayé pastel flottant au-dessus de la table !
-    const sway = Math.round(Math.sin(frameCount * 0.04 + x * 0.05) * 0.6);
+    // Mât central en bois du parasol
     g.fill(107, 75, 91);
-    g.rect(x + 13, y - 16, 2, 18);
-    g.fill(238, 210, 166);
-    g.rect(x + 13, y - 16, 1, 18);
+    g.rect(x + 12, y - 10, 3, 12);
+    g.fill(188, 138, 92);
+    g.rect(x + 13, y - 10, 1, 12);
 
-    const cx = x + 14 + sway;
-    const ty = y - 14;
+    // Parasol pixel-art rayé (5 bandes alternées couleur / blanc crème, bords en escalier net)
+    const cx = x + 13;
+    const baseY = y - 8;
+    const rows = [
+      { dy: -9, hw: 2 },
+      { dy: -8, hw: 4 },
+      { dy: -7, hw: 6 },
+      { dy: -6, hw: 8 },
+      { dy: -5, hw: 10 },
+      { dy: -4, hw: 12 },
+      { dy: -3, hw: 14 },
+      { dy: -2, hw: 16 },
+      { dy: -1, hw: 17 }
+    ];
+    // Contour prune-brun
     g.fill(107, 75, 91);
-    g.triangle(cx - 18, ty + 2, cx, ty - 11, cx + 18, ty + 2);
-    g.fill(pCol[0], pCol[1], pCol[2]);
-    g.triangle(cx - 16, ty + 1, cx, ty - 9, cx + 16, ty + 1);
-    g.fill(255, 248, 224);
-    g.triangle(cx - 9, ty + 1, cx, ty - 9, cx + 9, ty + 1);
-    g.fill(pCol[0], pCol[1], pCol[2]);
-    g.triangle(cx - 3, ty + 1, cx, ty - 9, cx + 3, ty + 1);
-    // Petite boule dorée au sommet du parasol
-    g.fill(252, 218, 102);
-    g.rect(cx - 1, ty - 11, 2, 2);
+    for (const r of rows) {
+      g.rect(cx - r.hw - 1, baseY + r.dy, (r.hw + 1) * 2, 2);
+    }
+    g.rect(cx - 18, baseY, 36, 1);
+    // 5 bandes rayées verticales (couleur / blanc / couleur / blanc / couleur)
+    for (const r of rows) {
+      const yy = baseY + r.dy;
+      for (let dx = -r.hw; dx < r.hw; dx++) {
+        const band = Math.floor((dx + 18) / 7) % 2;
+        if (band === 0) g.fill(pCol[0], pCol[1], pCol[2]);
+        else g.fill(255, 252, 244);
+        g.rect(cx + dx, yy, 1, 1);
+      }
+    }
+    // Petite bordure festonnée + pompon doré au sommet
+    for (let dx = -16; dx <= 16; dx += 4) {
+      g.fill(pCol[0], pCol[1], pCol[2]);
+      g.rect(cx + dx, baseY, 2, 1);
+    }
+    g.fill(252, 218, 96);
+    g.rect(cx - 1, baseY - 10, 2, 1);
     g.pop();
   }
 
-  /** Guirlande de petites ampoules chaudes tendue au-dessus du Food Court Ouest. */
+  /** Guirlande de petites ampoules chaudes tendue en haut du Food Court Ouest. */
   drawFoodCourtLights(g, skyMood) {
     const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
     const t = frameCount;
     g.push();
-    // 2 poteaux bois fins aux extrémités du Food Court
+    // 2 grands poteaux bois fins aux coins nord du Food Court
     g.noStroke();
-    for (const px of [-360, -178]) {
+    for (const px of [-394, -171]) {
       g.fill(107, 75, 91);
-      g.rect(px, 174, 3, 22);
+      g.rect(px, 174, 3, 28);
       g.fill(198, 152, 108);
-      g.rect(px + 1, 175, 1, 20);
+      g.rect(px + 1, 175, 1, 26);
     }
-    // Fil fin + ampoules chaudes qui scintillent doucement
-    g.stroke(107, 75, 91, 150);
+    // Fil horizontal tendu au bord nord + ampoules dorées scintillantes
+    g.stroke(134, 106, 98, 170);
     g.strokeWeight(1);
-    g.noFill();
-    g.beginShape();
-    for (let i = 0; i <= 12; i++) {
-      const f = i / 12;
-      const lx = -359 + f * 181;
-      const ly = 175 + Math.sin(f * Math.PI) * 5;
-      g.vertex(lx, ly);
-    }
-    g.endShape();
+    g.line(-392, 175, -170, 175);
     g.noStroke();
-    for (let i = 1; i < 12; i++) {
-      const f = i / 12;
-      const lx = Math.round(-359 + f * 181);
-      const ly = Math.round(176 + Math.sin(f * Math.PI) * 5);
-      const lit = (Math.floor(t / 14) + i) % 2 === 0;
+    for (let lx = -386; lx <= -176; lx += 10) {
+      const idx = Math.round((lx + 386) / 10);
+      const lit = (Math.floor(t / 16) + idx) % 2 === 0;
       if (lit && sb > 0.1) {
-        g.fill(255, 236, 152, Math.round(75 * sb));
-        g.circle(lx, ly + 1, 10);
+        g.fill(255, 236, 152, Math.round(70 * sb));
+        g.circle(lx, 176, 9);
       }
-      g.fill(lit ? g.color(255, 248, 176) : g.color(255, 204, 188));
-      g.rect(lx - 1, ly, 2, 2);
+      g.fill(lit ? g.color(255, 246, 164) : g.color(255, 224, 138));
+      g.rect(lx - 1, 175, 2, 2);
     }
     g.pop();
   }
