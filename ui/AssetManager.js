@@ -4,6 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
+const ASSET_VER = 'v=20261129b';
 
 class AssetManager {
   constructor() {
@@ -31,7 +32,7 @@ class AssetManager {
     });
 
     this.pending++;
-    loadJSON(this.base + 'world/hub/hub_layout.json', (data) => {
+    loadJSON(this.base + 'world/hub/hub_layout.json?' + ASSET_VER, (data) => {
       this.hubLayout = data;
 
       // Sol pré-rendu du hub
@@ -195,7 +196,7 @@ class AssetManager {
     if (this.images[relPath]) return;
     this.pending++;
     this.images[relPath] = loadImage(
-      this.base + relPath,
+      this.base + relPath + '?' + ASSET_VER,
       () => this.checkDone(),
       (err) => {
         console.warn('Ressource introuvable :', relPath, err);
