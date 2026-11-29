@@ -176,8 +176,8 @@ class HubScene extends Scene {
       {
         id: 'bouncy',
         title: 'Bouncy Castle',
-        rect: [this.bouncyCastlePos.x - 14, this.bouncyCastlePos.y - 14, this.bouncyCastlePos.w + 28, this.bouncyCastlePos.h + 24],
-        stand: [this.bouncyCastlePos.x + 32, this.bouncyCastlePos.y + 10]
+        rect: [this.bouncyCastlePos.x + 2, this.bouncyCastlePos.y + 4, this.bouncyCastlePos.w - 4, this.bouncyCastlePos.h + 4],
+        stand: [this.bouncyCastlePos.x + 32, this.bouncyCastlePos.y + 12]
       },
       {
         id: 'cotton_candy',
