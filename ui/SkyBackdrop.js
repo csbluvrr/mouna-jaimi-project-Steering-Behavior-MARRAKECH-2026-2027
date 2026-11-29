@@ -182,39 +182,68 @@ class SkyBackdrop {
         }
       }
 
-      // Croissant de lune pastel lumineux avec halo argenté
-      const moonX = Math.round((vw - 480) / 2 + 372 - camX * 0.05);
-      const moonY = oy + 24 + Math.round((1 - w.night) * 14);
-      g.fill(214, 228, 255, Math.round(w.night * 34));
-      g.circle(moonX, moonY, 44);
-      g.fill(236, 244, 255, Math.round(w.night * 52));
-      g.circle(moonX, moonY, 26);
-      g.fill(255, 250, 220, Math.round(w.night * 245));
-      g.circle(moonX, moonY, 15);
-      g.fill(32, 34, 74, Math.round(w.night * 245));
-      g.circle(moonX + 4, moonY - 2, 13);
+      // Croissant de lune pastel lumineux qui décrit un arc doux d'est en ouest pendant la nuit
+      const moonShift = (w.pos - 0.56 + 1) % 1;
+      const moonT = Math.max(0, Math.min(1, moonShift / 0.36));
+      const moonElev = Math.sin(moonT * Math.PI);
+      const moonX = Math.round((vw - 480) / 2 + 76 + moonT * 328 - camX * 0.05);
+      const moonY = Math.round(oy + 76 - moonElev * 56);
+      const moonAlpha = w.night * Math.min(1, moonElev * 2.2);
+      if (moonAlpha > 0.02) {
+        g.fill(214, 228, 255, Math.round(moonAlpha * 34));
+        g.circle(moonX, moonY, 44);
+        g.fill(236, 244, 255, Math.round(moonAlpha * 52));
+        g.circle(moonX, moonY, 26);
+        g.fill(255, 250, 220, Math.round(moonAlpha * 245));
+        g.circle(moonX, moonY, 15);
+        g.fill(32, 34, 74, Math.round(moonAlpha * 245));
+        g.circle(moonX + 4, moonY - 2, 13);
+      }
     }
 
-    // 2. Soleil (s'efface doucement quand la nuit tombe)
-    const sunVis = Math.max(0, 1 - w.night * 1.35);
-    const sunOx = Math.round((vw - 480) / 2 - camX * 0.06);
-    const pulse = Math.sin(t * 0.04) * 3;
-    if (sunVis > 0.02) {
-      if (daySun && sunsetAlpha < 0.98) {
-        const a = (1 - sunsetAlpha) * sunVis;
-        g.fill(255, 252, 212, Math.round(34 * a));
-        g.circle(sunOx + 394, oy + 26, 52 + pulse);
-        if (ctx) ctx.globalAlpha = a;
-        g.image(daySun, sunOx, oy);
-        if (ctx) ctx.globalAlpha = 1;
-      }
-      if (sunSun && sunsetAlpha > 0.02) {
-        const a = sunsetAlpha * sunVis;
-        g.fill(255, 214, 146, Math.round(30 * a));
-        g.circle(sunOx + 112, oy + 70, 84 + pulse);
-        if (ctx) ctx.globalAlpha = a;
-        g.image(sunSun, sunOx, oy);
-        if (ctx) ctx.globalAlpha = 1;
+    // 2. Soleil dynamique : se lève à l'aube (gauche), culmine à midi, puis descend et se couche derrière les collines (droite) !
+    const sunShift = (w.pos - 0.88 + 1) % 1;
+    const sunSpan = 0.72; // Visible de p=0.88 (aube) jusqu'à p=0.60 (fin du coucher)
+    const pulse = Math.sin(t * 0.04) * 2.5;
+    if (sunShift <= sunSpan) {
+      const sunT = sunShift / sunSpan; // 0 = lever, 0.5 = zénith, 1 = coucher
+      const elev = Math.sin(sunT * Math.PI); // 0 à l'horizon -> 1 au zénith
+      const sunX = Math.round((vw - 480) / 2 + 44 + sunT * 392 - camX * 0.06);
+      const sunY = Math.round(oy + 84 - elev * 68);
+      // Apparition/disparition douce juste au ras de l'horizon
+      const horizonFade = Math.min(1, elev * 3.2);
+      const sunVis = horizonFade * Math.max(0, 1 - w.night * 1.25);
+
+      if (sunVis > 0.02) {
+        // Couleur chaude ambre/corail près de l'horizon, jaune crème lumineux haut dans le ciel
+        const warmth = Math.max(sunsetAlpha, 1 - Math.min(1, elev * 1.55));
+        const haloR = Math.round(lerp(255, 255, warmth));
+        const haloG = Math.round(lerp(248, 174, warmth));
+        const haloB = Math.round(lerp(196, 118, warmth));
+
+        const midR  = Math.round(lerp(255, 255, warmth));
+        const midG  = Math.round(lerp(242, 206, warmth));
+        const midB  = Math.round(lerp(164, 132, warmth));
+
+        const coreR = 255;
+        const coreG = Math.round(lerp(252, 232, warmth));
+        const coreB = Math.round(lerp(220, 178, warmth));
+
+        // Grand halo atmosphérique doux (plus ample au coucher/lever)
+        const haloSize = lerp(52, 76, warmth) + pulse;
+        g.fill(haloR, haloG, haloB, Math.round(30 * sunVis));
+        g.circle(sunX, sunY, haloSize);
+
+        // Couronne lumineuse intermédiaire
+        g.fill(midR, midG, midB, Math.round(62 * sunVis));
+        g.circle(sunX, sunY, lerp(28, 38, warmth) + pulse * 0.5);
+
+        // Disque solaire principal + cœur éclatant
+        const discSize = lerp(16, 20, warmth);
+        g.fill(midR, midG, midB, Math.round(235 * sunVis));
+        g.circle(sunX, sunY, discSize);
+        g.fill(coreR, coreG, coreB, Math.round(255 * sunVis));
+        g.circle(sunX, sunY, discSize - 4);
       }
     }
 
