@@ -264,10 +264,10 @@ class FoxBoss extends Vehicle {
     this.throwCooldown--;
     const aggr = this.lastOutputs[3];
     if (this.throwCooldown <= 0) {
-      const baseCd = this.level === 1 ? 62 : (this.level === 2 ? 58 : 46);
+      const baseCd = this.level === 1 ? 62 : (this.level === 2 ? 58 : 54);
       const rageBonus = this.hp <= Math.ceil(this.maxHp * 0.4) ? 6 : 0;
       const nnBonus = Math.round(aggr * 8);
-      this.throwCooldown = Math.max(30, baseCd - rageBonus - nnBonus);
+      this.throwCooldown = Math.max(34, baseCd - rageBonus - nnBonus);
       this.throwAnimFrames = 16;
 
       // Anticipation de visée (lead-aiming) apprise par le neurone 2 !
@@ -277,8 +277,8 @@ class FoxBoss extends Vehicle {
       const aim = createVector(aimX - this.pos.x, aimY - this.pos.y);
       if (aim.magSq() < 1) aim.set(-1, 0);
 
-      const homingChance = this.level === 1 ? 0.32 : (this.level === 2 ? 0.38 : 0.48);
-      const projSpeed = this.level === 1 ? 2.75 : (this.level === 2 ? 2.95 : 3.35);
+      const homingChance = this.level === 1 ? 0.32 : (this.level === 2 ? 0.38 : 0.45);
+      const projSpeed = this.level === 1 ? 2.75 : (this.level === 2 ? 2.95 : 3.15);
       const makeShot = (dirVec, homing) => {
         const pr = new Projectile(this.pos.x, this.pos.y, dirVec, 'fox', homing, this.assets);
         pr.maxSpeed = projSpeed;
@@ -292,17 +292,13 @@ class FoxBoss extends Vehicle {
         for (const da of [-0.22, 0, 0.22]) {
           shots.push(makeShot(aim.copy().rotate(da), da === 0 && random() < homingChance));
         }
-      } else if (this.level >= 3) {
-        // Niveau 3 : double tir en V (ou triple si vie basse / agression élevée)
-        const fan = (aggr > 0.62 || this.hp <= 6) ? [-0.22, 0, 0.22] : [-0.14, 0.14];
-        for (const da of fan) {
-          shots.push(makeShot(aim.copy().rotate(da), da === 0 && random() < homingChance));
+      } else if (this.level >= 3 && this.hp <= 4 && random() < 0.45) {
+        // Niveau 3 enragé (<= 4 PV) : occasionnellement un double tir en V (sinon 1 seul projectile !)
+        for (const da of [-0.15, 0.15]) {
+          shots.push(makeShot(aim.copy().rotate(da), da > 0 && random() < homingChance));
         }
-      } else if (this.level === 2) {
-        // Niveau 2 : 1 seul projectile précis & rapide (sauf s'il vole un bonus Magic 3x !)
-        shots.push(makeShot(aim, random() < homingChance));
       } else {
-        // Niveau 1 : 1 seul projectile
+        // 1 seul projectile précis par défaut sur tous les niveaux (sauf bonus Magic 3x volé)
         shots.push(makeShot(aim, random() < homingChance));
       }
       return shots;
