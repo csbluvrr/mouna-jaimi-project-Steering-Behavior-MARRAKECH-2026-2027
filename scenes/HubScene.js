@@ -1675,9 +1675,10 @@ class HubScene extends Scene {
 
     g.pop();
 
-    // Voile chaud & lucioles au coucher du soleil
+    // Voile crépusculaire / nocturne + éclairage lumineux coloré de toute la fête foraine par-dessus !
     if (typeof SkyBackdrop !== 'undefined') {
       SkyBackdrop.drawMoodGlaze(g, skyMood, vw, vh);
+      this.drawNightLightsOverlay(g, skyMood, oy);
     }
 
     if (Vehicle.debug) {
@@ -2483,6 +2484,104 @@ class HubScene extends Scene {
     g.rect(x, y, 4, 5, 1);
     g.fill(255, 242, 166);
     g.rect(x + 1, y + 1, 2, 3);
+    g.pop();
+  }
+
+  /**
+   * Passe d'illumination additive (dessinée APRÈS le voile de nuit) :
+   * tous les lampadaires, guirlandes colorées, stands, grande roue, carrousel,
+   * fontaine et food court illuminent réellement la fête foraine la nuit !
+   */
+  drawNightLightsOverlay(g, skyMood, oy) {
+    const sb = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getBlend(skyMood) : 0;
+    if (sb <= 0.08) return;
+    const t = frameCount;
+    const ctx = g.drawingContext;
+
+    g.push();
+    g.translate(-Math.round(this.camX), oy);
+    g.noStroke();
+    if (ctx) ctx.globalCompositeOperation = 'lighter';
+
+    const glowPool = (x, y, r, col, alphaScale = 1) => {
+      const a1 = Math.round(28 * sb * alphaScale);
+      const a2 = Math.round(52 * sb * alphaScale);
+      const a3 = Math.round(92 * sb * alphaScale);
+      g.fill(col[0], col[1], col[2], a1);
+      g.circle(x, y, r * 2);
+      g.fill(col[0], col[1], col[2], a2);
+      g.circle(x, y, r * 1.15);
+      g.fill(255, 250, 224, a3);
+      g.circle(x, y, Math.max(4, r * 0.35));
+    };
+
+    // 1. Les 7 lampadaires du parc (grand halo chaud + flaque de lumière au sol !)
+    const lamps = [
+      [-304, 117], [-128, 117],
+      [this.fountainPos.x - 42, this.fountainPos.y - 21],
+      [this.fountainPos.x + 42, this.fountainPos.y - 21],
+      [516, 117], [666, 117], [774, 117]
+    ];
+    for (let i = 0; i < lamps.length; i++) {
+      const [lx, ly] = lamps[i];
+      const flick = 0.92 + Math.sin(t * 0.11 + i * 1.7) * 0.08;
+      glowPool(lx, ly, 26, [255, 214, 120], flick * 1.05);
+      g.fill(255, 218, 134, Math.round(32 * sb * flick));
+      g.ellipse(lx, ly + 22, 44, 16);
+    }
+
+    // 2. Grande Roue centrale : halo doré + 8 nacelles multicolores lumineuses !
+    const fwCx = 240;
+    const fwCy = 88;
+    const fwCols = [[255, 138, 178], [255, 224, 108], [124, 214, 255], [198, 152, 255]];
+    glowPool(fwCx, fwCy, 44, [255, 216, 140], 0.72);
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.008 + (TWO_PI * i) / 8;
+      const px = Math.round(fwCx + Math.cos(a) * 42);
+      const py = Math.round(fwCy + Math.sin(a) * 42);
+      glowPool(px, py, 10, fwCols[i % fwCols.length], 0.85);
+    }
+    // Lanternes de l'arche d'entrée MOO'S FUNFAIR
+    glowPool(160, 42, 18, [255, 212, 118], 0.95);
+    glowPool(320, 42, 18, [255, 212, 118], 0.95);
+
+    // 3. Lueur chaleureuse colorée sous chaque stand principal + Prize Boutique + Chariots
+    const boothGlows = [
+      [this.booths[0].x + 28, this.booths[0].y + 38, [255, 148, 142]], // Derby
+      [this.booths[1].x + 28, this.booths[1].y + 38, [142, 206, 255]], // PokeMoo
+      [this.booths[2].x + 28, this.booths[2].y + 38, [255, 228, 124]], // Purins
+      [this.booths[3].x + 28, this.booths[3].y + 38, [146, 234, 162]], // Legend
+      [this.prizeBoothPos.x + 28, this.prizeBoothPos.y + 38, [255, 168, 212]], // Prize
+      [this.cottonCartPos.x + 24, this.cottonCartPos.y + 24, [255, 164, 206]],
+      [this.lemonadeCartPos.x + 24, this.lemonadeCartPos.y + 24, [255, 232, 112]],
+      [this.popcornCartPos.x + 24, this.popcornCartPos.y + 24, [255, 166, 118]],
+      [this.bouncyCastlePos.x + 32, this.bouncyCastlePos.y + 28, [216, 168, 255]]
+    ];
+    for (const [bx, by, col] of boothGlows) {
+      glowPool(bx, by, 24, col, 0.72);
+    }
+
+    // 4. Mini Carrousel, Fontaine à Vœux & Scène de Concert (Aile Est illuminée !)
+    glowPool(this.carouselPos.x + 36, this.carouselPos.y + 36, 36, [255, 188, 206], 0.92);
+    glowPool(this.fountainPos.x, this.fountainPos.y, 32, [132, 226, 255], 0.85);
+    glowPool(this.stagePos.x + 22, this.stagePos.y + 24, 26, [255, 146, 188], 0.88);
+    glowPool(this.stagePos.x + 62, this.stagePos.y + 24, 26, [142, 214, 255], 0.88);
+
+    // 5. Guirlande lumineuse du Food Court Ouest (chaque ampoule brille vivement !)
+    for (let lx = -386; lx <= -176; lx += 20) {
+      const c = ((lx + 386) / 20) % 2 === 0 ? [255, 228, 124] : [255, 166, 198];
+      glowPool(lx, 176, 11, c, 0.85);
+    }
+
+    // 6. Guirlandes multicolores de tout le périmètre sud (or, rose, cyan, menthe) !
+    const fairyCols = [[255, 228, 120], [255, 148, 186], [134, 218, 255], [162, 242, 176]];
+    for (const l of this.lightsRow) {
+      const lit = (Math.floor(t / 24) + l.idx) % 2 === 0;
+      const col = fairyCols[l.idx % fairyCols.length];
+      glowPool(l.x + 8, l.y + 4, lit ? 11 : 7, col, lit ? 0.95 : 0.45);
+    }
+
+    if (ctx) ctx.globalCompositeOperation = 'source-over';
     g.pop();
   }
 

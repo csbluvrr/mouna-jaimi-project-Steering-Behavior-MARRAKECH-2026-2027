@@ -326,12 +326,12 @@ class SkyBackdrop {
       g.rect(0, 174, vw, vh - 174);
     }
 
-    // 2. Voile nocturne bleu-indigo cozy (très lisible, fait ressortir toutes les lumières de fête !)
+    // 2. Voile nocturne bleu-indigo cozy (équilibré pour laisser briller toutes les lumières de fête !)
     if (w.night > 0.015) {
       const n = w.night;
-      g.fill(24, 30, 74, Math.round(92 * n));
+      g.fill(26, 32, 78, Math.round(68 * n));
       g.rect(0, 0, vw, vh);
-      g.fill(18, 22, 58, Math.round(38 * n));
+      g.fill(20, 24, 62, Math.round(22 * n));
       g.rect(0, 178, vw, vh - 178);
     }
 
