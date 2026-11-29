@@ -33,8 +33,8 @@ class FairVisitor extends Vehicle {
     this.trioFaceX = null;
     this.emote = options.emote || 'Happy'; // 'Heart' | 'Happy' | 'Star' | 'Exclamation' | 'Surprised' | 'Interrogation'
     this.emoteTimer = 0;
-    // Hauteur de l'émote au-dessus des pieds : adaptée au sprite 36x44 de Zaynab
-    this.emoteY = options.emoteY || (kind === 'guest_4dir' ? 50 : 35);
+    // Hauteur de l'émote au-dessus des pieds : alignée avec la taille chibi des autres invités
+    this.emoteY = options.emoteY || (kind === 'guest_4dir' ? 38 : 35);
     this.bounds = options.bounds || [24, 136, 432, 86];
     this.phase = random(TWO_PI);
     this.facingLeft = Boolean(options.facingLeft);
@@ -333,7 +333,7 @@ class FairVisitor extends Vehicle {
         ? -Math.abs(Math.round(Math.sin(frameCount * 0.22 + this.phase) * 1.5))
         : Math.round(Math.sin(frameCount * 0.06 + this.phase) * 0.6);
       if ((col === 1 && this.dirRow === 2) || (col === 3 && this.facingLeft)) g.scale(-1, 1);
-      if (img) g.image(img, -18, -42 + bob);
+      if (img) g.image(img, -13, -30 + bob, 26, 32);
     } else if (this.kind === 'guest_single') {
       // Invités crossover 1-frame avec petit sautillement mignon en marchant (Luffy, Zoro, Chopper)
       const img = this.assets.getImage('characters/npcs/guests/' + this.guestFile + '.png');
