@@ -442,7 +442,7 @@ class FoxScene extends Scene {
             this.mooHp = Math.max(0, this.mooHp - 1);
             this.wasHit = true;
             this.wasHitThisLevel = true;
-            this.game.sound.playSfx('fail_soft_1', 0.8);
+            this.game.sound.playSfx('fail_soft', 0.8);
             this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', '-1', color(255, 130, 140)));
             if (this.mooHp <= 0) {
               this.finishDuel(false);
