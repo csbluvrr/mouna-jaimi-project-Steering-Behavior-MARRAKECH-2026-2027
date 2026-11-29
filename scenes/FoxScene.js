@@ -1,17 +1,29 @@
 /**
- * Mini-jeu 5 : The Legend of Moo — Plateformer 2D Zelda (Legend_of_Zink_Asset_Pack) !
- * - Moo court (A/D ou Flèches) et saute / double-saute (W / Haut / Espace) sur les plateformes
- *   en pierre du temple d'Hyrule, et lance des boomerangs Zelda au clic !
- * - Le Boss (FoxBoss / Mage de Feu Zelda) utilise 100% Steering Behaviors via BehaviorManager
- *   (pursue, evade des boomerangs, flee, seek des bonus Zelda, avoid, boundaries).
- * - Bonus Zelda toutes les ~10s sur les plateformes : Heart Container (Bouclier),
- *   Magic Potion (Triple Boomerang), Health Potion (+2 PV).
+ * Mini-jeu 5 : The Legend of Moo — Plateformer 2D Zelda en 3 Niveaux + Boss à Réseau de Neurones !
+ * - 3 temples distincts à difficulté croissante (Sunlit Sanctuary -> Twilight Shrine -> Ember Sanctum),
+ *   chacun avec sa propre architecture, palette, disposition de plateformes et obstacles.
+ * - Le Boss (FoxBoss / Renard Mage de Feu) combine Steering Behaviors (BehaviorManager)
+ *   et un vrai Réseau de Neurones TensorFlow.js (8 -> 8 -> 4) qui évolue entre chaque niveau
+ *   par algorithme génétique en s'adaptant au style de jeu réel de Moo (vitesse, sauts, tirs) !
+ * - Bonus Zelda périodiques : Heart Container (Bouclier), Magic Potion (Triple Boomerang), Health Potion (+2 PV).
  */
 class FoxScene extends Scene {
   constructor(game) {
     super(game);
-    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'WIN' | 'LOSE' (pause = livre-menu)
+    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'LEVEL_UP' | 'WIN' | 'LOSE'
     this.seenIntro = false;
+
+    this.level = 1;
+    this.maxLevels = 3;
+    this.bossBrain = null;
+    this.bossGen = 1;
+    this.bossFitness = 0;
+    this.prevBossGen = 1;
+    this.prevBossFitness = 0;
+    this.totalTickets = 0;
+
+    // Télémétrie du style de jeu de Moo pendant un niveau (alimente la neuro-évolution du boss !)
+    this.telemetry = { samples: 0, sumX: 0, sumY: 0, sumSpeed: 0, jumps: 0 };
 
     this.moo = null;
     this.mooVy = 0;
@@ -25,6 +37,7 @@ class FoxScene extends Scene {
     this.tripleFrames = 0;
     this.shootCooldown = 0;
     this.wasHit = false;
+    this.wasHitThisLevel = false;
 
     this.fox = null;
     this.obstacles = [];
@@ -33,13 +46,9 @@ class FoxScene extends Scene {
     this.fx = [];
     this.powerupTimer = 360;
 
-    // Sol du temple + 3 plateformes flottantes de plateformer 2D
     this.groundY = 240;
-    this.platforms = [
-      { x: 36,  y: 186, w: 112, h: 14 }, // Plateforme gauche
-      { x: 184, y: 136, w: 112, h: 14 }, // Plateforme haute centrale
-      { x: 332, y: 186, w: 112, h: 14 }  // Plateforme droite
-    ];
+    this.platforms = [];
+    this.stageTheme = null;
 
     this.earnedStars = 0;
     this.earnedTickets = 0;
@@ -49,50 +58,217 @@ class FoxScene extends Scene {
     this.hubEndBtn = PixelUI.RESULT_BTNS[1];
   }
 
+  /** Définition des 3 niveaux progressifs (thème visuel, plateformes, piliers, génération IA). */
+  getLevelConfig(lvl) {
+    if (lvl === 1) {
+      return {
+        level: 1,
+        name: 'SUNLIT SANCTUARY',
+        subtitle: 'Sunlit Temple • AI Gen 1',
+        skyMoodOverride: null,
+        hills: [[156, 200, 140], [142, 190, 128], [132, 182, 120]],
+        wall: [232, 220, 198],
+        wallBrick: [216, 202, 178],
+        crenel: [240, 230, 210],
+        archFrame: [212, 196, 172],
+        windowBg: [206, 228, 232],
+        windowRay: [226, 240, 236],
+        triforce: [252, 214, 100],
+        pillar: [240, 230, 212],
+        pillarShade: [222, 208, 186],
+        vine: [120, 176, 106],
+        vineBloom: [246, 168, 192],
+        banner: [214, 120, 140],
+        bannerTrim: [252, 214, 110],
+        torchOuter: [255, 152, 84],
+        torchGlow: [255, 200, 110],
+        mote: [255, 240, 168],
+        groundDirt: [196, 160, 122],
+        groundPebble: [178, 142, 108],
+        moss: [148, 204, 112],
+        mossLight: [176, 222, 136],
+        mossHang: [120, 176, 96],
+        auraCol: [255, 168, 96],
+        badgeCol: [122, 184, 116],
+        platforms: [
+          { x: 36,  y: 186, w: 112, h: 14 },
+          { x: 184, y: 136, w: 112, h: 14 },
+          { x: 332, y: 186, w: 112, h: 14 }
+        ],
+        obstacles: [
+          [152, 224, 11],
+          [328, 224, 11]
+        ],
+        powerupSpots: [[92, 168], [240, 118], [388, 168], [240, 222]]
+      };
+    }
+    if (lvl === 2) {
+      return {
+        level: 2,
+        name: 'TWILIGHT SHRINE',
+        subtitle: 'Amethyst Ruins • AI Gen 6',
+        skyMoodOverride: 'sunset',
+        hills: [[118, 134, 176], [104, 118, 162], [92, 106, 150]],
+        wall: [208, 196, 226],
+        wallBrick: [186, 172, 208],
+        crenel: [222, 212, 238],
+        archFrame: [182, 168, 206],
+        windowBg: [138, 172, 222],
+        windowRay: [176, 214, 244],
+        triforce: [176, 242, 255],
+        pillar: [220, 210, 236],
+        pillarShade: [194, 182, 214],
+        vine: [96, 196, 190],
+        vineBloom: [212, 174, 252],
+        banner: [152, 108, 198],
+        bannerTrim: [176, 242, 255],
+        torchOuter: [124, 216, 252],
+        torchGlow: [150, 228, 255],
+        mote: [178, 242, 255],
+        groundDirt: [148, 136, 168],
+        groundPebble: [128, 116, 150],
+        moss: [112, 196, 186],
+        mossLight: [154, 226, 218],
+        mossHang: [84, 164, 160],
+        auraCol: [168, 140, 255],
+        badgeCol: [152, 116, 204],
+        platforms: [
+          { x: 26,  y: 196, w: 88, h: 14 },
+          { x: 112, y: 144, w: 94, h: 14 },
+          { x: 274, y: 144, w: 94, h: 14 },
+          { x: 366, y: 196, w: 88, h: 14 }
+        ],
+        obstacles: [
+          [144, 224, 11],
+          [240, 224, 11],
+          [336, 224, 11]
+        ],
+        powerupSpots: [[70, 178], [159, 126], [321, 126], [410, 178]]
+      };
+    }
+    return {
+      level: 3,
+      name: 'EMBER SANCTUM',
+      subtitle: 'Solar Citadel • AI Gen 12',
+      skyMoodOverride: 'sunset',
+      hills: [[154, 104, 118], [136, 88, 104], [118, 76, 94]],
+      wall: [202, 162, 152],
+      wallBrick: [178, 138, 130],
+      crenel: [218, 178, 166],
+      archFrame: [174, 132, 126],
+      windowBg: [242, 168, 128],
+      windowRay: [255, 208, 156],
+      triforce: [255, 232, 112],
+      pillar: [214, 174, 162],
+      pillarShade: [184, 144, 136],
+      vine: [214, 148, 86],
+      vineBloom: [255, 220, 116],
+      banner: [204, 78, 92],
+      bannerTrim: [255, 224, 112],
+      torchOuter: [255, 112, 68],
+      torchGlow: [255, 172, 92],
+      mote: [255, 194, 110],
+      groundDirt: [148, 104, 102],
+      groundPebble: [124, 84, 86],
+      moss: [216, 136, 88],
+      mossLight: [246, 176, 116],
+      mossHang: [176, 98, 72],
+      auraCol: [255, 108, 76],
+      badgeCol: [214, 96, 96],
+      platforms: [
+        { x: 24,  y: 132, w: 92,  h: 14 },
+        { x: 164, y: 180, w: 152, h: 14 },
+        { x: 364, y: 132, w: 92,  h: 14 },
+        { x: 196, y: 112, w: 88,  h: 14 }
+      ],
+      obstacles: [
+        [118, 224, 11],
+        [240, 224, 11],
+        [362, 224, 11]
+      ],
+      powerupSpots: [[70, 114], [240, 162], [410, 114], [240, 94]]
+    };
+  }
+
   init() {
     this.game.sound.playMusic('fox');
     this.game.sound.playSfx('jingle_fox', 0.7);
-    this.resetRound(!this.seenIntro);
+    this.resetCampaign(!this.seenIntro);
   }
 
-  resetRound(showIntro = false) {
+  cleanup() {
+    if (this.bossBrain && typeof this.bossBrain.dispose === 'function') {
+      this.bossBrain.dispose();
+    }
+    this.bossBrain = null;
+  }
+
+  /** Démarre une campagne complète depuis le Niveau 1 (cerveau Gen 1 frais). */
+  resetCampaign(showIntro = false) {
+    if (this.bossBrain && typeof this.bossBrain.dispose === 'function') {
+      this.bossBrain.dispose();
+    }
+    this.level = 1;
+    this.bossGen = 1;
+    this.prevBossGen = 1;
+    this.bossFitness = 0;
+    this.prevBossFitness = 0;
+    this.totalTickets = 0;
+    this.wasHit = false;
+
+    // Cerveau neuronal Gen 1 initial (petit apprentissage de base de 1 génération pour des poids propres)
+    const initEvo = FoxBoss.evolveBrain(null, null, 1, 8);
+    this.bossBrain = initEvo.brain;
+    this.bossFitness = initEvo.fitness;
+    this.setupLevel(1, showIntro, true);
+  }
+
+  /** Prépare un niveau précis (stage, plateformes, piliers, stats et cerveau du boss). */
+  setupLevel(lvl, showIntro = false, fullHeal = false) {
+    this.level = lvl;
+    this.stageTheme = this.getLevelConfig(lvl);
+    this.platforms = this.stageTheme.platforms;
     this.state = showIntro ? 'INTRO' : 'PLAYING';
+
     this.moo = new Moo(86, this.groundY, this.game.assets);
-    this.moo.maxSpeed = 2.25;
+    this.moo.maxSpeed = 2.28;
     this.mooVy = 0;
     this.onGround = true;
     this.jumpsLeft = 2;
     this.dropThroughTimer = 0;
 
-    this.mooHp = this.mooMaxHp;
+    if (fullHeal) this.mooHp = this.mooMaxHp;
+    else this.mooHp = Math.min(this.mooMaxHp, this.mooHp + 2); // +2 cœurs récupérés entre niveaux !
     this.mooShield = false;
     this.tripleFrames = 0;
     this.shootCooldown = 0;
-    this.wasHit = false;
+    this.wasHitThisLevel = false;
 
-    this.fox = new FoxBoss(376, 128, this.game.assets);
+    this.telemetry = { samples: 0, sumX: 0, sumY: 0, sumSpeed: 0, jumps: 0 };
+
+    this.fox = new FoxBoss(376, 118, this.game.assets, {
+      level: lvl,
+      brain: this.bossBrain,
+      generation: this.bossGen,
+      fitness: this.bossFitness
+    });
     this.projectiles = [];
     this.powerups = [];
     this.fx = [];
-    this.powerupTimer = 300;
+    this.powerupTimer = 280;
 
-    // Piliers de pierre (Obstacle extends Vehicle) bloquant certains projectiles
-    this.obstacles = [
-      new Obstacle(152, 224, 11, 'rock'),
-      new Obstacle(328, 224, 11, 'rock')
-    ];
+    this.obstacles = this.stageTheme.obstacles.map(([ox, oy, or]) => new Obstacle(ox, oy, or, 'rock'));
+  }
+
+  /** Alias conservé pour le bouton Restart du livre-menu. */
+  resetRound(showIntro = false) {
+    this.resetCampaign(showIntro);
   }
 
   spawnPowerUp() {
     const types = ['shield', 'triple', 'heal'];
     const type = random(types);
-    // Fait apparaître le bonus Zelda sur une des 3 plateformes ou au centre !
-    const spots = [
-      [92, 168],
-      [240, 118],
-      [388, 168],
-      [240, 222]
-    ];
+    const spots = this.stageTheme ? this.stageTheme.powerupSpots : [[92, 168], [240, 118], [388, 168], [240, 222]];
     const sp = random(spots);
     this.powerups.push(new PowerUp(sp[0], sp[1], type, this.game.assets));
     const lbl = type === 'shield' ? 'HEART SHIELD!' : (type === 'triple' ? 'MAGIC 3x!' : 'HEAL POTION!');
@@ -104,6 +280,7 @@ class FoxScene extends Scene {
       this.mooVy = this.jumpsLeft === 2 ? -5.15 : -4.65;
       this.onGround = false;
       this.jumpsLeft--;
+      this.telemetry.jumps++;
       this.game.sound.playSfx('ui_click', 0.45);
       for (let k = 0; k < 4; k++) {
         this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 2, 'sparkle'));
@@ -147,13 +324,11 @@ class FoxScene extends Scene {
     else if (kx > 0) this.moo.dir = 2;
     this.moo.isMoving = Math.abs(kx) > 0 && this.onGround;
 
-    // Gravité
     const prevY = this.moo.pos.y;
     this.mooVy = Math.min(6.2, this.mooVy + 0.24);
     this.moo.pos.y += this.mooVy;
     this.onGround = false;
 
-    // Atterrissage sur les plateformes (uniquement en descendant, sauf si S/Bas maintenu)
     if (this.mooVy >= 0 && this.dropThroughTimer <= 0) {
       for (const pl of this.platforms) {
         if (this.moo.pos.x >= pl.x - 4 && this.moo.pos.x <= pl.x + pl.w + 4) {
@@ -168,13 +343,18 @@ class FoxScene extends Scene {
       }
     }
 
-    // Sol du temple
     if (this.moo.pos.y >= this.groundY) {
       this.moo.pos.y = this.groundY;
       this.mooVy = 0;
       this.onGround = true;
       this.jumpsLeft = 2;
     }
+
+    // Enregistrement discret du style de Moo pour la neuro-évolution du niveau suivant
+    this.telemetry.samples++;
+    this.telemetry.sumX += this.moo.pos.x;
+    this.telemetry.sumY += this.moo.pos.y;
+    this.telemetry.sumSpeed += Math.abs(this.moo.vel.x);
   }
 
   update() {
@@ -191,17 +371,17 @@ class FoxScene extends Scene {
     // 1. Déplacement 2D plateformer de Moo
     this.updatePlatformerMoo();
 
-    // 2. Apparition périodique de bonus Zelda (~10s)
+    // 2. Apparition périodique de bonus Zelda (~9-10s)
     this.powerupTimer--;
     if (this.powerupTimer <= 0 && this.powerups.length < 2) {
       this.spawnPowerUp();
-      this.powerupTimer = 600;
+      this.powerupTimer = 560;
     }
 
-    // 3. Boss Mage de Feu Zelda (IA Steering Behaviors complète)
-    const fired = this.fox.step(this.moo, this.projectiles, this.powerups, this.obstacles);
-    if (fired) {
-      this.projectiles.push(fired);
+    // 3. Boss Mage de Feu Zelda (Steering Behaviors + Réseau de Neurones TensorFlow.js !)
+    const firedShots = this.fox.step(this.moo, this.powerups, this.projectiles, this.obstacles, this.mooVy);
+    if (firedShots && firedShots.length > 0) {
+      for (const s of firedShots) this.projectiles.push(s);
       this.game.sound.playSfx('hit_1', 0.45);
     }
 
@@ -218,7 +398,7 @@ class FoxScene extends Scene {
           for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y, 'sparkle'));
           this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 12, 'text', dealt ? '-1' : 'SHIELD!', color(255, 224, 120)));
           if (this.fox.isKO) {
-            this.finishDuel(true);
+            this.handleLevelWin();
             return;
           }
         }
@@ -232,6 +412,7 @@ class FoxScene extends Scene {
           } else {
             this.mooHp = Math.max(0, this.mooHp - 1);
             this.wasHit = true;
+            this.wasHitThisLevel = true;
             this.game.sound.playSfx('fail_soft_1', 0.8);
             this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', '-1', color(255, 130, 140)));
             if (this.mooHp <= 0) {
@@ -258,6 +439,45 @@ class FoxScene extends Scene {
     }
   }
 
+  /** Gère la victoire sur un niveau : neuro-évolution du boss pour le niveau suivant ou victoire finale ! */
+  handleLevelWin() {
+    this.game.sound.playSfx('success_bell', 0.95);
+    for (let i = 0; i < 24; i++) {
+      this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y, 'confetti'));
+    }
+
+    if (this.level < this.maxLevels) {
+      // Bonus intermédiaire + Neuro-évolution réelle du cerveau du boss basée sur le combat de Moo !
+      const stageBonus = this.level === 1 ? 8 : 12;
+      this.totalTickets += stageBonus;
+      this.game.save.addTickets(stageBonus);
+
+      const n = Math.max(1, this.telemetry.samples);
+      const profile = {
+        avgX: this.telemetry.sumX / n,
+        avgY: this.telemetry.sumY / n,
+        avgSpeed: this.telemetry.sumSpeed / n,
+        jumpRate: constrain(this.telemetry.jumps / Math.max(1, n / 60), 0, 1)
+      };
+
+      const gensToAdd = this.level === 1 ? 5 : 6;
+      this.prevBossGen = this.bossGen;
+      this.prevBossFitness = this.bossFitness;
+
+      const evolved = FoxBoss.evolveBrain(this.bossBrain, profile, gensToAdd, 14);
+      if (this.bossBrain && this.bossBrain !== evolved.brain && typeof this.bossBrain.dispose === 'function') {
+        this.bossBrain.dispose();
+      }
+      this.bossBrain = evolved.brain;
+      this.bossGen += gensToAdd;
+      this.bossFitness = evolved.fitness;
+      this.endIdx = 0;
+      this.state = 'LEVEL_UP';
+    } else {
+      this.finishDuel(true);
+    }
+  }
+
   applyPowerUp(who, type) {
     this.game.sound.playSfx('success_bell', 0.7);
     if (who === 'moo') {
@@ -273,46 +493,47 @@ class FoxScene extends Scene {
   }
 
   finishDuel(won) {
+    this.endIdx = 0;
     if (won) {
       this.state = 'WIN';
       this.earnedStars = !this.wasHit ? 3 : (this.mooHp >= 3 ? 2 : 1);
-      this.earnedTickets = this.earnedStars === 3 ? 20 : (this.earnedStars === 2 ? 14 : 9);
-      this.game.save.recordGameResult('fox', this.earnedStars, this.earnedTickets);
+      const finalBonus = this.earnedStars === 3 ? 24 : (this.earnedStars === 2 ? 18 : 12);
+      this.earnedTickets = this.totalTickets + finalBonus;
+      this.game.save.recordGameResult('fox', this.earnedStars, finalBonus);
       this.game.sound.playSfx('success_bell', 0.95);
-      for (let i = 0; i < 28; i++) {
-        this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y, 'confetti'));
-      }
     } else {
       this.state = 'LOSE';
-      this.earnedStars = 0;
-      this.earnedTickets = 3;
-      this.game.save.addTickets(this.earnedTickets);
+      this.earnedStars = this.level >= 3 ? 2 : (this.level === 2 ? 1 : 0);
+      this.earnedTickets = this.totalTickets + 3;
+      if (this.earnedStars > 0) this.game.save.recordGameResult('fox', this.earnedStars, 3);
+      else this.game.save.addTickets(3);
       this.game.sound.playSfx('fail_soft_2', 0.8);
     }
   }
 
   draw(g) {
     const assets = this.game.assets;
-    const font = assets.font;
     const zBase = 'minigames/legend_of_moo/zelda/';
+    const theme = this.stageTheme || this.getLevelConfig(this.level);
 
-    // 1. Ciel Zelda + Temple d'Hyrule en arrière-plan
-    const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    // 1. Ciel Zelda adapté au niveau (jour pour Lv.1, crépuscule / braise pour Lv.2 & Lv.3)
+    const userMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+    const skyMood = theme.skyMoodOverride || userMood;
     if (typeof SkyBackdrop !== 'undefined') {
       SkyBackdrop.draw(g, assets, skyMood, 480, 0, 0);
     } else {
       g.background(126, 178, 212);
     }
 
-    // Temple pastel en ruines (arrière-plan) puis sol, plateformes et piliers de couverture
-    this.drawTempleBackdrop(g, frameCount);
-    this.drawTempleStage(g, assets, zBase);
+    // 2. Temple thématique du niveau + plateformes & piliers
+    this.drawTempleBackdrop(g, frameCount, theme);
+    this.drawTempleStage(g, assets, zBase, theme);
 
-    // 4. Bonus Zelda + Projectiles + Boss Mage de Feu + Moo (avec sa tenue sauvegardée !)
+    // 3. Bonus Zelda + Projectiles + Boss Mage de Feu + Moo
     for (const pu of this.powerups) pu.show(g);
     for (const p of this.projectiles) p.show(g);
 
-    this.drawZeldaBoss(g, assets);
+    this.drawZeldaBoss(g, assets, theme);
 
     if (this.moo) {
       if (this.mooShield) {
@@ -339,208 +560,206 @@ class FoxScene extends Scene {
 
     for (const fx of this.fx) fx.show(g, assets);
 
-    // Éclairage coucher de soleil cohérent sur le temple Zelda
     if (typeof SkyBackdrop !== 'undefined') {
       SkyBackdrop.drawMoodGlaze(g, skyMood, 480, 272);
     }
 
-    // 5. HUD Zelda (Cœurs de Moo + Vie du Boss)
-    this.drawHud(g);
+    // 4. HUD + Visualiseur neuronal en direct (mode Debug [H])
+    this.drawHud(g, theme);
+    if (Vehicle.debug && this.state === 'PLAYING' && this.fox && this.fox.brain) {
+      this.drawMiniBrainHud(g, 360, 186, 112, 78);
+    }
 
     if (this.state === 'INTRO') this.drawIntroCard(g);
+    else if (this.state === 'LEVEL_UP') { PixelUI.flushLayer(g); this.drawLevelUpCard(g); }
     else if (this.state === 'WIN' || this.state === 'LOSE') { PixelUI.flushLayer(g); this.drawEndCard(g); }
   }
 
-  /** Arrière-plan : collines douces + temple pastel en ruines (pierre crème, vignes, bannières, torches). */
-  drawTempleBackdrop(g, t) {
+  /** Arrière-plan thématique qui change visuellement à chaque niveau ! */
+  drawTempleBackdrop(g, t, th) {
     g.push();
     g.noStroke();
 
-    // Collines pastel au pied de l'horizon
-    g.fill(156, 200, 140);
+    // Collines pastel thématiques
+    g.fill(...th.hills[0]);
     g.rect(0, 94, 480, 178);
-    g.fill(142, 190, 128);
+    g.fill(...th.hills[1]);
     g.ellipse(70, 124, 220, 60);
     g.ellipse(410, 120, 240, 66);
-    g.fill(132, 182, 120);
+    g.fill(...th.hills[2]);
     g.ellipse(240, 134, 360, 52);
 
-    // Mur du temple en pierre crème avec joints de briques décalés
+    // Mur du temple en briques décalées
     const wx = 56;
     const ww = 368;
     const wy = 112;
     g.fill(107, 75, 91);
     g.rect(wx - 2, wy - 2, ww + 4, this.groundY - wy + 2);
-    g.fill(232, 220, 198);
+    g.fill(...th.wall);
     g.rect(wx, wy, ww, this.groundY - wy);
-    g.fill(216, 202, 178);
+    g.fill(...th.wallBrick);
     for (let row = 0, y = wy + 9; y < this.groundY; y += 10, row++) {
       g.rect(wx, y, ww, 1);
       for (let x = wx + (row % 2) * 12; x < wx + ww; x += 24) g.rect(x, y - 9, 1, 9);
     }
-    // Créneaux en ruine sur le haut du mur
+    // Créneaux
     for (let x = wx; x < wx + ww; x += 22) {
-      const h = 6 + ((x * 7) % 5);
+      const h = 6 + ((x * 7 + this.level * 3) % 5);
       g.fill(107, 75, 91);
       g.rect(x, wy - h - 1, 13, h + 1);
-      g.fill(240, 230, 210);
+      g.fill(...th.crenel);
       g.rect(x + 1, wy - h, 11, h);
     }
-    // Ombre douce au pied du mur
-    g.fill(150, 120, 120, 50);
+    g.fill(90, 64, 80, 52);
     g.rect(wx, this.groundY - 18, ww, 18);
 
-    // Grande arche centrale : vitrail lumineux avec la Triforce
+    // Grande arche centrale : vitrail lumineux avec Triforce
     const ax = 240;
     const aTop = 124;
     g.fill(107, 75, 91);
     g.rect(ax - 46, aTop + 24, 92, this.groundY - aTop - 24);
     g.arc(ax, aTop + 26, 92, 92, PI, TWO_PI);
-    g.fill(212, 196, 172);
+    g.fill(...th.archFrame);
     g.rect(ax - 44, aTop + 24, 88, this.groundY - aTop - 24);
     g.arc(ax, aTop + 26, 88, 88, PI, TWO_PI);
-    g.fill(206, 228, 232);
+    g.fill(...th.windowBg);
     g.rect(ax - 38, aTop + 26, 76, this.groundY - aTop - 26);
     g.arc(ax, aTop + 27, 76, 76, PI, TWO_PI);
-    g.fill(226, 240, 236);
+    g.fill(...th.windowRay);
     g.rect(ax - 30, aTop + 30, 18, this.groundY - aTop - 30);
-    const winBoost = this.state === 'WIN' ? 90 : 0;
-    const pulse = Math.round(40 + Math.sin(t * 0.07) * 18 + winBoost * 0.6);
-    g.fill(255, 226, 118, pulse);
-    g.circle(ax, 160, this.state === 'WIN' ? 80 : 50);
+
+    const winBoost = (this.state === 'WIN' || this.state === 'LEVEL_UP') ? 90 : 0;
+    const pulse = Math.round(42 + Math.sin(t * 0.07) * 18 + winBoost * 0.6);
+    g.fill(th.triforce[0], th.triforce[1], th.triforce[2], pulse);
+    g.circle(ax, 160, winBoost ? 80 : 52);
     g.fill(107, 75, 91);
     g.triangle(ax, 141, ax - 19, 175, ax + 19, 175);
-    g.fill(252, 214, 100, Math.min(255, 190 + winBoost));
+    g.fill(th.triforce[0], th.triforce[1], th.triforce[2], Math.min(255, 195 + winBoost));
     g.triangle(ax, 145, ax - 8, 159, ax + 8, 159);
     g.triangle(ax - 8, 159, ax - 16, 173, ax, 173);
     g.triangle(ax + 8, 159, ax, 173, ax + 16, 173);
 
-    // Colonnes en pierre crème avec vignes menthe, bannières roses et torches
+    // Colonnes + vignes / runes + bannières + torches thématiques
     const cols = [30, 150, 314, 434];
     for (let i = 0; i < cols.length; i++) {
       const cx = cols[i];
       g.fill(107, 75, 91);
       g.rect(cx - 1, 100, 18, this.groundY - 100);
-      g.fill(240, 230, 212);
+      g.fill(...th.pillar);
       g.rect(cx, 101, 16, this.groundY - 101);
-      g.fill(222, 208, 186);
+      g.fill(...th.pillarShade);
       g.rect(cx + 11, 101, 5, this.groundY - 101);
       g.fill(107, 75, 91);
       g.rect(cx - 4, 96, 24, 7, 1);
       g.rect(cx - 4, this.groundY - 7, 24, 7, 1);
-      g.fill(250, 242, 226);
+      g.fill(...th.crenel);
       g.rect(cx - 3, 97, 22, 5);
       g.rect(cx - 3, this.groundY - 6, 22, 5);
 
-      // Vigne grimpante
-      g.fill(120, 176, 106);
+      g.fill(...th.vine);
       for (let y = 106; y < this.groundY - 10; y += 7) {
         const vx = cx + 3 + Math.round(Math.sin(y * 0.3 + i) * 4);
         g.rect(vx, y, 2, 5);
         if (y % 21 === 1) {
-          g.fill(246, 168, 192);
+          g.fill(...th.vineBloom);
           g.rect(vx + 2, y + 1, 2, 2);
-          g.fill(120, 176, 106);
+          g.fill(...th.vine);
         }
       }
 
-      // Bannière rose & or
       g.fill(107, 75, 91);
       g.rect(cx + 2, 108, 12, 24);
-      g.fill(214, 120, 140);
+      g.fill(...th.banner);
       g.rect(cx + 3, 108, 10, 22);
       g.triangle(cx + 3, 130, cx + 8, 135, cx + 13, 130);
-      g.fill(252, 214, 110);
+      g.fill(...th.bannerTrim);
       g.rect(cx + 6, 113, 4, 9);
 
-      // Torche avec halo chaud
       const ty = 176;
       const flick = Math.sin(t * 0.25 + i * 1.9);
-      g.fill(255, 200, 110, Math.round(40 + flick * 14));
+      g.fill(th.torchGlow[0], th.torchGlow[1], th.torchGlow[2], Math.round(42 + flick * 14));
       g.circle(cx + 8, ty - 3, 26 + flick * 3);
       g.fill(107, 75, 91);
       g.rect(cx + 6, ty, 4, 8);
-      g.fill(255, 152, 84);
+      g.fill(...th.torchOuter);
       g.triangle(cx + 4, ty + 1, cx + 8, ty - 8 - Math.round(flick), cx + 12, ty + 1);
-      g.fill(255, 238, 160);
+      g.fill(255, 244, 188);
       g.rect(cx + 7, ty - 4, 2, 4);
     }
 
-    // Poussière de mana dorée qui flotte dans le temple
-    for (let i = 0; i < 12; i++) {
+    // Particules d'ambiance du niveau (mana doré / feux follets cyan / braises montantes)
+    for (let i = 0; i < 14; i++) {
       const mx = Math.round(((i * 53 + t * (0.14 + (i % 3) * 0.05)) % 470) + 5);
-      const my = Math.round(106 + ((i * 31) % 124) + Math.sin(t * 0.06 + i) * 5);
-      g.fill(255, 240, 168, Math.round(90 + Math.sin(t * 0.1 + i) * 70));
+      const my = this.level === 3
+        ? Math.round(236 - ((t * (0.45 + (i % 3) * 0.15) + i * 27) % 140))
+        : Math.round(106 + ((i * 31) % 124) + Math.sin(t * 0.06 + i) * 5);
+      g.fill(th.mote[0], th.mote[1], th.mote[2], Math.round(95 + Math.sin(t * 0.1 + i) * 70));
       g.rect(mx, my, 2, 2);
     }
     g.pop();
   }
 
-  /** Sol herbeux, plateformes en pierre fleurie, piliers de couverture, vases et braseros. */
-  drawTempleStage(g, assets, zBase) {
+  /** Sol, plateformes et piliers de couverture adaptés au niveau actif. */
+  drawTempleStage(g, assets, zBase, th) {
     const gy = this.groundY;
     g.push();
     g.noStroke();
 
-    // Sol : liseré d'herbe + terre chaude avec cailloux
     g.fill(107, 75, 91);
     g.rect(0, gy - 1, 480, 33);
-    g.fill(196, 160, 122);
+    g.fill(...th.groundDirt);
     g.rect(0, gy + 4, 480, 28);
-    g.fill(178, 142, 108);
+    g.fill(...th.groundPebble);
     for (let x = 6; x < 480; x += 26) {
       g.rect(x, gy + 12 + (x % 3) * 4, 6, 3, 1);
       g.rect(x + 13, gy + 22 - (x % 2) * 3, 4, 2, 1);
     }
-    g.fill(148, 204, 112);
+    g.fill(...th.moss);
     g.rect(0, gy, 480, 5);
-    g.fill(176, 222, 136);
+    g.fill(...th.mossLight);
     g.rect(0, gy, 480, 2);
-    g.fill(120, 176, 96);
+    g.fill(...th.mossHang);
     for (let x = 3; x < 480; x += 9) g.rect(x, gy + 5, 2, (x % 3) + 1);
 
-    // Plateformes flottantes : pierre crème + herbe fleurie + mousse qui pend
     for (const pl of this.platforms) {
       g.fill(90, 70, 80, 60);
       g.rect(pl.x + 3, pl.y + 6, pl.w, pl.h);
       g.fill(107, 75, 91);
       g.rect(pl.x - 1, pl.y - 1, pl.w + 2, pl.h + 2, 2);
-      g.fill(228, 214, 190);
+      g.fill(...th.wall);
       g.rect(pl.x, pl.y + 3, pl.w, pl.h - 3, 1);
-      g.fill(206, 190, 166);
+      g.fill(...th.wallBrick);
       g.rect(pl.x, pl.y + pl.h - 3, pl.w, 3);
       for (let x = pl.x + 14; x < pl.x + pl.w; x += 16) g.rect(x, pl.y + 4, 1, pl.h - 6);
-      g.fill(148, 204, 112);
+      g.fill(...th.moss);
       g.rect(pl.x, pl.y, pl.w, 4, 1);
-      g.fill(176, 222, 136);
+      g.fill(...th.mossLight);
       g.rect(pl.x, pl.y, pl.w, 1);
-      g.fill(120, 176, 96);
+      g.fill(...th.mossHang);
       for (let x = pl.x + 6; x < pl.x + pl.w - 4; x += 13) g.rect(x, pl.y + 4, 2, 3 + (x % 3));
       for (let x = pl.x + 9; x < pl.x + pl.w - 6; x += 27) {
-        g.fill(252, 236, 140);
+        g.fill(...th.triforce);
         g.rect(x, pl.y - 2, 2, 2);
-        g.fill(246, 168, 192);
+        g.fill(...th.vineBloom);
         g.rect(x + 11, pl.y - 2, 2, 2);
       }
     }
 
-    // Piliers de couverture (Obstacle extends Vehicle) : petits socles en pierre moussue
     for (const obs of this.obstacles) {
       const ox = Math.round(obs.pos.x - 11);
       const oy = Math.round(obs.pos.y - 12);
       g.fill(107, 75, 91);
       g.rect(ox - 1, oy - 1, 24, 18 + (gy - obs.pos.y), 2);
-      g.fill(232, 220, 198);
+      g.fill(...th.wall);
       g.rect(ox, oy, 22, 16 + (gy - obs.pos.y), 1);
-      g.fill(214, 198, 174);
+      g.fill(...th.wallBrick);
       g.rect(ox + 15, oy, 7, 16 + (gy - obs.pos.y));
-      g.fill(148, 204, 112);
+      g.fill(...th.moss);
       g.rect(ox, oy, 22, 3);
       obs.showDebug(g);
     }
     g.pop();
 
-    // Vases décoratifs et braseros animés aux bords du temple
     const fancyPot = assets.getImage(zBase + 'Props/PNG/sprFancyPot.png');
     const pinkPot = assets.getImage(zBase + 'Props/PNG/sprPinkPot.png') || assets.getImage(zBase + 'Props/PNG/sprBluePot.png');
     const fireImg = assets.getSheetFrame('packs/tiny_swords/fx/Fire_01.png', 64, 64, Math.floor(frameCount / 5) % 8, 0);
@@ -558,18 +777,14 @@ class FoxScene extends Scene {
     }
   }
 
-  /**
-   * Boss : le Renard Mage de Feu (sprite fox_new_sheet agrandi) entouré d'une aura et de
-   * flammes en orbite. La position et l'animation viennent de FoxBoss (steering behaviors).
-   */
-  drawZeldaBoss(g, assets) {
+  /** Boss : le Renard Mage de Feu dont l'aura et les flammes en orbite s'intensifient à chaque niveau ! */
+  drawZeldaBoss(g, assets, th) {
     const f = this.fox;
     if (!f) return;
     const px = Math.round(f.pos.x);
     const py = Math.round(f.pos.y);
     const t = frameCount;
 
-    // Ligne d'animation du renard selon son état
     let row = 0;
     let col = Math.floor(t / 8) % 5;
     if (f.isKO) { row = 5; col = Math.floor(t / 10) % 6; }
@@ -583,22 +798,23 @@ class FoxScene extends Scene {
     g.translate(px, py);
     g.noStroke();
     if (!f.isKO) {
-      // Aura de feu pulsante
       const pulse = 0.5 + 0.5 * Math.sin(t * 0.15);
-      g.fill(255, 168, 96, Math.round(30 + pulse * 30));
-      g.circle(0, -6, 34 + pulse * 4);
-      g.fill(255, 214, 140, Math.round(24 + pulse * 20));
+      const aura = th.auraCol;
+      g.fill(aura[0], aura[1], aura[2], Math.round(32 + pulse * 32));
+      g.circle(0, -6, 34 + this.level * 3 + pulse * 4);
+      g.fill(255, 224, 160, Math.round(24 + pulse * 20));
       g.circle(0, -6, 22);
-      // 3 petites flammes en orbite
-      for (let i = 0; i < 3; i++) {
-        const a = t * 0.06 + (TWO_PI * i) / 3;
-        const fx = Math.round(Math.cos(a) * 17);
+      // Nombre de flammes en orbite = 2 + niveau (3 au Lv.1, 4 au Lv.2, 5 au Lv.3 !)
+      const flameCount = 2 + this.level;
+      for (let i = 0; i < flameCount; i++) {
+        const a = t * (0.055 + this.level * 0.012) + (TWO_PI * i) / flameCount;
+        const fx = Math.round(Math.cos(a) * (17 + this.level));
         const fy = Math.round(-6 + Math.sin(a) * 7);
         g.fill(107, 75, 91);
         g.rect(fx - 2, fy - 3, 5, 6, 1);
-        g.fill(255, 150, 80);
+        g.fill(...th.torchOuter);
         g.rect(fx - 1, fy - 2, 3, 4);
-        g.fill(255, 236, 150);
+        g.fill(255, 240, 166);
         g.rect(fx, fy - 1, 1, 2);
       }
     }
@@ -632,12 +848,73 @@ class FoxScene extends Scene {
       g.strokeWeight(1);
       g.circle(f.pos.x, f.pos.y, f.visionRadius * 2);
       g.pop();
-      PixelUI.drawTag(g, assets.font, f.state, px, py - 34, g.color(247, 235, 170));
+      PixelUI.drawTag(g, assets.font, f.state + ' • GEN ' + f.generation, px, py - 34, g.color(247, 235, 170));
       f.drawDebugVectors(g);
     }
   }
 
-  drawHud(g) {
+  /** Dessine le graphe en direct du réseau de neurones (8 -> 8 -> 4) du boss (poids & activations). */
+  drawMiniBrainHud(g, x, y, w, h) {
+    const font = this.game.assets.font;
+    const nn = this.fox && this.fox.brain ? this.fox.brain : this.bossBrain;
+    if (!nn || !nn._cachedLayers || nn._cachedLayers.length < 2) return;
+
+    PixelUI.panel(g, x, y, w, h, g.color(42, 32, 48, 225));
+    PixelUI.txt(g, font, 'BOSS NN  GEN ' + this.bossGen, x + Math.round(w / 2), y + 3, g.color(255, 236, 148), CENTER, 6.2);
+
+    const l0 = nn._cachedLayers[0]; // 8 -> 8
+    const l1 = nn._cachedLayers[1]; // 8 -> 4
+    const xs = [x + 14, x + Math.round(w / 2), x + w - 14];
+    const counts = [l0.inSize, l0.outSize, l1.outSize];
+    const topY = y + 16;
+    const availH = h - 22;
+
+    const nodeY = (layerIdx, idx) => {
+      const c = counts[layerIdx];
+      return topY + Math.round(((idx + 0.5) / c) * availH);
+    };
+
+    g.push();
+    // Synapses couche 0 -> 1 et 1 -> 2 (vert = poids positif, rose = poids négatif)
+    g.strokeWeight(0.8);
+    for (let i = 0; i < l0.inSize; i++) {
+      for (let j = 0; j < l0.outSize; j++) {
+        const wt = l0.w[i * l0.outSize + j];
+        if (Math.abs(wt) < 0.25) continue;
+        const a = Math.min(180, Math.round(Math.abs(wt) * 110));
+        if (wt >= 0) g.stroke(142, 236, 168, a);
+        else g.stroke(246, 134, 168, a);
+        g.line(xs[0], nodeY(0, i), xs[1], nodeY(1, j));
+      }
+    }
+    for (let i = 0; i < l1.inSize; i++) {
+      for (let j = 0; j < l1.outSize; j++) {
+        const wt = l1.w[i * l1.outSize + j];
+        if (Math.abs(wt) < 0.2) continue;
+        const a = Math.min(200, Math.round(Math.abs(wt) * 120));
+        if (wt >= 0) g.stroke(142, 236, 168, a);
+        else g.stroke(246, 134, 168, a);
+        g.line(xs[1], nodeY(1, i), xs[2], nodeY(2, j));
+      }
+    }
+
+    // Neurones illuminés selon leur activation courante
+    g.noStroke();
+    const inVals = this.fox ? this.fox.lastInputs : null;
+    const hidVals = l0.buf;
+    const outVals = this.fox ? this.fox.lastOutputs : l1.buf;
+    const allVals = [inVals, hidVals, outVals];
+    for (let li = 0; li < 3; li++) {
+      for (let i = 0; i < counts[li]; i++) {
+        const v = allVals[li] ? constrain(allVals[li][i], 0, 1) : 0.5;
+        g.fill(255, Math.round(180 + v * 75), Math.round(120 + v * 120));
+        g.circle(xs[li], nodeY(li, i), 4.5);
+      }
+    }
+    g.pop();
+  }
+
+  drawHud(g, th) {
     const font = this.game.assets.font;
 
     // Cœurs de Moo
@@ -664,18 +941,27 @@ class FoxScene extends Scene {
       }
     }
 
+    // Badge central Niveau + Génération neuronale du Boss
+    PixelUI.panel(g, 144, 4, 138, 17, g.color(250, 242, 212));
+    g.push();
+    g.noStroke();
+    g.fill(...th.badgeCol);
+    g.rect(144, 4, 4, 17, 1, 0, 0, 1);
+    g.pop();
+    PixelUI.txt(g, font, 'LV.' + this.level + '/' + this.maxLevels + '  •  AI GEN ' + this.bossGen, 215, 9, g.color(92, 62, 78), CENTER, 6.8);
+
     // Barre de vie du Renard Mage de Feu
     PixelUI.panel(g, 290, 4, 142, 17, g.color(250, 242, 212));
     g.push();
     g.noStroke();
-    g.fill(238, 134, 82);
+    g.fill(...th.auraCol);
     g.rect(290, 4, 4, 17, 1, 0, 0, 1);
     const ratio = this.fox ? constrain(this.fox.hp / this.fox.maxHp, 0, 1) : 0;
     g.fill(107, 75, 91);
     g.rect(342, 9, 84, 8, 2);
-    g.fill(238, 134, 82);
+    g.fill(...th.auraCol);
     g.rect(343, 10, Math.round(82 * ratio), 6, 2);
-    g.fill(255, 220, 170);
+    g.fill(255, 224, 180);
     g.rect(343, 10, Math.round(82 * ratio), 2);
     if (this.fox && this.fox.hasShield) {
       g.fill(120, 224, 255);
@@ -684,7 +970,7 @@ class FoxScene extends Scene {
     g.pop();
     PixelUI.txt(g, font, 'FOX MAGE', 298, 9, g.color(168, 106, 112), LEFT, 6.5);
 
-    // Bonus actifs de Moo (sous la barre de cœurs)
+    // Bonus actifs de Moo
     const tags = [];
     if (this.mooShield) tags.push('SHIELD');
     if (this.tripleFrames > 0) tags.push('TRIPLE x' + Math.ceil(this.tripleFrames / 60) + 's');
@@ -699,18 +985,62 @@ class FoxScene extends Scene {
       title: 'THE LEGEND OF MOO',
       headerCol: g.color(96, 160, 112),
       rules: [
-        'Run & double-jump across the flowery temple ledges!',
-        'Click to throw spinning boomerangs at the Fox Fire-Mage!',
-        'Dodge fireballs (purple ones home in!) & grab Hearts, Magic 3x & Potions.',
-        'Win without taking a single hit for the 3-star bonus!'
+        'Conquer 3 evolving temples: Sunlit Sanctuary, Twilight Shrine & Ember Sanctum!',
+        'Click to throw boomerangs & double-jump across each stage\'s unique ledges!',
+        'Each level, the Fox Mage\'s Neural Network evolves from your playstyle to fight smarter!',
+        'Grab Heart Shields, Magic 3x & Potions — clear all 3 temples for 3 stars!'
       ],
-      controls: 'A/D: Run  |  W/Up/Space: Double-Jump  |  S: Drop  |  Click: Boomerang',
-      ai: 'Fox state machine: wander / pursue / seek bonus / flee  •  evade boomerangs  •  avoid  •  seek fireballs',
+      controls: 'A/D: Run  |  W/Up/Space: Double-Jump  |  S: Drop  |  Click: Boomerang  |  H: Neural HUD',
+      ai: 'TF.js NeuralNetwork (8->8->4) evolved by GA between levels + Steering Behaviors (evade, pursue, avoid)',
       btnRect: this.startBtn,
       btnLabel: 'QUEST! (Space)',
       mx,
       my
     });
+  }
+
+  /** Écran de transition entre niveaux montrant le cerveau neuronal du boss qui vient d'évoluer ! */
+  drawLevelUpCard(g) {
+    const font = this.game.assets.font;
+    const { mx, my } = this.game.getMouseBufferPos();
+    const nextCfg = this.getLevelConfig(this.level + 1);
+
+    g.push();
+    g.noStroke();
+    g.fill(26, 20, 32, 155);
+    g.rect(0, 0, 480, 272);
+    g.pop();
+
+    PixelUI.panel(g, 66, 36, 348, 198, g.color(250, 242, 212));
+    PixelUI.ribbon(g, font, 240, 34, 214, 'LEVEL ' + this.level + ' CLEARED!', g.color(...nextCfg.badgeCol));
+
+    PixelUI.txt(g, font, 'NEXT STAGE: ' + nextCfg.name, 240, 58, g.color(92, 62, 78), CENTER, 9);
+    PixelUI.txt(g, font, 'The Fox Mage analyzed your moves and evolved its neurons!', 240, 74, g.color(134, 92, 102), CENTER, 7.6);
+
+    // Visualisation directe du réseau de neurones 8 -> 8 -> 4 qui vient d'évoluer !
+    this.drawMiniBrainHud(g, 84, 92, 146, 84);
+
+    // Statistiques d'évolution à droite du graphe
+    PixelUI.panel(g, 240, 92, 158, 84, g.color(242, 230, 196));
+    PixelUI.txt(g, font, 'NEURO-EVOLUTION', 319, 98, g.color(142, 82, 104), CENTER, 7.5);
+    PixelUI.txt(g, font, 'AI Gen: ' + this.prevBossGen + '  ->  ' + this.bossGen, 250, 116, g.color(82, 54, 68), LEFT, 8);
+    PixelUI.txt(g, font, 'Fitness: ' + this.prevBossFitness.toFixed(1) + ' -> ' + this.bossFitness.toFixed(1), 250, 132, g.color(72, 126, 82), LEFT, 8);
+    PixelUI.txt(g, font, 'New Skill: ' + (this.level === 1 ? 'Twin Fireballs + Dodge' : 'Triple Burst + Lead Aim'), 250, 148, g.color(162, 78, 92), LEFT, 7);
+    PixelUI.txt(g, font, 'Moo healed +2 Hearts!', 250, 162, g.color(96, 142, 88), LEFT, 7.2);
+
+    // Boutons Next Level / Back to Fair
+    const nextBtn = { x: 108, y: 190, w: 136, h: 24 };
+    const hubBtn  = { x: 254, y: 190, w: 120, h: 24 };
+    this._lvlNextBtn = nextBtn;
+    this._lvlHubBtn = hubBtn;
+
+    if (this.endIdx === undefined) this.endIdx = 0;
+    if (PixelUI.pointInRect(mx, my, nextBtn)) this.endIdx = 0;
+    else if (PixelUI.pointInRect(mx, my, hubBtn)) this.endIdx = 1;
+
+    const nextLbl = this.level + 1 === this.maxLevels ? 'FINAL LEVEL (Space)' : 'LEVEL 2 (Space)';
+    PixelUI.drawButton(g, font, nextBtn, (this.endIdx === 0 ? '> ' : '') + nextLbl, this.endIdx === 0, g.color(223, 240, 187), g.color(246, 232, 152));
+    PixelUI.drawButton(g, font, hubBtn, (this.endIdx === 1 ? '> ' : '') + 'Back to Fair', this.endIdx === 1, g.color(238, 224, 186), g.color(246, 214, 198));
   }
 
   drawEndCard(g) {
@@ -723,14 +1053,14 @@ class FoxScene extends Scene {
     else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.endIdx = 1;
 
     PixelUI.drawResultCard(g, font, {
-      title: won ? 'THE TEMPLE IS SAFE!' : 'SO CLOSE! TRY AGAIN?',
+      title: won ? 'ALL 3 TEMPLES CLEARED!' : 'DEFEATED AT LEVEL ' + this.level,
       mood: won ? (this.earnedStars === 3 ? 'gold' : 'win') : 'lose',
-      stars: won ? this.earnedStars : null,
+      stars: won ? this.earnedStars : (this.earnedStars > 0 ? this.earnedStars : null),
       lines: won
-        ? [!this.wasHit ? 'Flawless — no hits taken!' : 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp, 'The Fox Fire-Mage is taking a nap...']
-        : ['The Fox Fire-Mage won this round.', 'Tip: double-jump & use the ledges to dodge!'],
+        ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted AI Gen ' + this.bossGen + ' Fox Mage!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
+        : ['The AI Gen ' + this.bossGen + ' Fox Mage adapted fast!', 'Tip: double-jump & use pillars to block bursts!'],
       tickets: this.earnedTickets,
-      labels: ['Play Again', 'Back to Fair'],
+      labels: [won ? 'Play Again' : 'Retry Lv.' + this.level, 'Back to Fair'],
       selIdx: this.endIdx
     });
   }
@@ -752,15 +1082,27 @@ class FoxScene extends Scene {
       this.fireBoomerang(mx, my);
       return;
     }
+    if (this.state === 'LEVEL_UP') {
+      if (this._lvlNextBtn && PixelUI.pointInRect(mx, my, this._lvlNextBtn)) {
+        this.setupLevel(this.level + 1, false, false);
+      } else if (this._lvlHubBtn && PixelUI.pointInRect(mx, my, this._lvlHubBtn)) {
+        this.backToHub();
+      }
+      return;
+    }
     if (this.state === 'WIN' || this.state === 'LOSE') {
-      if (PixelUI.pointInRect(mx, my, this.retryEndBtn)) this.resetRound(false);
-      else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) this.backToHub();
+      if (PixelUI.pointInRect(mx, my, this.retryEndBtn)) {
+        if (this.state === 'WIN') this.resetCampaign(false);
+        else this.setupLevel(this.level, false, true);
+      } else if (PixelUI.pointInRect(mx, my, this.hubEndBtn)) {
+        this.backToHub();
+      }
     }
   }
 
-  /** Actions de la page PAUSED du livre-menu (Resume et Back to Fair sont ajoutés par PauseMenu). */
+  /** Actions de la page PAUSED du livre-menu. */
   getPauseActions() {
-    return [{ label: 'Restart', action: () => this.resetRound(false) }];
+    return [{ label: 'Restart Lv.1', action: () => this.resetCampaign(false) }];
   }
 
   keyPressed(k, kc) {
@@ -777,15 +1119,20 @@ class FoxScene extends Scene {
       }
       return;
     }
-    if (this.state === 'WIN' || this.state === 'LOSE') {
+    if (this.state === 'LEVEL_UP' || this.state === 'WIN' || this.state === 'LOSE') {
       if (this.endIdx === undefined) this.endIdx = 0;
       if (kc === LEFT_ARROW || kc === RIGHT_ARROW || kc === UP_ARROW || kc === DOWN_ARROW ||
           k === 'a' || k === 'A' || k === 'd' || k === 'D' || k === 'q' || k === 'Q') {
         this.endIdx = (this.endIdx + 1) % 2;
         this.game.sound.playSfx('ui_click', 0.5);
       } else if (k === ' ' || kc === ENTER) {
-        if (this.endIdx === 0) this.resetRound(false);
-        else this.backToHub();
+        if (this.endIdx === 0) {
+          if (this.state === 'LEVEL_UP') this.setupLevel(this.level + 1, false, false);
+          else if (this.state === 'WIN') this.resetCampaign(false);
+          else this.setupLevel(this.level, false, true);
+        } else {
+          this.backToHub();
+        }
         this.endIdx = 0;
       }
     }
