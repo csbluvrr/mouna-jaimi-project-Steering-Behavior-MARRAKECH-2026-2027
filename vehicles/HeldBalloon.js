@@ -39,8 +39,8 @@ class HeldBalloon extends Vehicle {
       moo.pos.y + spreadY + bob
     );
 
-    const fArrive = this.arrive(this._anchor, 18).mult(1.6);
-    const fSep = this.separate(allBalloons, 15).mult(1.2);
+    const fArrive = this.arrive(this._anchor, 0).mult(1.6);
+    const fSep = this.separation(allBalloons, 15).mult(1.2);
     this.applyForce(fArrive);
     this.applyForce(fSep);
     this.update();
