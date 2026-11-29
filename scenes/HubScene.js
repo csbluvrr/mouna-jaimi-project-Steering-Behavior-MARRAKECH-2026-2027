@@ -26,6 +26,7 @@ class HubScene extends Scene {
     this.visitors = [];
     this.butterflies = [];
     this.ducklings = [];
+    this.heldBalloons = []; // Max 3 ballons pastel attachés à Moo (HeldBalloon extends Vehicle)
     this.fx = [];
     this.ambientFlowers = [];
     this.ambientTrees = [];
@@ -203,6 +204,12 @@ class HubScene extends Scene {
         title: 'Wishing Fountain',
         rect: [this.fountainPos.x - 26, this.fountainPos.y - 16, 52, 34],
         stand: [this.fountainPos.x, this.fountainPos.y + 18]
+      },
+      {
+        id: 'balloon_boy',
+        title: 'Balloon Boy',
+        rect: [370, 178, 60, 48],
+        stand: [396, 222]
       }
     ];
 
@@ -897,6 +904,7 @@ class HubScene extends Scene {
     for (const v of this.visitors) v.step(this.moo, this.visitors, this.obstacles);
     for (const d of this.ducklings) d.step(this.ducklings);
     for (const b of this.butterflies) b.step(this.moo);
+    for (const hb of this.heldBalloons) hb.step(this.moo, this.heldBalloons);
     if (this.bouncyJumpTimer > 0) this.bouncyJumpTimer--;
 
     for (let i = this.fx.length - 1; i >= 0; i--) {
@@ -1194,6 +1202,24 @@ class HubScene extends Scene {
       }
       this.fx.push(new SparkleFX(this.stagePos.x + 42, this.stagePos.y - 2, 'text', 'FIREWORKS!', color(255, 232, 136)));
       this.showToast('Boom! Funfair Fireworks Show!', 2200);
+    } else if (id === 'balloon_boy') {
+      if (this.heldBalloons.length >= 3) {
+        this.game.sound.playSfx('ui_click', 0.7);
+        this.fx.push(new SparkleFX(404, 174, 'text', 'MAX 3!', color(255, 236, 150)));
+        this.showToast('You already have 3 balloons attached! (Max 3)', 2200);
+        return;
+      }
+      const palette = HeldBalloon.PALETTE;
+      const pick = palette[Math.floor(random(palette.length))];
+      const slot = this.heldBalloons.length;
+      const balloon = new HeldBalloon(404, 168, slot, pick);
+      this.heldBalloons.push(balloon);
+      this.game.sound.playSfx('success_bell', 0.75);
+      for (let i = 0; i < 8; i++) {
+        this.fx.push(new SparkleFX(404 + random(-10, 10), 170 + random(-8, 8), 'confetti'));
+      }
+      this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 34, 'text', pick.name.toUpperCase() + '!', color(...pick.col)));
+      this.showToast('Balloon Boy gave you a ' + pick.name + ' balloon! (' + this.heldBalloons.length + '/3)', 2400);
     }
   }
 
@@ -1610,6 +1636,7 @@ class HubScene extends Scene {
     for (const bf of this.butterflies) {
       if (bf.pos.x >= visL && bf.pos.x <= visR) bf.show(g);
     }
+    for (const hb of this.heldBalloons) hb.show(g, this.moo);
     this.drawHubBees(g);
 
     // Pétales de cerisier flottants (Aile Ouest)
@@ -1656,7 +1683,8 @@ class HubScene extends Scene {
           popcorn:      'Grab Popcorn! (Space)',
           carousel:     'Ring Carousel Bell! (Space)',
           stage:        'Launch Fireworks Show! (Space)',
-          fountain:     'Make a Wish! (Space)'
+          fountain:     'Make a Wish! (Space)',
+          balloon_boy:  this.heldBalloons.length >= 3 ? 'Max 3 Balloons! (Full Bouquet)' : 'Get a Balloon! (' + this.heldBalloons.length + '/3) (Space)'
         };
         const label = labels[this.promptTrigger.id] || ('Play ' + this.promptTrigger.title + '? (Space)');
         PixelUI.drawTag(g, font, label, this.moo.pos.x, this.moo.pos.y - 40 + Math.sin(frameCount * 0.12) * 1.4);
@@ -3615,6 +3643,7 @@ class HubScene extends Scene {
     if (hitBox(this.carouselPos)) { this.interactWithProp('carousel'); return; }
     if (hitBox(this.stagePos)) { this.interactWithProp('stage'); return; }
     if (dist(wx, wy, this.fountainPos.x, this.fountainPos.y) < 22) { this.interactWithProp('fountain'); return; }
+    if (wx >= 376 && wx <= 428 && wy >= 146 && wy <= 216) { this.interactWithProp('balloon_boy'); return; }
 
     const t = this.triggers.find(({ rect: [x, y, w, h] }) => wx > x - 8 && wx < x + w + 8 && wy > y - 64 && wy < y + h + 4);
     if (t) { this.moo.setTarget(t.stand[0], t.stand[1]); return; }
@@ -3741,7 +3770,7 @@ class HubScene extends Scene {
         if (id === 'poster') { this.game.sound.playSfx('ui_click'); this.overlay = true; }
         else if (id === 'map') { this.game.sound.playSfx('ui_click'); this.mapOverlay = true; }
         else if (id === 'prize') { this.moo.stop(); this.prizeShop.show(); }
-        else if (['cotton_candy', 'lemonade', 'bouncy', 'popcorn', 'carousel', 'stage', 'fountain'].includes(id)) { this.interactWithProp(id); }
+        else if (['cotton_candy', 'lemonade', 'bouncy', 'popcorn', 'carousel', 'stage', 'fountain', 'balloon_boy'].includes(id)) { this.interactWithProp(id); }
         else { this.enterGame(id); }
       } else if (this.nearbyVisitor) {
         this.startNpcDialogue(this.nearbyVisitor);
