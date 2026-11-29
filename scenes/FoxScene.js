@@ -432,7 +432,7 @@ class FoxScene extends Scene {
       if (dist(this.moo.pos.x, this.moo.pos.y - 14, pu.pos.x, pu.pos.y) < 18) {
         this.applyPowerUp('moo', pu.type);
         this.powerups.splice(i, 1);
-      } else if (p5.Vector.dist(this.fox.pos, pu.pos) < 18) {
+      } else if (this.level >= 2 && p5.Vector.dist(this.fox.pos, pu.pos) < 18) {
         this.applyPowerUp('fox', pu.type);
         this.powerups.splice(i, 1);
       }
@@ -1026,7 +1026,7 @@ class FoxScene extends Scene {
     PixelUI.txt(g, font, 'NEURO-EVOLUTION', 319, 98, g.color(142, 82, 104), CENTER, 7.5);
     PixelUI.txt(g, font, 'AI Gen: ' + this.prevBossGen + '  ->  ' + this.bossGen, 250, 116, g.color(82, 54, 68), LEFT, 8);
     PixelUI.txt(g, font, 'Fitness: ' + this.prevBossFitness.toFixed(1) + ' -> ' + this.bossFitness.toFixed(1), 250, 132, g.color(72, 126, 82), LEFT, 8);
-    PixelUI.txt(g, font, 'New Skill: ' + (this.level === 1 ? 'Twin Fireballs + Dodge' : 'Triple Burst + Lead Aim'), 250, 148, g.color(162, 78, 92), LEFT, 7);
+    PixelUI.txt(g, font, 'New Skill: ' + (this.level === 1 ? 'Boost Steal + Twin Fire' : 'Triple Burst + Lead Aim'), 250, 148, g.color(162, 78, 92), LEFT, 7);
     PixelUI.txt(g, font, 'Moo healed +2 Hearts!', 250, 162, g.color(96, 142, 88), LEFT, 7.2);
 
     // Boutons Next Level / Back to Fair

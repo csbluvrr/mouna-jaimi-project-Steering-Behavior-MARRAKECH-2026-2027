@@ -144,9 +144,9 @@ class FoxBoss extends Vehicle {
   updateStateMachine(moo, powerups, projectiles) {
     this.mooRef = moo;
 
-    // Cherche le bonus le plus proche sur TOUTE l'arène (le boss veut absolument voler les boosts !)
+    // À partir du Niveau 2, le boss apprend à voler les bonus sur toute l'arène !
     this.powerupRef = null;
-    if (powerups && powerups.length > 0) {
+    if (this.level >= 2 && powerups && powerups.length > 0) {
       let bestP = Infinity;
       for (const pu of powerups) {
         const d = p5.Vector.dist(this.pos, pu.pos);
