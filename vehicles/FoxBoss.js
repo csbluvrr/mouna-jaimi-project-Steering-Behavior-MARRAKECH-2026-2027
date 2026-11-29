@@ -14,21 +14,26 @@
 class FoxBoss extends Vehicle {
   constructor(x, y, assets, options = {}) {
     const level = options.level || 1;
-    const speedByLevel = level === 1 ? 1.38 : (level === 2 ? 1.62 : 1.88);
-    const forceByLevel = level === 1 ? 0.13 : (level === 2 ? 0.16 : 0.19);
+    const speedByLevel = level === 1 ? 1.85 : (level === 2 ? 2.25 : 2.65);
+    const forceByLevel = level === 1 ? 0.22 : (level === 2 ? 0.27 : 0.32);
     super(x, y, speedByLevel, forceByLevel);
 
     this.assets = assets;
     this.level = level;
+    this.baseMaxSpeed = speedByLevel;
     this.r = 9;
-    this.maxHp = level === 1 ? 10 : (level === 2 ? 13 : 16);
+    this.maxHp = level === 1 ? 12 : (level === 2 ? 16 : 20);
     this.hp = this.maxHp;
     this.hasShield = false;
-    this.visionRadius = level === 1 ? 175 : (level === 2 ? 210 : 250);
-    this.aheadScale = 16;
+    this.tripleFrames = 0; // Le boss peut aussi voler les bonus Magic 3x !
+    this.visionRadius = 380; // Toujours alerte sur toute l'arène !
+    this.aheadScale = 18;
 
-    this.state = 'WANDER';
-    this.throwCooldown = 62;
+    this.state = 'STRAFE_THROW';
+    this.throwCooldown = 44;
+    this.dashCooldown = 0;
+    this.orbitDir = Math.random() < 0.5 ? 1 : -1;
+    this.orbitFlipTimer = 140;
     this.throwAnimFrames = 0;
     this.hurtFlash = 0;
     this.isKO = false;
@@ -46,26 +51,44 @@ class FoxBoss extends Vehicle {
       ? new NeuralNetwork(8, 8, 4, { hiddenLayers: 1, activation: 'sigmoid' })
       : null);
     this.lastInputs = new Float32Array(8);
-    this.lastOutputs = new Float32Array([0.5, 0.5, 0.35, 0.4]);
+    this.lastOutputs = new Float32Array([0.5, 0.5, 0.5, 0.6]);
     this.neuralForce = createVector(0, 0);
 
     // Poids du réseau neuronal qui augmente à mesure que le boss apprend d'un niveau à l'autre !
-    this.neuralWeight = level === 1 ? 0.85 : (level === 2 ? 1.35 : 1.85);
+    this.neuralWeight = level === 1 ? 1.15 : (level === 2 ? 1.55 : 2.0);
 
-    this.vel = p5.Vector.random2D().mult(0.8);
+    this.vel = p5.Vector.random2D().mult(this.baseMaxSpeed * 0.9);
 
     // Enregistrement de tous les comportements dans BehaviorManager
-    this.behaviors.add('wander', (v) => v.wander(), 0.9, true);
-    this.behaviors.add('pursue', (v) => v.mooRef ? v.pursue(v.mooRef, 10) : createVector(0, 0), 1.15, false);
-    this.behaviors.add('seekPowerup', (v) => v.powerupRef ? v.seek(v.powerupRef.pos) : createVector(0, 0), 1.65, false);
-    this.behaviors.add('flee', (v) => v.mooRef ? v.flee(v.mooRef.pos, 140) : createVector(0, 0), 1.4, false);
+    this.behaviors.add('orbitStrafe', (v) => v.computeOrbitStrafe(), 1.65, true);
+    this.behaviors.add('pursue', (v) => v.mooRef ? v.pursue(v.mooRef, 12) : createVector(0, 0), 1.45, false);
+    this.behaviors.add('seekPowerup', (v) => v.powerupRef ? v.seek(v.powerupRef.pos) : createVector(0, 0), 3.4, false);
+    this.behaviors.add('flee', (v) => v.mooRef ? v.flee(v.mooRef.pos, 115) : createVector(0, 0), 1.35, false);
     this.behaviors.add('neuralTactics', (v) => v.neuralForce.copy(), this.neuralWeight, true);
     this.behaviors.add('evadeCarrot', (v) => {
       if (!v.threatCarrot) return createVector(0, 0);
-      return v.evade(v.threatCarrot, 6, 62 + v.level * 10);
-    }, 2.5 + level * 0.25, true);
-    this.behaviors.add('avoid', (v) => v.avoid(v.obstaclesRef), 2.6, true);
-    this.behaviors.add('boundaries', (v) => v.boundaries(18, 34, 444, 214, 18), 2.3, true);
+      return v.evade(v.threatCarrot, 7, 78 + v.level * 12);
+    }, 3.1 + level * 0.35, true);
+    this.behaviors.add('avoid', (v) => v.avoid(v.obstaclesRef), 2.4, true);
+    this.behaviors.add('boundaries', (v) => v.boundaries(20, 34, 440, 198, 22), 2.5, true);
+  }
+
+  /** Force de contournement aérien dynamique autour de Moo (empêche le boss de jamais rester figé !). */
+  computeOrbitStrafe() {
+    if (!this.mooRef) return this.wander();
+    const toBoss = createVector(this.pos.x - this.mooRef.pos.x, this.pos.y - (this.mooRef.pos.y - 26));
+    const d = Math.max(1, toBoss.mag());
+    const idealDist = this.level === 1 ? 135 : (this.level === 2 ? 120 : 108);
+    // Composante tangentielle (tourne vivement au-dessus de Moo) + rappel vers la distance optimale
+    const tx = (-toBoss.y / d) * this.orbitDir;
+    const ty = (toBoss.x / d) * this.orbitDir * 0.72;
+    const radial = constrain((idealDist - d) / 70, -0.75, 0.75);
+    const desired = createVector(tx + (toBoss.x / d) * radial, ty + (toBoss.y / d) * radial);
+    if (desired.magSq() < 0.01) desired.set(this.orbitDir, -0.4);
+    desired.setMag(this.maxSpeed);
+    const steer = p5.Vector.sub(desired, this.vel);
+    steer.limit(this.maxForce);
+    return steer;
   }
 
   /** Calcule les 8 capteurs normalisés et exécute le forward-pass du réseau de neurones. */
@@ -103,21 +126,40 @@ class FoxBoss extends Vehicle {
       this.lastOutputs[3] = out[3];
     }
 
-    // Conversion des 2 premiers neurones en force de steering tactique (flanking / esquive)
-    const sx = (this.lastOutputs[0] * 2 - 1) * this.maxSpeed;
-    const sy = (this.lastOutputs[1] * 2 - 1) * this.maxSpeed;
-    this.neuralForce.set(sx - this.vel.x, sy - this.vel.y);
-    this.neuralForce.limit(this.maxForce);
+    // Conversion des 2 premiers neurones en direction tactique normalisée (ne freine JAMAIS le boss !)
+    const nx = this.lastOutputs[0] * 2 - 1;
+    const ny = this.lastOutputs[1] * 2 - 1;
+    const nMag = Math.hypot(nx, ny);
+    if (nMag > 0.08) {
+      const desiredX = (nx / nMag) * this.maxSpeed;
+      const desiredY = (ny / nMag) * this.maxSpeed;
+      this.neuralForce.set(desiredX - this.vel.x, desiredY - this.vel.y);
+      this.neuralForce.limit(this.maxForce);
+    } else {
+      this.neuralForce.set(0, 0);
+    }
   }
 
   /** Choisit l'état courant et active/désactive les comportements correspondants. */
   updateStateMachine(moo, powerups, projectiles) {
     this.mooRef = moo;
-    this.powerupRef = powerups.length > 0 ? powerups[0] : null;
 
-    // Détecte le boomerang le plus proche pour l'esquiver (evade + entrée neuronale)
+    // Cherche le bonus le plus proche sur TOUTE l'arène (le boss veut absolument voler les boosts !)
+    this.powerupRef = null;
+    if (powerups && powerups.length > 0) {
+      let bestP = Infinity;
+      for (const pu of powerups) {
+        const d = p5.Vector.dist(this.pos, pu.pos);
+        if (d < bestP) {
+          bestP = d;
+          this.powerupRef = pu;
+        }
+      }
+    }
+
+    // Détecte le boomerang le plus proche pour l'esquiver (evade + dash + entrée neuronale)
     this.threatCarrot = null;
-    let bestC = 64 + this.level * 12;
+    let bestC = 82 + this.level * 14;
     for (const p of projectiles) {
       if (p.owner !== 'moo') continue;
       const d = p5.Vector.dist(this.pos, p.pos);
@@ -129,28 +171,37 @@ class FoxBoss extends Vehicle {
 
     const dMoo = p5.Vector.dist(this.pos, moo.pos);
 
-    if (this.hp <= Math.ceil(this.maxHp * 0.25) && dMoo < 130) {
-      this.state = 'FLEE';
-    } else if (this.powerupRef && p5.Vector.dist(this.pos, this.powerupRef.pos) < 185) {
+    // Priorité absolue : voler les bonus -> poursuite / strafe agressif (jamais passif !)
+    if (this.powerupRef) {
       this.state = 'SEEK_POWERUP';
-    } else if (dMoo <= this.visionRadius) {
-      this.state = dMoo > 110 ? 'PURSUE' : 'STRAFE_THROW';
+      this.maxSpeed = this.baseMaxSpeed * 1.28; // Sprint pour griller Moo sur le boost !
     } else {
-      this.state = 'WANDER';
+      this.maxSpeed = this.baseMaxSpeed;
+      if (dMoo > 175) {
+        this.state = 'PURSUE';
+      } else if (this.hp <= Math.ceil(this.maxHp * 0.28) && dMoo < 95) {
+        this.state = 'FLEE';
+      } else {
+        this.state = 'STRAFE_THROW';
+      }
     }
 
-    this.behaviors.deactivate('wander');
+    this.behaviors.deactivate('orbitStrafe');
     this.behaviors.deactivate('pursue');
     this.behaviors.deactivate('seekPowerup');
     this.behaviors.deactivate('flee');
 
-    if (this.state === 'WANDER') this.behaviors.activate('wander');
-    else if (this.state === 'PURSUE') this.behaviors.activate('pursue');
-    else if (this.state === 'SEEK_POWERUP') this.behaviors.activate('seekPowerup');
-    else if (this.state === 'FLEE') this.behaviors.activate('flee');
-    else if (this.state === 'STRAFE_THROW') {
-      if (dMoo < 72) this.behaviors.activate('flee');
-      else this.behaviors.activate('wander');
+    if (this.state === 'SEEK_POWERUP') {
+      this.behaviors.activate('seekPowerup');
+    } else if (this.state === 'PURSUE') {
+      this.behaviors.activate('pursue');
+      this.behaviors.activate('orbitStrafe');
+    } else if (this.state === 'FLEE') {
+      this.behaviors.activate('flee');
+      this.behaviors.activate('orbitStrafe');
+    } else {
+      this.behaviors.activate('orbitStrafe');
+      if (dMoo < 70) this.behaviors.activate('flee');
     }
   }
 
@@ -162,11 +213,40 @@ class FoxBoss extends Vehicle {
     this.mooVyRef = mooVy;
     if (this.hurtFlash > 0) this.hurtFlash--;
     if (this.throwAnimFrames > 0) this.throwAnimFrames--;
+    if (this.tripleFrames > 0) this.tripleFrames--;
+    if (this.dashCooldown > 0) this.dashCooldown--;
+
+    // Changement périodique de sens d'orbite pour rester imprévisible
+    this.orbitFlipTimer--;
+    if (this.orbitFlipTimer <= 0) {
+      this.orbitDir *= -1;
+      this.orbitFlipTimer = Math.floor(random(85, 165));
+    }
 
     this.updateStateMachine(moo, powerups, projectiles);
     this.think(moo, mooVy, this.threatCarrot);
+
+    // Dash d'esquive vif quand un boomerang arrive trop près (guidé par le neurone threatSide !)
+    if (this.threatCarrot && this.dashCooldown <= 0 && p5.Vector.dist(this.pos, this.threatCarrot.pos) < 62 + this.level * 8) {
+      const perp = createVector(-this.threatCarrot.vel.y, this.threatCarrot.vel.x);
+      if (perp.magSq() > 0.01) {
+        perp.setMag(this.maxSpeed * 1.45);
+        if (this.lastInputs[6] < 0.5) perp.mult(-1);
+        this.vel.lerp(perp, 0.72);
+        this.dashCooldown = Math.max(30, 62 - this.level * 12);
+      }
+    }
+
     this.applyManagedBehaviors();
     this.update();
+
+    // Anti-immobilisation : si le boss ralentit trop dans un coin, impulsion de dégagement immédiate !
+    if (this.vel.magSq() < 0.55) {
+      const kick = createVector(240 - this.pos.x, 120 - this.pos.y);
+      if (kick.magSq() < 4) kick.set(this.orbitDir, -0.5);
+      kick.setMag(this.maxSpeed * 0.85);
+      this.vel.lerp(kick, 0.45);
+    }
 
     // Confinement et glissement doux hors des obstacles
     this.pos.x = constrain(this.pos.x, 20, 460);
@@ -180,39 +260,59 @@ class FoxBoss extends Vehicle {
       }
     }
 
-    // Cadence et style de tir modulés par le niveau et les neurones (leadAim + aggression)
+    // Cadence et style de tir agressifs modulés par le niveau, les boosts volés et les neurones !
     this.throwCooldown--;
-    const dMoo = p5.Vector.dist(this.pos, moo.pos);
     const aggr = this.lastOutputs[3];
-    if (this.throwCooldown <= 0 && dMoo <= this.visionRadius + 25) {
-      const baseCd = this.level === 1 ? 74 : (this.level === 2 ? 60 : 48);
-      const rageBonus = this.hp <= Math.ceil(this.maxHp * 0.4) ? 10 : 0;
-      const nnBonus = Math.round(aggr * 12);
-      this.throwCooldown = Math.max(28, baseCd - rageBonus - nnBonus);
-      this.throwAnimFrames = 18;
+    if (this.throwCooldown <= 0) {
+      const baseCd = this.level === 1 ? 54 : (this.level === 2 ? 42 : 33);
+      const rageBonus = this.hp <= Math.ceil(this.maxHp * 0.5) ? 8 : 0;
+      const nnBonus = Math.round(aggr * 10);
+      this.throwCooldown = Math.max(20, baseCd - rageBonus - nnBonus);
+      this.throwAnimFrames = 16;
 
       // Anticipation de visée (lead-aiming) apprise par le neurone 2 !
-      const leadFrames = (this.level - 1) * 6 + this.lastOutputs[2] * 14;
+      const leadFrames = 4 + (this.level - 1) * 7 + this.lastOutputs[2] * 16;
       const aimX = moo.pos.x + moo.vel.x * leadFrames;
-      const aimY = (moo.pos.y - 14) + mooVy * (leadFrames * 0.35);
+      const aimY = (moo.pos.y - 14) + mooVy * (leadFrames * 0.4);
       const aim = createVector(aimX - this.pos.x, aimY - this.pos.y);
       if (aim.magSq() < 1) aim.set(-1, 0);
 
-      const homingChance = this.level === 1 ? 0.30 : (this.level === 2 ? 0.42 : 0.52);
-      const shots = [];
+      const homingChance = this.level === 1 ? 0.42 : (this.level === 2 ? 0.55 : 0.68);
+      const projSpeed = this.level === 1 ? 3.0 : (this.level === 2 ? 3.55 : 4.1);
+      const makeShot = (dirVec, homing) => {
+        const pr = new Projectile(this.pos.x, this.pos.y, dirVec, 'fox', homing, this.assets);
+        pr.maxSpeed = projSpeed;
+        pr.vel.setMag(projSpeed);
+        return pr;
+      };
 
-      // Niveau 3 : éventail de 3 boules de feu si le neurone d'agression est élevé (ou PV bas)
-      if (this.level >= 3 && (aggr > 0.56 || this.hp <= 6)) {
-        for (const da of [-0.26, 0, 0.26]) {
-          shots.push(new Projectile(this.pos.x, this.pos.y, aim.copy().rotate(da), 'fox', da === 0 && random() < homingChance, this.assets));
+      const shots = [];
+      if (this.tripleFrames > 0) {
+        // Le boss a volé un bonus Magic 3x : salve de 4 boules de feu !
+        for (const da of [-0.30, -0.10, 0.10, 0.30]) {
+          shots.push(makeShot(aim.copy().rotate(da), Math.abs(da) < 0.15));
         }
-      } else if (this.level >= 2 && (aggr > 0.58 || random() < 0.38)) {
-        // Niveau 2 : double tir en V
-        for (const da of [-0.15, 0.15]) {
-          shots.push(new Projectile(this.pos.x, this.pos.y, aim.copy().rotate(da), 'fox', da > 0 && random() < homingChance, this.assets));
+      } else if (this.level >= 3) {
+        // Niveau 3 : éventail de 3 ou 5 boules de feu rapides !
+        const fan = (aggr > 0.55 || this.hp <= 8) ? [-0.40, -0.20, 0, 0.20, 0.40] : [-0.24, 0, 0.24];
+        for (const da of fan) {
+          shots.push(makeShot(aim.copy().rotate(da), da === 0 && random() < homingChance));
+        }
+      } else if (this.level === 2) {
+        // Niveau 2 : double tir en V ou triple quand aggr élevé / vie basse
+        const fan = (aggr > 0.58 || this.hp <= 7) ? [-0.24, 0, 0.24] : [-0.14, 0.14];
+        for (const da of fan) {
+          shots.push(makeShot(aim.copy().rotate(da), da >= 0 && random() < homingChance));
         }
       } else {
-        shots.push(new Projectile(this.pos.x, this.pos.y, aim, 'fox', random() < homingChance, this.assets));
+        // Niveau 1 : tir simple rapide ou double tir quand < 50% PV !
+        if (this.hp <= 6 && random() < 0.5) {
+          for (const da of [-0.14, 0.14]) {
+            shots.push(makeShot(aim.copy().rotate(da), da > 0 && random() < homingChance));
+          }
+        } else {
+          shots.push(makeShot(aim, random() < homingChance));
+        }
       }
       return shots;
     }

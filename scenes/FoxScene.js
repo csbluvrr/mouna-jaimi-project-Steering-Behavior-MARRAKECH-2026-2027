@@ -487,8 +487,9 @@ class FoxScene extends Scene {
       this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 24, 'text', type.toUpperCase() + '!', color(223, 240, 187)));
     } else {
       if (type === 'shield') this.fox.hasShield = true;
-      else if (type === 'heal') this.fox.hp = Math.min(this.fox.maxHp, this.fox.hp + 2);
-      this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 14, 'text', 'BOSS ' + type.toUpperCase() + '!', color(255, 180, 130)));
+      else if (type === 'triple') this.fox.tripleFrames = 240;
+      else if (type === 'heal') this.fox.hp = Math.min(this.fox.maxHp, this.fox.hp + 3);
+      this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 14, 'text', 'BOSS STOLE ' + type.toUpperCase() + '!', color(255, 160, 120)));
     }
   }
 
