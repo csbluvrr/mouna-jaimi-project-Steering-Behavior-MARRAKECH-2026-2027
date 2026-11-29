@@ -13,12 +13,13 @@ class TitleScene extends Scene {
   constructor(game) {
     super(game);
     this.usesWideCamera = true; // Plein écran bord à bord (zéro marge latérale)
+    this.usesFullResCanvas = true; // Rendu natif haute définition sur le canvas principal
     this.showCredits = false;
     this.zooming = false;
     this.zoomingOut = false;
     this.zoomT = 0;
 
-    // Buffer réutilisable (480x272) pour la scène animée DANS l'écran de la Switch (0 alloc dans draw)
+    // Buffer HD réutilisable (960x544 = 2x) pour la scène animée DANS l'écran de la Switch (0 alloc dans draw)
     this.screenBuf = null;
 
     // Fenêtre exacte de l'écran transparent dans switch_frame.png (avec 2px sous le cadre noir)
@@ -74,9 +75,13 @@ class TitleScene extends Scene {
 
   ensureScreenBuffer() {
     if (!this.screenBuf) {
-      this.screenBuf = createGraphics(480, 272);
+      this.screenBuf = createGraphics(960, 544);
       this.screenBuf.pixelDensity(1);
-      this.screenBuf.noSmooth();
+      this.screenBuf.smooth();
+      if (this.screenBuf.drawingContext) {
+        this.screenBuf.drawingContext.imageSmoothingEnabled = true;
+        this.screenBuf.drawingContext.imageSmoothingQuality = 'high';
+      }
     }
     return this.screenBuf;
   }
@@ -98,9 +103,10 @@ class TitleScene extends Scene {
     }
   }
 
-  /** Rend la scène animée complète de la fête foraine dans l'écran de la Switch (480x272). */
+  /** Rend la scène animée complète de la fête foraine en HD (960x544 = 2x logique 480x272) dans l'écran de la Switch. */
   renderFunfairWorld(b, assets, t) {
     b.push();
+    b.scale(2);
     b.noStroke();
 
     // 1. Paysage pastel officiel du dossier start screen (carnival_bg.png)
@@ -187,35 +193,29 @@ class TitleScene extends Scene {
     b.pop();
   }
 
-  /** Lignes radiales d'accélération pastel pendant le zoom dans la Switch (inspiré du storyboard !). */
-  drawZoomSpeedLines(g, vw, vh, ease) {
+  /** Lignes radiales d'accélération pastel en HD pendant le zoom dans la Switch. */
+  drawZoomSpeedLines(cw, ch, ease) {
     const intensity = Math.sin(ease * Math.PI);
     if (intensity < 0.08) return;
-    const cx = vw / 2;
-    const cy = vh / 2;
-    const maxR = Math.hypot(vw, vh) * 0.62;
-    g.push();
-    g.strokeWeight(2);
+    const cx = cw / 2;
+    const cy = ch / 2;
+    const maxR = Math.hypot(cw, ch) * 0.62;
+    push();
+    strokeWeight(Math.max(2, cw / 240));
     for (let i = 0; i < 24; i++) {
       const a = (TWO_PI * i) / 24 + (i % 2) * 0.06;
       const r0 = maxR * (0.34 + (i % 3) * 0.08);
       const r1 = maxR * 1.05;
-      g.stroke(255, 250, 236, Math.round(intensity * (i % 2 === 0 ? 155 : 95)));
-      g.line(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      stroke(255, 250, 236, Math.round(intensity * (i % 2 === 0 ? 155 : 95)));
+      line(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
     }
-    g.pop();
+    pop();
   }
 
-  draw(g) {
+  /** Rendu natif haute définition (plein écran sans pixellisation) sur le canvas principal p5. */
+  drawFullRes(cw, ch) {
     const assets = this.game.assets;
-    const font = assets.font;
     const t = frameCount;
-    const vw = this.game.viewW || BUFFER_W;
-    const vh = this.game.viewH || BUFFER_H;
-    const { mx, my } = this.game.getMouseBufferPos();
-
-    this.creditsBtn = { x: vw - 66, y: vh - 22, w: 58, h: 16 };
-    this.closeCreditsBtn = { x: Math.round(vw / 2) - 44, y: Math.round(vh / 2) + 78, w: 88, h: 20 };
 
     // Progression du zoom cinématique (entrée dans la Switch OU sortie depuis le jeu !)
     let ease = 0;
@@ -240,76 +240,98 @@ class TitleScene extends Scene {
       }
     }
 
-    // 1. Arrière-plan rêveur plein écran (carnival_bg.png + voile pastel doux + étincelles)
-    const coverScale = Math.max(vw / 480, vh / 272);
+    push();
+    smooth();
+    if (drawingContext) {
+      drawingContext.imageSmoothingEnabled = true;
+      drawingContext.imageSmoothingQuality = 'high';
+    }
+
+    // 1. Arrière-plan rêveur plein écran HD (carnival_bg.png 1672x941 + voile pastel doux + particules)
+    const coverScale = Math.max(cw / 480, ch / 272);
     const outerBg = assets.getImage('ui/start_screen/carnival_bg.png');
-    g.push();
     if (outerBg) {
       const bw = 480 * coverScale;
       const bh = 272 * coverScale;
-      g.image(outerBg, (vw - bw) / 2, (vh - bh) / 2, bw, bh);
+      image(outerBg, (cw - bw) / 2, (ch - bh) / 2, bw, bh);
       // Voile pastel doux pour faire ressortir superbement les mains et la Switch !
-      g.noStroke();
-      g.fill(236, 218, 250, 96);
-      g.rect(0, 0, vw, vh);
+      noStroke();
+      fill(236, 218, 250, 96);
+      rect(0, 0, cw, ch);
     } else {
-      g.background(196, 178, 242);
+      background(196, 178, 242);
     }
-    // Petites particules flottantes autour de la Switch
-    g.noStroke();
-    for (const m of this.outerMotes) {
-      const mx0 = (m.x / 480) * vw;
-      const my0 = (m.y / 272) * vh + Math.sin(t * 0.05 + m.ph) * 4;
-      const a = Math.round(110 + Math.sin(t * 0.09 + m.ph) * 90);
-      g.fill(m.col[0], m.col[1], m.col[2], a);
-      g.rect(Math.round(mx0), Math.round(my0), 2, 2);
-    }
-    g.pop();
 
-    // 2. Rendre la scène animée complète dans le buffer interne (480x272)
+    // Petites particules douces flottant autour de la Switch
+    noStroke();
+    const moteR = Math.max(3, coverScale * 1.4);
+    for (const m of this.outerMotes) {
+      const mx0 = (m.x / 480) * cw;
+      const my0 = (m.y / 272) * ch + Math.sin(t * 0.05 + m.ph) * 4 * coverScale;
+      const a = Math.round(110 + Math.sin(t * 0.09 + m.ph) * 90);
+      fill(m.col[0], m.col[1], m.col[2], a);
+      ellipse(mx0, my0, moteR, moteR);
+    }
+
+    // 2. Rendre la scène animée complète dans le buffer interne HD (960x544)
     const b = this.ensureScreenBuffer();
     this.renderFunfairWorld(b, assets, t);
 
-    // 3. Mains + Switch centrées avec respiration douce + zoom cinématique fluide !
+    // 3. Mains + Switch centrées en pleine résolution avec respiration douce + zoom cinématique fluide !
     const sw = this.swRect;
     const scx = sw.x + sw.w / 2;
     const scy = sw.y + sw.h / 2;
     const handBob = (this.zooming || this.zoomingOut) ? 0 : Math.sin(t * 0.045) * 1.4;
     const zoomMult = Math.max(480 / sw.w, 272 / sw.h) * 1.06;
-    const scale = lerp(coverScale, coverScale * zoomMult, ease);
+    const scaleVal = lerp(coverScale, coverScale * zoomMult, ease);
     const px = lerp(240, scx, ease);
     const py = lerp(136 - handBob, scy, ease);
 
-    g.push();
-    g.translate(vw / 2, vh / 2);
-    g.scale(scale);
-    g.translate(-px, -py);
+    push();
+    translate(cw / 2, ch / 2);
+    scale(scaleVal);
+    translate(-px, -py);
 
-    // Scène animée affichée DANS la fenêtre de l'écran de la Switch !
-    g.image(b, sw.x, sw.y, sw.w, sw.h);
+    // Scène animée HD affichée DANS la fenêtre de l'écran de la Switch !
+    image(b, sw.x, sw.y, sw.w, sw.h);
 
-    // Mains en pull jaune tenant la Switch !
+    // Mains en pull jaune tenant la Switch (1672x941 HD) !
     const swFrame = assets.getImage('ui/start_screen/switch_frame.png');
     if (swFrame) {
-      g.image(swFrame, 0, 0, 480, 272);
+      image(swFrame, 0, 0, 480, 272);
     }
-    g.pop();
+    pop();
 
     // Lignes radiales de vitesse pendant le zoom !
     if (this.zooming || this.zoomingOut) {
-      this.drawZoomSpeedLines(g, vw, vh, ease);
+      this.drawZoomSpeedLines(cw, ch, ease);
     }
 
     // Fondu crème chaleureux sur la fin du zoom (rejoint exactement 'cream_in' du Hub !)
     if (this.zooming && ease > 0.68) {
       const fa = Math.round(((ease - 0.68) / 0.32) * 255);
-      g.push();
-      g.noStroke();
-      g.fill(255, 248, 224, fa);
-      g.rect(0, 0, vw, vh);
-      g.pop();
-      return;
+      noStroke();
+      fill(255, 248, 224, fa);
+      rect(0, 0, cw, ch);
     }
+
+    pop();
+    noSmooth();
+    if (drawingContext) {
+      drawingContext.imageSmoothingEnabled = false;
+    }
+  }
+
+  /** Couche UI légère (badge sauvegarde, bouton Credits & fenêtre Crédits) superposée sur le rendu HD. */
+  draw(g) {
+    const assets = this.game.assets;
+    const font = assets.font;
+    const vw = this.game.viewW || BUFFER_W;
+    const vh = this.game.viewH || BUFFER_H;
+    const { mx, my } = this.game.getMouseBufferPos();
+
+    this.creditsBtn = { x: vw - 66, y: vh - 22, w: 58, h: 16 };
+    this.closeCreditsBtn = { x: Math.round(vw / 2) - 44, y: Math.round(vh / 2) + 78, w: 88, h: 20 };
 
     // 4. UI discrète par-dessus (uniquement quand aucun zoom n'est en cours)
     if (!this.zooming && !this.zoomingOut) {

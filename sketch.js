@@ -395,7 +395,14 @@ function draw() {
     game._inGameClass = inGame;
     document.body.classList.toggle('in-game', inGame);
   }
-  if (cur && cur.usesWideCamera) {
+  if (cur && cur.usesFullResCanvas && typeof cur.drawFullRes === 'function') {
+    // Scène plein écran haute définition (ex: Écran Titre Switch sans pixellisation)
+    cur.drawFullRes(width, height);
+    g.clear();
+    if (game.scenes.current === cur) {
+      game.scenes.draw(g);
+    }
+  } else if (cur && cur.usesWideCamera) {
     // Scène à caméra large (Hub) : dessine directement sur toute la largeur viewW x viewH
     game.scenes.draw(g);
   } else {
