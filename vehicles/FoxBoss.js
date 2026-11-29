@@ -14,15 +14,15 @@
 class FoxBoss extends Vehicle {
   constructor(x, y, assets, options = {}) {
     const level = options.level || 1;
-    const speedByLevel = level === 1 ? 1.85 : (level === 2 ? 2.25 : 2.65);
-    const forceByLevel = level === 1 ? 0.22 : (level === 2 ? 0.27 : 0.32);
+    const speedByLevel = level === 1 ? 1.75 : (level === 2 ? 1.95 : 2.25);
+    const forceByLevel = level === 1 ? 0.20 : (level === 2 ? 0.22 : 0.26);
     super(x, y, speedByLevel, forceByLevel);
 
     this.assets = assets;
     this.level = level;
     this.baseMaxSpeed = speedByLevel;
     this.r = 9;
-    this.maxHp = level === 1 ? 8 : (level === 2 ? 12 : 16);
+    this.maxHp = level === 1 ? 8 : (level === 2 ? 10 : 13);
     this.hp = this.maxHp;
     this.hasShield = false;
     this.tripleFrames = 0; // Le boss peut aussi voler les bonus Magic 3x !
@@ -174,7 +174,7 @@ class FoxBoss extends Vehicle {
     // Priorité absolue : voler les bonus -> poursuite / strafe agressif (jamais passif !)
     if (this.powerupRef) {
       this.state = 'SEEK_POWERUP';
-      this.maxSpeed = this.baseMaxSpeed * 1.28; // Sprint pour griller Moo sur le boost !
+      this.maxSpeed = this.baseMaxSpeed * 1.15; // Accélération modérée vers le boost (laisse une vraie chance à Moo !)
     } else {
       this.maxSpeed = this.baseMaxSpeed;
       if (dMoo > 175) {
@@ -226,14 +226,14 @@ class FoxBoss extends Vehicle {
     this.updateStateMachine(moo, powerups, projectiles);
     this.think(moo, mooVy, this.threatCarrot);
 
-    // Dash d'esquive vif quand un boomerang arrive trop près (guidé par le neurone threatSide !)
-    if (this.threatCarrot && this.dashCooldown <= 0 && p5.Vector.dist(this.pos, this.threatCarrot.pos) < 62 + this.level * 8) {
+    // Dash d'esquive modéré quand un boomerang arrive trop près (guidé par le neurone threatSide !)
+    if (this.threatCarrot && this.dashCooldown <= 0 && p5.Vector.dist(this.pos, this.threatCarrot.pos) < 56 + this.level * 6) {
       const perp = createVector(-this.threatCarrot.vel.y, this.threatCarrot.vel.x);
       if (perp.magSq() > 0.01) {
-        perp.setMag(this.maxSpeed * 1.45);
+        perp.setMag(this.maxSpeed * 1.25);
         if (this.lastInputs[6] < 0.5) perp.mult(-1);
-        this.vel.lerp(perp, 0.72);
-        this.dashCooldown = Math.max(30, 62 - this.level * 12);
+        this.vel.lerp(perp, 0.58);
+        this.dashCooldown = Math.max(48, 86 - this.level * 12);
       }
     }
 
@@ -260,25 +260,25 @@ class FoxBoss extends Vehicle {
       }
     }
 
-    // Cadence et style de tir agressifs modulés par le niveau, les boosts volés et les neurones !
+    // Cadence et style de tir équilibrés modulés par le niveau, les boosts volés et les neurones !
     this.throwCooldown--;
     const aggr = this.lastOutputs[3];
     if (this.throwCooldown <= 0) {
-      const baseCd = this.level === 1 ? 54 : (this.level === 2 ? 42 : 33);
-      const rageBonus = this.hp <= Math.ceil(this.maxHp * 0.5) ? 8 : 0;
-      const nnBonus = Math.round(aggr * 10);
-      this.throwCooldown = Math.max(20, baseCd - rageBonus - nnBonus);
+      const baseCd = this.level === 1 ? 62 : (this.level === 2 ? 58 : 46);
+      const rageBonus = this.hp <= Math.ceil(this.maxHp * 0.4) ? 6 : 0;
+      const nnBonus = Math.round(aggr * 8);
+      this.throwCooldown = Math.max(30, baseCd - rageBonus - nnBonus);
       this.throwAnimFrames = 16;
 
       // Anticipation de visée (lead-aiming) apprise par le neurone 2 !
-      const leadFrames = 4 + (this.level - 1) * 7 + this.lastOutputs[2] * 16;
+      const leadFrames = 3 + (this.level - 1) * 5 + this.lastOutputs[2] * 11;
       const aimX = moo.pos.x + moo.vel.x * leadFrames;
-      const aimY = (moo.pos.y - 14) + mooVy * (leadFrames * 0.4);
+      const aimY = (moo.pos.y - 14) + mooVy * (leadFrames * 0.35);
       const aim = createVector(aimX - this.pos.x, aimY - this.pos.y);
       if (aim.magSq() < 1) aim.set(-1, 0);
 
-      const homingChance = this.level === 1 ? 0.42 : (this.level === 2 ? 0.55 : 0.68);
-      const projSpeed = this.level === 1 ? 3.0 : (this.level === 2 ? 3.55 : 4.1);
+      const homingChance = this.level === 1 ? 0.32 : (this.level === 2 ? 0.38 : 0.48);
+      const projSpeed = this.level === 1 ? 2.75 : (this.level === 2 ? 2.95 : 3.35);
       const makeShot = (dirVec, homing) => {
         const pr = new Projectile(this.pos.x, this.pos.y, dirVec, 'fox', homing, this.assets);
         pr.maxSpeed = projSpeed;
