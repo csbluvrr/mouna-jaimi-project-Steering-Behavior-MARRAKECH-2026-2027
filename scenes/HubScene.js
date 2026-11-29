@@ -2744,23 +2744,6 @@ class HubScene extends Scene {
     g.fill(116, 142, 170);
     g.rect(bx + 4, by + 5, 1, 7);
     g.rect(bx + 7, by + 5, 1, 7);
-
-    // Grande enseigne bois crème "FOOD COURT" avec rivets dorés au centre-nord
-    const sx = x + Math.round(w / 2) - 40;
-    const sy = y - 6;
-    g.fill(107, 75, 91);
-    g.rect(sx + 6, sy + 11, 2, 3);
-    g.rect(sx + 72, sy + 11, 2, 3);
-    g.rect(sx, sy, 80, 12, 1);
-    g.fill(252, 244, 214);
-    g.rect(sx + 1, sy + 1, 78, 10);
-    // 4 petits rivets dorés aux coins
-    g.fill(186, 134, 86);
-    g.rect(sx + 3, sy + 2, 2, 2);
-    g.rect(sx + 3, sy + 8, 2, 2);
-    g.rect(sx + 75, sy + 2, 2, 2);
-    g.rect(sx + 75, sy + 8, 2, 2);
-    this.drawWorldSign(g, 'FOOD COURT', sx + 40, sy + 6, g.color(107, 75, 91));
     g.pop();
   }
 
