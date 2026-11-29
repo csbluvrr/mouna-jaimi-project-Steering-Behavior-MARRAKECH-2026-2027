@@ -288,31 +288,22 @@ class FoxBoss extends Vehicle {
 
       const shots = [];
       if (this.tripleFrames > 0) {
-        // Le boss a volé un bonus Magic 3x : salve de 4 boules de feu !
-        for (const da of [-0.30, -0.10, 0.10, 0.30]) {
-          shots.push(makeShot(aim.copy().rotate(da), Math.abs(da) < 0.15));
+        // Le boss a volé un bonus Magic 3x : éventail de 3 boules de feu !
+        for (const da of [-0.22, 0, 0.22]) {
+          shots.push(makeShot(aim.copy().rotate(da), da === 0 && random() < homingChance));
         }
       } else if (this.level >= 3) {
-        // Niveau 3 : éventail de 3 ou 5 boules de feu rapides !
-        const fan = (aggr > 0.55 || this.hp <= 8) ? [-0.40, -0.20, 0, 0.20, 0.40] : [-0.24, 0, 0.24];
+        // Niveau 3 : double tir en V (ou triple si vie basse / agression élevée)
+        const fan = (aggr > 0.62 || this.hp <= 6) ? [-0.22, 0, 0.22] : [-0.14, 0.14];
         for (const da of fan) {
           shots.push(makeShot(aim.copy().rotate(da), da === 0 && random() < homingChance));
         }
       } else if (this.level === 2) {
-        // Niveau 2 : double tir en V ou triple quand aggr élevé / vie basse
-        const fan = (aggr > 0.58 || this.hp <= 7) ? [-0.24, 0, 0.24] : [-0.14, 0.14];
-        for (const da of fan) {
-          shots.push(makeShot(aim.copy().rotate(da), da >= 0 && random() < homingChance));
-        }
+        // Niveau 2 : 1 seul projectile précis & rapide (sauf s'il vole un bonus Magic 3x !)
+        shots.push(makeShot(aim, random() < homingChance));
       } else {
-        // Niveau 1 : tir simple rapide ou double tir quand < 50% PV !
-        if (this.hp <= 4 && random() < 0.45) {
-          for (const da of [-0.14, 0.14]) {
-            shots.push(makeShot(aim.copy().rotate(da), da > 0 && random() < homingChance));
-          }
-        } else {
-          shots.push(makeShot(aim, random() < homingChance));
-        }
+        // Niveau 1 : 1 seul projectile
+        shots.push(makeShot(aim, random() < homingChance));
       }
       return shots;
     }
