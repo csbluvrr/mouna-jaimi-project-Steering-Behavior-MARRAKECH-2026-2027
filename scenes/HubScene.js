@@ -1411,19 +1411,16 @@ class HubScene extends Scene {
       draw: () => this.drawAnimatedFerrisWheel(g, 240, 88)
     });
 
-    // Les 4 stands de jeux principaux (architectures & props distincts + ballons numérotés 1..4)
-    const boothBalloonCols = [[236, 98, 114], [122, 198, 126], [118, 178, 232], [186, 138, 224]];
+    // Les 4 stands de jeux principaux (sprites 56x64 personnalisés avec enseignes intégrées)
     for (let bi = 0; bi < this.booths.length; bi++) {
       const b = this.booths[bi];
-      const bCol = boothBalloonCols[bi];
-      const bNum = bi + 1;
+      if (b.x + b.w < visL || b.x > visR) continue;
       items.push({
         sortY: b.y + b.h,
         draw: () => {
           const sp = assets.getSprite(b.sprite);
           if (sp) g.image(sp, b.x, b.y);
           this.drawMainBoothProps(g, font, b.id, b.x, b.y, nearId === b.id);
-          this.drawBoothNumberBalloon(g, b.x + 28, b.y - 10, bNum, bCol);
         }
       });
     }
