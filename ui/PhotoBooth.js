@@ -12,125 +12,125 @@ class PhotoBooth {
     this.open = false;
 
     // Liste des 17 personnages nommés (pas les villageois aléatoires)
-    // hatY / eyeY / mustacheY / faceX / propScale calibrés sur la vraie bounding-box de chaque sprite !
+    // hatY / eyeY / mustacheY / faceX / propScale / flipX mesurés au pixel près sur chaque spritesheet !
     this.characters = [
       {
         id: 'zaynab', name: 'Zaynab', tag: 'Bestie',
         sheet: 'characters/npcs/guests/zaynab_sheet.png', w: 32, h: 36,
         idleCol: 3, idleRow: 0, poseCol: 3, poseRow: 3, scale: 3,
-        hatY: -39, eyeY: -17, mustacheY: -5, faceX: 0, propScale: 0.95,
+        hatY: -38, eyeY: -6, mustacheY: 6, faceX: 0, propScale: 0.78,
         captions: ['Besties at Moo\'s Fair!! ♥', 'Say less, strike a pose!', 'Next stop: Kuromi farm!']
       },
       {
         id: 'leon', name: 'Leon S. Kennedy', tag: 'RE4',
         sheet: 'characters/npcs/guests/leon_sheet.png', w: 32, h: 36,
         idleCol: 3, idleRow: 0, poseCol: 3, poseRow: 3, scale: 3,
-        hatY: -39, eyeY: -17, mustacheY: -5, faceX: 0, propScale: 0.95,
+        hatY: -38, eyeY: -11, mustacheY: 0, faceX: 0, propScale: 0.78,
         captions: ['No Ganados, just vibes.', 'Where\'s everyone going? Photo booth!', 'Backflipping into frame!']
       },
       {
         id: 'merchant', name: 'The Merchant', tag: 'Shopkeep',
         sheet: 'characters/npcs/guests/merchant_idle.png', w: 32, h: 36,
-        idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3,
-        hatY: -41, eyeY: -18, mustacheY: -6, faceX: 0, propScale: 0.95,
+        idleCol: 2, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3,
+        hatY: -41, eyeY: -11, mustacheY: 1, faceX: 0, propScale: 0.8,
         captions: ['Say cheese, stranger! Heh heh...', 'Got a rare pic for ya, stranger!', 'Heh heh heh... Thank ya!']
       },
       {
         id: 'chopper', name: 'Chopper', tag: 'One Piece',
         sheet: 'characters/npcs/guests/chopper_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -19, eyeY: 5, mustacheY: 15, faceX: 0, propScale: 0.88,
+        hatY: -21, eyeY: 13, mustacheY: 24, faceX: 0, propScale: 0.72,
         captions: ['COTTON CANDY SELFIE!!', 'Calling me cute won\'t make me happy~!', 'Best doctor at the fair!']
       },
       {
         id: 'luffy', name: 'Luffy', tag: 'One Piece',
         sheet: 'characters/npcs/guests/luffy_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
+        hatY: -32, eyeY: -7, mustacheY: 2, faceX: 0, propScale: 0.75,
         captions: ['Shishishi! Where\'s the meat?!', 'King of the Photo Booth!!', 'Sugoi!! Take another one!']
       },
       {
         id: 'zoro', name: 'Zoro', tag: 'One Piece',
         sheet: 'characters/npcs/guests/zoro_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
+        hatY: -30, eyeY: -7, mustacheY: 2, faceX: 0, propScale: 0.75,
         captions: ['Wait... how\'d I get in this photo?', 'Which way is the Sunny?!', 'I\'m NOT lost. Say cheese.']
       },
       {
         id: 'law', name: 'Law', tag: 'One Piece',
         sheet: 'characters/npcs/guests/law_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.92,
+        hatY: -32, eyeY: -4, mustacheY: 6, faceX: 0, propScale: 0.75,
         captions: ['Don\'t tell Straw Hat I smiled.', 'ROOM: Photo Shambles!', 'Hmph... Nice framing, Moo.']
       },
       {
         id: 'perona', name: 'Perona', tag: 'One Piece',
         sheet: 'characters/npcs/guests/perona_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -36, eyeY: -11, mustacheY: 0, faceX: 0, propScale: 0.92,
+        hatY: -33, eyeY: 1, mustacheY: 12, faceX: 0, propScale: 0.72,
         captions: ['Horohorohoro! Too cute!', 'Almost as cute as my Hollows!', 'Pastel princesses! ♥']
       },
       {
         id: 'kris', name: 'Kris', tag: 'Deltarune',
-        sheet: 'characters/npcs/guests/kris_walk.png', w: 32, h: 36,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3,
-        hatY: -41, eyeY: -18, mustacheY: -7, faceX: 0, propScale: 0.92,
+        sheet: 'characters/npcs/guests/kris_act_drink.png', w: 32, h: 36,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3,
+        hatY: -35, eyeY: -12, mustacheY: -3, faceX: 0, propScale: 0.76,
         captions: ['* (Kris struck a mysterious pose.)', '* (You feel filled with photogenic power.)', '* (Kris holds up a peace sign.)']
       },
       {
         id: 'ralsei', name: 'Ralsei', tag: 'Deltarune',
-        sheet: 'characters/npcs/guests/ralsei_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -36, eyeY: -10, mustacheY: 1, faceX: 0, propScale: 0.92,
+        sheet: 'characters/npcs/guests/ralsei_act_cheer.png', w: 32, h: 32,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -30, eyeY: -5, mustacheY: 6, faceX: 0, propScale: 0.76,
         captions: ['Say cheese, Moo! ♥', 'Let\'s bake a cake after this!', 'Fluffy boys & bunnies!']
       },
       {
         id: 'susie', name: 'Susie', tag: 'Deltarune',
-        sheet: 'characters/npcs/guests/susie_walk.png', w: 32, h: 34,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3,
-        hatY: -38, eyeY: -15, mustacheY: -3, faceX: 0, propScale: 0.95,
+        sheet: 'characters/npcs/guests/susie_act_laugh.png', w: 32, h: 34,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3,
+        hatY: -35, eyeY: -17, mustacheY: -6, faceX: 0, propScale: 0.78,
         captions: ['Heh, we look AWESOME!', 'Make a scary face! ...or cute.', 'Fun Gang + Moo = unbeatable!']
       },
       {
         id: 'link', name: 'Link', tag: 'Hyrule',
         sheet: 'characters/npcs/guests/link_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
+        idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3.1, flipX: true,
+        hatY: -30, eyeY: -4, mustacheY: 7, faceX: -9, propScale: 0.7,
         captions: ['HYAAH! *peace sign*', 'Hup! Hut-hut! ★', '... *silently holds up boomerang*']
       },
       {
         id: 'niko', name: 'Niko', tag: 'OneShot',
         sheet: 'characters/npcs/guests/niko_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.92,
+        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1, flipX: true,
+        hatY: -30, eyeY: 4, mustacheY: 16, faceX: -9, propScale: 0.72,
         captions: ['Brighter than my Sun! ★', 'Pancakes after this, Moo?', 'Whoa, the flash is so bright!']
       },
       {
         id: 'knight', name: 'The Knight', tag: 'Hallownest',
         sheet: 'characters/npcs/guests/knight_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
-        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.9,
+        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1, flipX: true,
+        hatY: -21, eyeY: 9, mustacheY: 21, faceX: -6, propScale: 0.7,
         captions: ['... ♥', '*quietly tilts tiny horns*', 'No voice to say cheese.']
       },
       {
         id: 'wei_ying', name: 'Wei Ying', tag: 'MDZS Bunny',
         sheet: 'characters/animals/bunnies/bunny_wei_ying.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 4, scale: 3.3,
-        hatY: -24, eyeY: -1, mustacheY: 9, faceX: 0, propScale: 0.8,
+        idleCol: 0, idleRow: 0, poseCol: 0, poseRow: 0, scale: 3.3,
+        hatY: -12, eyeY: 1, mustacheY: 12, faceX: 0, propScale: 0.65,
         captions: ['Lan Zhan! Smile for the camera!', '*Binky hop!* Best bunny pic!', 'Red ribbon club!! ♥']
       },
       {
         id: 'lan_zhan', name: 'Lan Zhan', tag: 'MDZS Bunny',
         sheet: 'characters/animals/bunnies/bunny_lan_zhan.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 4, scale: 3.3,
-        hatY: -24, eyeY: -1, mustacheY: 9, faceX: 0, propScale: 0.8,
+        idleCol: 0, idleRow: 0, poseCol: 0, poseRow: 0, scale: 3.3,
+        hatY: -12, eyeY: 1, mustacheY: 12, faceX: 0, propScale: 0.65,
         captions: ['...Mn.', '*Quietly poses beside Moo.*', 'Gusu Lan approves this photo.']
       },
       {
         id: 'hua_cheng', name: 'Hua Cheng', tag: 'Fox Mage',
         sheet: 'characters/animals/fox/fox_new_sheet.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.2,
-        hatY: 9, eyeY: 20, mustacheY: 28, faceX: 5, propScale: 0.78,
+        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.2, flipX: true,
+        hatY: 9, eyeY: 22, mustacheY: 31, faceX: -20, propScale: 0.62,
         captions: ['Even a Fox Mage loves a selfie.', 'Truce for a silly photo, Moo!', 'Watch out for the fire sparkles!']
       }
     ];
@@ -659,14 +659,14 @@ class PhotoBooth {
       ctx.drawImage(this.mooBuf.canvas, -drawW / 2, -drawH / 2 - 6, drawW, drawH);
     }
 
-    // Accessoires cartoon bien calés sur la tête et le visage de Moo !
-    if (poseId === 'shades') this.drawDealWithItShades(ctx, 0, -2, 0.96);
+    // Accessoires cartoon bien calés sur la tête (y=-21), les yeux (y=+3) et sous le nez (y=+16) de Moo !
+    if (poseId === 'shades') this.drawDealWithItShades(ctx, 0, 3, 0.84);
     if (poseId === 'mustache') {
-      this.drawPartyHat(ctx, 0, -21, '#ff85b3', '#ffe58f', '#fff6b8', 0.92, -0.14);
-      this.drawPixelMustache(ctx, 0, 9, 0.95);
+      this.drawPartyHat(ctx, 0, -21, '#ff85b3', '#ffe58f', '#fff6b8', 0.86, -0.14);
+      this.drawPixelMustache(ctx, 0, 16, 0.82);
     }
     if (poseId === 'tilt') {
-      this.drawRosyCheeks(ctx, 0, 5);
+      this.drawRosyCheeks(ctx, 0, 11);
     }
     ctx.restore();
   }
@@ -685,14 +685,17 @@ class PhotoBooth {
     if (img && img.canvas) {
       const drawW = ch.w * ch.scale;
       const drawH = ch.h * ch.scale;
+      ctx.save();
+      if (ch.flipX) ctx.scale(-1, 1);
       ctx.drawImage(img.canvas, -drawW / 2, -drawH / 2 + 4, drawW, drawH);
+      ctx.restore();
     }
 
     const fx = ch.faceX || 0;
-    const ps = ch.propScale || 0.92;
+    const ps = ch.propScale || 0.78;
     if (poseId === 'shades') this.drawDealWithItShades(ctx, fx, ch.eyeY, ps);
     if (poseId === 'mustache') {
-      this.drawPartyHat(ctx, fx, ch.hatY, '#84dec0', '#ff9ec4', '#ffe58f', ps, 0.14);
+      this.drawPartyHat(ctx, fx, ch.hatY, '#84dec0', '#ff9ec4', '#ffe58f', Math.min(0.92, ps + 0.08), 0.14);
       this.drawPixelMustache(ctx, fx, ch.mustacheY, ps);
     }
     if (poseId === 'tilt') {
