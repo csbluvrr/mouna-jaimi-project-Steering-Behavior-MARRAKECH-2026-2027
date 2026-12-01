@@ -208,7 +208,8 @@ class FoxBoss extends Vehicle {
     this.threatCarrot = null;
     let bestC = 82 + this.level * 14;
     for (const p of projectiles) {
-      if (p.owner !== 'moo') continue;
+      // Angle mort voulu : le renard n'anticipe pas la courbe de retour du boomerang (à exploiter !)
+      if (p.owner !== 'moo' || p.phase === 'RETURN') continue;
       const d = p5.Vector.dist(this.pos, p.pos);
       if (d < bestC) {
         bestC = d;

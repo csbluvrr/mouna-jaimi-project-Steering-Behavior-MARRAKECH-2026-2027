@@ -325,6 +325,7 @@ class FoxScene extends Scene {
   /** Phase 2 / 3 : le renard invoque (ou complète) son essaim de FireWisp. */
   summonWisps() {
     const want = this.getWispCount();
+    this.wispDiveTimer = 150; // Laisse le temps à l'essaim de se mettre en formation
     const used = new Set(this.wisps.map((w) => w.slot));
     for (let slot = 0; slot < want && this.wisps.length < want; slot++) {
       if (used.has(slot)) continue;

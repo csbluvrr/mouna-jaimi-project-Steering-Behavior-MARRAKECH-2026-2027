@@ -26,6 +26,9 @@ class HouseScene extends Scene {
     this.toast = '';
     this.toastUntil = 0;
     this.claimedSecretGift = false;
+    this.isSleeping = false;
+    this.sleepTimer = 0;
+    this.wakePos = { x: 80, y: 150 };
   }
 
   init(data = {}) {
@@ -46,6 +49,8 @@ class HouseScene extends Scene {
   /** Construit une zone (collisions, obstacles pour avoid(), zones d'interaction et compagnons). */
   enterArea(area, from = 'door') {
     this.area = area;
+    this.isSleeping = false;
+    this.sleepTimer = 0;
     this.promptTrigger = null;
     this.fx = [];
 
@@ -92,7 +97,7 @@ class HouseScene extends Scene {
         [370, 200, 44, 22]   // Pouf Pompompurin
       ];
       this.triggers = [
-        { id: 'bed',        title: 'Bunny Bed',               rect: [40, 140, 82, 16] },
+        { id: 'bed',        title: 'Sleep in Bunny Bed',      rect: [40, 140, 82, 16] },
         { id: 'musicbox',   title: '14•01•05 Music Box',      rect: [118, 120, 32, 18] },
         { id: 'plushies',   title: 'Plushie Shelf',           rect: [184, 120, 66, 16] },
         { id: 'tv',         title: 'Nintendo Corner',         rect: [274, 116, 66, 18] },
@@ -136,9 +141,17 @@ class HouseScene extends Scene {
       for (const p of this.pets) if (p.kind === 'bunny') p.cheer();
       this.showToast('Snow, Peach & Sky hop over for carrot treats!', 2400);
     } else if (id === 'bed') {
-      sfx('squeak_1', 0.6);
-      sparkle(80, 110, 8);
-      this.showToast('So soft... a bunny plushie on every pillow!', 2400);
+      if (this.isSleeping) {
+        this.wakeUpFromBed();
+      } else {
+        this.isSleeping = true;
+        this.sleepTimer = 0;
+        this.wakePos = { x: this.moo ? this.moo.pos.x : 80, y: Math.max(148, this.moo ? this.moo.pos.y : 150) };
+        if (this.moo) this.moo.stop();
+        sfx('squeak_1', 0.6);
+        sparkle(64, 102, 8);
+        this.showToast('Zzz... Sweet dreams under the cozy patchwork quilt! (Space or Move to wake up)', 3000);
+      }
     } else if (id === 'plushies') {
       sfx('squeak_2', 0.65);
       sparkle(217, 86, 6);
@@ -183,7 +196,39 @@ class HouseScene extends Scene {
     }
   }
 
+  wakeUpFromBed() {
+    if (!this.isSleeping) return;
+    this.isSleeping = false;
+    if (this.moo) {
+      this.moo.pos.set(this.wakePos.x, this.wakePos.y);
+      this.moo.dir = 0;
+      this.moo.stop();
+    }
+    if (this.game.sound) this.game.sound.playSfx('success_bell', 0.55);
+    for (let i = 0; i < 6; i++) {
+      this.fx.push(new SparkleFX(this.wakePos.x + random(-10, 10), this.wakePos.y - 16 + random(-8, 8), 'sparkle'));
+    }
+    this.showToast('Good morning, Moo! Feeling super rested!', 2200);
+  }
+
   update() {
+    if (this.isSleeping) {
+      this.sleepTimer++;
+      // Réveil automatique si le joueur appuie sur une touche de déplacement après un court délai
+      if (this.sleepTimer > 15 && (
+        keyIsDown(LEFT_ARROW) || keyIsDown(RIGHT_ARROW) || keyIsDown(UP_ARROW) || keyIsDown(DOWN_ARROW) ||
+        keyIsDown(65) || keyIsDown(68) || keyIsDown(87) || keyIsDown(83) || keyIsDown(81) || keyIsDown(90)
+      )) {
+        this.wakeUpFromBed();
+      }
+      for (const p of this.pets) p.step(this.moo, this.pets, this.obstacles);
+      for (let i = this.fx.length - 1; i >= 0; i--) {
+        this.fx[i].update();
+        if (this.fx[i].isDead) this.fx.splice(i, 1);
+      }
+      return;
+    }
+
     if (this.moo) {
       this.moo.step(this.solids, this.walkBounds);
       if (this.area === 'EXTERIOR' && this.moo.pos.y >= 260 && this.moo.pos.x > 210 && this.moo.pos.x < 270) {
@@ -220,9 +265,9 @@ class HouseScene extends Scene {
     if (this.area === 'EXTERIOR') this.drawExterior(g, assets, font);
     else this.drawBedroom(g, assets, font);
 
-    // Moo et les compagnons triés en profondeur (y)
+    // Moo et les compagnons triés en profondeur (y) — si Moo dort, elle est dessinée sous la couette !
     const actors = this.pets.slice();
-    if (this.moo) actors.push(this.moo);
+    if (this.moo && !this.isSleeping) actors.push(this.moo);
     actors.sort((a, b) => a.pos.y - b.pos.y);
     for (const a of actors) {
       if (a === this.moo) a.show(g, this.game.save ? this.game.save.data.equippedOutfit : null);
@@ -238,7 +283,9 @@ class HouseScene extends Scene {
       for (const o of this.obstacles) o.showDebug(g);
     }
 
-    if (this.promptTrigger) {
+    if (this.isSleeping) {
+      PixelUI.drawTag(g, font, 'Wake up (Space / Move)', 80, 62 + Math.sin(frameCount * 0.1) * 1.2);
+    } else if (this.promptTrigger) {
       PixelUI.drawTag(g, font, this.promptTrigger.title + ' (Space)', this.moo.pos.x, this.moo.pos.y - 38 + Math.sin(frameCount * 0.12) * 1.4);
     }
 
@@ -518,6 +565,38 @@ class HouseScene extends Scene {
     g.fill(92, 64, 76); g.rect(95, 93, 1, 2); g.rect(100, 93, 1, 2);
     g.fill(248, 160, 186); g.rect(97, 96, 2, 1);
 
+    // Si Moo dort : elle est blottie sur son oreiller (yeux fermés col=1, row=0) sous la couette patchwork + Zzz !
+    if (this.isSleeping) {
+      const breath = Math.sin(t * 0.06) * 0.8;
+      const eq = this.game.save ? this.game.save.data.equippedOutfit : null;
+      if (typeof CosmeticCatalog !== 'undefined') {
+        CosmeticCatalog.drawMooWithOutfit(g, assets, eq, 46, Math.round(78 + breath), 1, 0, 1);
+      }
+      // Couette patchwork ramenée par-dessus Moo pour la border bien au chaud !
+      g.fill(107, 75, 91); g.rect(43, Math.round(105 + breath), 74, 37, 2);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          const col = patch[(r + c) % 3];
+          g.fill(col[0], col[1], col[2]);
+          g.rect(44 + c * 14.4, Math.round(106 + breath) + r * 12, 14, 12);
+        }
+      }
+      g.fill(255, 255, 255, 130);
+      for (let c = 0; c < 5; c++) g.rect(46 + c * 14.4, Math.round(108 + breath), 4, 2);
+      // Petits "Zzz" pastel qui s'élèvent doucement de l'oreiller
+      for (let k = 0; k < 3; k++) {
+        const ph = ((t * 0.02 + k * 0.33) % 1);
+        const zx = 68 + k * 5 + Math.sin(t * 0.07 + k) * 2;
+        const zy = 86 - ph * 18;
+        const za = Math.round((1 - Math.abs(ph * 2 - 1)) * 235);
+        g.fill(107, 75, 91, za);
+        g.rect(Math.round(zx), Math.round(zy), 4, 1);
+        g.rect(Math.round(zx) + 2, Math.round(zy) + 1, 1, 1);
+        g.rect(Math.round(zx) + 1, Math.round(zy) + 2, 1, 1);
+        g.rect(Math.round(zx), Math.round(zy) + 3, 4, 1);
+      }
+    }
+
     // ---- Table de chevet + boîte à musique "14•01•05" ----
     this.box(g, 122, 98, 24, 22, [158, 204, 244], 2);
     g.fill(126, 176, 226); g.rect(124, 108, 20, 1);
@@ -675,11 +754,16 @@ class HouseScene extends Scene {
   }
 
   mousePressed(mx, my) {
+    if (this.isSleeping) { this.wakeUpFromBed(); return; }
     if (this.promptTrigger) this.interact(this.promptTrigger.id);
     else if (this.moo) this.moo.setTarget(mx, my);
   }
 
   keyPressed(k, kc) {
+    if (this.isSleeping) {
+      if (k === ' ' || kc === ENTER) this.wakeUpFromBed();
+      return;
+    }
     if ((k === ' ' || kc === ENTER) && this.promptTrigger) this.interact(this.promptTrigger.id);
   }
 }
