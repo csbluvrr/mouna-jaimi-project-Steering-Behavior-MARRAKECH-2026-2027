@@ -11,6 +11,10 @@
  * - 'DIVE'   : pursue() prédictif sur Moo (vise sa position future = pos + vel * T), plus rapide.
  * - après le piqué, retour en 'ESCORT' : il rejoint sa place dans la formation grâce à arrive().
  * Toujours actifs : avoid (cristaux et rochers) + boundaries (arène).
+ *
+ * Règle de jeu : en formation (ESCORT) le feu follet est protégé par un anneau magique (intouchable) ;
+ * il n'est vulnérable que pendant WINDUP / DIVE (1 coup de boomerang suffit). S'il touche Moo,
+ * il ne meurt pas : il rebondit (vitesse opposée) et retourne à sa place dans la formation.
  */
 class FireWisp extends Vehicle {
   constructor(x, y, slot, level = 1) {
@@ -21,7 +25,9 @@ class FireWisp extends Vehicle {
     this.state = 'ESCORT';
     this.stateTimer = 0;
     this.isDead = false;
-    this.spawnFrames = 24;      // Petite animation d'apparition
+    this.spawnFrames = 45;      // Apparition (invulnérable et inoffensif pendant ce temps)
+    this.hp = 1;
+    this.hitCooldown = 0;       // Évite qu'un même boomerang touche plusieurs frames d'affilée
     this.phase = random(TWO_PI);
     this.trail = [];
 
@@ -72,6 +78,35 @@ class FireWisp extends Vehicle {
     return this.evade(this.leaderRef, 8);
   }
 
+  /** Vulnérable seulement quand il attaque (WINDUP / DIVE) : en formation il est protégé. */
+  isVulnerable() {
+    return this.state === 'WINDUP' || this.state === 'DIVE';
+  }
+
+  canBeHit() {
+    return !this.isDead && this.spawnFrames <= 0 && this.hitCooldown <= 0 && this.isVulnerable();
+  }
+
+  /** A touché Moo : rebondit loin d'elle et retourne dans la formation (sans mourir). */
+  bounceOff(fromPos) {
+    const away = createVector(this.pos.x - fromPos.x, this.pos.y - fromPos.y);
+    if (away.magSq() < 0.01) away.set(0, -1);
+    this.setState('ESCORT');
+    this.vel.set(away.x, away.y).setMag(this.maxSpeed * 1.5);
+  }
+
+  /** Coup de boomerang : recul dans la direction du coup ; retourne true si le feu follet s'éteint. */
+  takeHit(dirVel) {
+    this.hp--;
+    this.hitCooldown = 24;
+    if (dirVel && dirVel.magSq() > 0.01) {
+      this.vel.set(dirVel.x, dirVel.y).setMag(this.maxSpeed * 1.4);
+    }
+    if (this.state !== 'ESCORT') this.setState('ESCORT'); // Interrompt son piqué
+    if (this.hp <= 0) this.isDead = true;
+    return this.isDead;
+  }
+
   /** Démarre un piqué (avec télégraphe) sur la proie. */
   startDive() {
     if (this.state !== 'ESCORT') return;
@@ -108,6 +143,7 @@ class FireWisp extends Vehicle {
     this.obstaclesRef = obstacles;
     this.preyRef = prey;
     if (this.spawnFrames > 0) this.spawnFrames--;
+    if (this.hitCooldown > 0) this.hitCooldown--;
     this.computeSlot(leader);
 
     if (this.state === 'WINDUP') {
@@ -138,8 +174,8 @@ class FireWisp extends Vehicle {
   show(g, col) {
     if (this.isDead) return;
     const t = frameCount;
-    const grow = this.spawnFrames > 0 ? 1 - this.spawnFrames / 24 : 1;
-    const flash = this.state === 'WINDUP' && Math.floor(t / 3) % 2 === 0;
+    const grow = this.spawnFrames > 0 ? Math.max(0.35, 1 - this.spawnFrames / 45) : 1;
+    const flash = (this.state === 'WINDUP' || this.hitCooldown > 12) && Math.floor(t / 3) % 2 === 0;
     const c = flash ? [255, 255, 255] : col;
     g.push();
     g.noStroke();
@@ -168,6 +204,14 @@ class FireWisp extends Vehicle {
       g.fill(70, 40, 60);
       g.rect(x - 2, y - 1, 1, 2);
       g.rect(x + 1, y - 1, 1, 2);
+    }
+    // Anneau magique protecteur en formation (intouchable) : petits points qui tournent
+    if (!this.isVulnerable()) {
+      g.fill(255, 250, 220, 190);
+      for (let k = 0; k < 4; k++) {
+        const a = t * 0.12 + this.phase + k * HALF_PI;
+        g.rect(Math.round(x + Math.cos(a) * 9 * grow) - 1, Math.round(y + Math.sin(a) * 9 * grow) - 1, 2, 2);
+      }
     }
     g.pop();
 

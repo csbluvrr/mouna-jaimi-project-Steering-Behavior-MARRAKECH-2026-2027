@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Pix;src:url(pixel.ttf)}
+:root{--ink:#5b4466;--paper:#f6ecd2;--paper2:#fbf5e4;--wood:#b68962;--pink:#d96a96;--gold:#e0a52e}
+*{box-sizing:border-box;margin:0}
+body{width:1861px;height:842px;overflow:hidden;font-family:Pix,monospace;color:var(--ink);background:#000}
+.bg{position:absolute;inset:0;background:url(bg.png);filter:blur(4px) brightness(.62) saturate(.9)}
+.card{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:1080px;height:690px;background:var(--paper);
+ border:6px solid var(--ink);box-shadow:0 0 0 6px var(--wood),0 0 0 12px var(--ink),0 24px 0 6px rgba(0,0,0,.25);padding:22px 30px;image-rendering:pixelated}
+.ribbon{margin:0 auto;width:640px;text-align:center;background:var(--pink);color:#fff8e6;font-size:30px;padding:8px 0 10px;border:4px solid var(--ink);position:relative;letter-spacing:1px}
+.ribbon:before,.ribbon:after{content:"";position:absolute;top:10px;width:46px;height:44px;background:#b9507c;border:4px solid var(--ink);z-index:-1}
+.ribbon:before{left:-40px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,22% 50%)}
+.ribbon:after{right:-40px;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%)}
+.sub{text-align:center;font-size:17px;margin:12px 0 14px;opacity:.85}
+.steps{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:10px;background:var(--paper2);border:3px solid var(--ink);padding:8px 14px;font-size:17px;height:56px}
+.step b{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--gold);color:#fff;border:3px solid var(--ink);font-size:16px}
+.step img{height:26px;image-rendering:pixelated}
+.arrow{font-size:26px;color:var(--pink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{display:flex;gap:14px;border:3px solid var(--ink);padding:10px 12px;background:var(--c);height:150px}
+.game img{width:74px;height:85px;image-rendering:pixelated;align-self:center}
+.game h3{font-size:20px;font-weight:normal;margin-bottom:4px}
+.game p{font-size:15px;line-height:1.35}
+.game p span{color:#9a4a6a}
+.tags{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.tags i{font-style:normal;font-size:12px;background:#fff8;border:2px solid var(--ink);padding:1px 6px}
+.keys{margin:14px auto 0;width:fit-content;background:var(--paper2);border:3px solid var(--ink);padding:8px 16px;display:flex;justify-content:center;gap:16px;font-size:15px;flex-wrap:wrap}
+.k{display:inline-block;min-width:28px;text-align:center;background:#fff;border:3px solid var(--ink);border-bottom-width:6px;padding:1px 6px;margin-right:5px;font-size:14px}
+.foot{position:absolute;left:30px;right:30px;bottom:20px;height:150px;display:flex;align-items:flex-end;justify-content:center}
+.btn{background:#f7d870;border:4px solid var(--ink);border-bottom-width:9px;font-family:Pix;font-size:24px;padding:10px 34px;color:var(--ink)}
+.moo{position:absolute;left:-6px;bottom:-22px;width:122px}
+.bubble{position:absolute;left:128px;bottom:52px;background:#fff;border:4px solid var(--ink);padding:10px 18px;font-size:30px;color:var(--pink);transform:rotate(-4deg)}
+.bubble:after{content:"";position:absolute;left:-14px;bottom:8px;width:22px;height:22px;background:#fff;border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(45deg);border-right:0;border-top:0;border-left:4px solid var(--ink)}
+.spark{position:absolute;width:24px;image-rendering:pixelated}
+
+.peek{position:absolute;left:calc(50% + 540px - 105px);top:230px;width:290px;transform:rotate(14deg);transform-origin:30% 80%;image-rendering:auto;z-index:0}
+.card{z-index:1}
+.hand{position:absolute;left:calc(50% + 540px - 30px);top:388px;width:66px;image-rendering:pixelated;transform:rotate(-8deg);z-index:2}
+.bub2{position:absolute;left:calc(50% + 540px + 70px);top:160px;background:#fff;border:4px solid var(--ink);padding:10px 18px;font-family:Pix;font-size:30px;color:var(--pink);transform:rotate(6deg);z-index:2}
+.bub2:after{content:"";position:absolute;left:28px;bottom:-16px;width:22px;height:22px;background:#fff;border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(45deg)}
+.pop{position:absolute;width:20px;z-index:2;image-rendering:pixelated}
+</style></head><body>
+<div class="bg"></div>
+<img class="peek" src="moo_happy.png">
+<div class="bub2">Have fun!! &#9829;</div>
+<img class="pop" src="star1.png" style="left:calc(50% + 540px + 250px);top:140px"><img class="pop" src="star1.png" style="left:calc(50% + 540px + 40px);top:230px;width:14px">
+<div class="card">
+  <div class="ribbon">WELCOME TO MOO'S FUNFAIR!</div>
+  <div class="sub">Walk around, talk to visitors, and try the 4 game booths.</div>
+  <div class="steps">
+    <div class="step"><b>1</b>Play a mini-game</div><div class="arrow">&#9654;</div>
+    <div class="step"><b>2</b>Earn <img src="star1.png" style="height:22px"> Stars &amp; <img src="ticket.png" style="height:22px"> Tickets</div><div class="arrow">&#9654;</div>
+    <div class="step"><b>3</b><img src="booth_prize.png" style="height:40px">Dress Moo at the Prize Boutique</div>
+  </div>
+  <div class="grid">
+    <div class="game" style="--c:#fbe3ea"><img src="booth_derby.png"><div><h3>1. Bunny Derby</h3>
+      <p><span>Goal:</span> bet on a bunny and cheer it to the finish, or train AI racers in the Barn.</p>
+      <p><span>Win:</span> your bunny finishes 1st.</p>
+      <div class="tags"><i>Path Following</i><i>Raycasts</i><i>Neural Net</i></div></div></div>
+    <div class="game" style="--c:#fdf1c8"><img src="booth_pokemoo.png"><div><h3>2. PokeMoo Feast!</h3>
+      <p><span>Goal:</span> guide Caterpie to eat berries and Scorbunnies.</p>
+      <p><span>Watch out:</span> Gengar is hunting you.</p>
+      <div class="tags"><i>Seek / Arrive</i><i>Leader Follow</i><i>Pursue &amp; Flee</i></div></div></div>
+    <div class="game" style="--c:#e2f2e2"><img src="booth_purins.png"><div><h3>3. Catch the Purins!</h3>
+      <p><span>Goal:</span> herd the Pompompurin flock into the pen.</p>
+      <p><span>Watch out:</span> the Goose scatters them.</p>
+      <div class="tags"><i>Boids (Sep, Align, Coh)</i><i>Flee</i><i>Boundaries</i></div></div></div>
+    <div class="game" style="--c:#ece4f8"><img src="booth_legend.png"><div><h3>4. The Legend of Moo</h3>
+      <p><span>Goal:</span> beat Hua Cheng the Fox Mage in 3 temple arenas.</p>
+      <p><span>Win:</span> survive his orbit attacks and hit back.</p>
+      <div class="tags"><i>Orbit Strafe</i><i>Evade</i><i>Avoid</i><i>Evolving NN</i></div></div></div>
+  </div>
+  <div class="keys">
+    <span><span class="k">WASD</span>move</span><span><span class="k">Shift</span>run</span><span><span class="k">Space</span>talk / enter</span>
+    <span><span class="k">M</span>map</span><span><span class="k">Tab</span>book menu</span><span><span class="k">H</span>see steering vectors</span>
+  </div>
+  <div class="foot"><div class="btn">Let's Explore! (Space)</div></div>
+  <img class="spark" src="star1.png" style="right:30px;top:24px"><img class="spark" src="star1.png" style="left:34px;top:30px">
+</div>
+</body></html>

@@ -433,13 +433,27 @@ class FoxBoss extends Vehicle {
     return true;
   }
 
+  /** Version immédiate (tout d'un coup) de la neuro-évolution : utilisée au démarrage et en mode Debug. */
+  static evolveBrain(parentBrain, playerProfile, generations = 5, popSize = 14, islands = 1) {
+    const it = FoxBoss.evolveBrainSteps(parentBrain, playerProfile, generations, popSize, islands);
+    let r = it.next();
+    while (!r.done) r = it.next();
+    return r.value;
+  }
+
   /**
    * Neuro-évolution réelle entre les niveaux (Algorithme Génétique sur NeuralNetwork) !
-   * Crée une population mutée à partir du cerveau précédent, évalue chaque candidat
-   * sur des scénarios de combat simulés calibrés sur le profil de jeu de Moo (esquive des boomerangs,
-   * maintien de la distance tactique et anticipation de tir), puis conserve le meilleur champion.
+   * - Évalue chaque cerveau sur 12 situations de combat simulées, calibrées sur le profil de jeu de Moo
+   *   (esquive des boomerangs, distance tactique, anticipation de tir, agressivité).
+   * - Stratégie élitiste (1 + popSize) : à chaque génération, popSize copies mutées du meilleur ;
+   *   un mutant ne remplace le meilleur que s'il fait strictement mieux.
+   * - "Îles" (islands) : plusieurs lignées indépendantes partent du même parent (première mutation
+   *   plus forte pour les diversifier) et on garde la meilleure. Une lignée seule reste coincée dans
+   *   un optimum local (esquive parfaite mais distance ignorée) ; plusieurs lignées s'en échappent.
+   * - C'est une fonction GÉNÉRATRICE (function*) : elle rend la main (yield) après chaque génération,
+   *   ce qui permet à FoxScene de l'exécuter petit à petit derrière un écran de chargement animé.
    */
-  static evolveBrain(parentBrain, playerProfile, generations = 5, popSize = 14) {
+  static *evolveBrainSteps(parentBrain, playerProfile, generations = 5, popSize = 14, islands = 1) {
     if (typeof NeuralNetwork === 'undefined') {
       return { brain: null, fitness: 0, history: [] };
     }
@@ -471,8 +485,10 @@ class FoxBoss extends Vehicle {
       });
     }
 
-    const scoreBrain = (nn) => {
+    // terms (optionnel) : détail du score par critère (esquive, distance, visée, agressivité)
+    const scoreBrain = (nn, terms = null) => {
       let fit = 0;
+      const add = (key, v) => { fit += v; if (terms) terms[key] += v; };
       for (let i = 0; i < scenarios.length; i++) {
         const sc = scenarios[i];
         const out = nn.predict(sc.inputs);
@@ -483,55 +499,106 @@ class FoxBoss extends Vehicle {
 
         // 1. Esquive efficace quand un boomerang approche (se décaler du bon côté !)
         if (sc.threatClose) {
+          // Noté sur la DIRECTION unitaire (le jeu normalise la sortie du réseau, seule la direction compte).
+          // Récompenser la norme poussait les sigmoïdes à saturer : le réseau sortait alors la même
+          // direction partout et les mutations n'avaient plus d'effet (piège de saturation).
           const desiredDodge = sc.threatSide > 0.5 ? 1 : -1;
-          fit += Math.max(0, steerY * desiredDodge) * 2.4 + Math.abs(steerX) * 0.8;
-          fit += aggr * 0.7;
+          const sMag = Math.hypot(steerX, steerY);
+          if (sMag > 0.08) add('dodge', Math.max(0, (steerY / sMag) * desiredDodge) * 2.4);
+          add('aggression', aggr * 0.7);
         } else {
-          // 2. Maintien d'une distance tactique optimale (~0.35..0.55)
-          const idealRange = 1 - Math.abs(sc.distNorm - 0.45) * 1.5;
-          fit += Math.max(0, idealRange) * 1.2;
+          // 2. Maintien d'une distance tactique optimale (~0.35..0.55) : on note la DIRECTION choisie
+          //    par le réseau. Composante radiale = produit scalaire (direction de steering · direction vers Moo).
+          //    Trop loin -> récompense s'il se rapproche ; trop près -> s'il s'éloigne ;
+          //    à bonne distance -> s'il tourne autour (composante radiale proche de 0 = orbite).
+          const relX = (sc.inputs[0] * 2 - 1) * 240;
+          const relY = (sc.inputs[1] * 2 - 1) * 140;
+          const relMag = Math.hypot(relX, relY);
+          const steerMag = Math.hypot(steerX, steerY);
+          if (relMag > 1 && steerMag > 0.08) {
+            const radial = (steerX * relX + steerY * relY) / (steerMag * relMag); // -1 (s'éloigne) .. +1 (fonce sur Moo)
+            const wanted = sc.distNorm > 0.55 ? 1 : (sc.distNorm < 0.35 ? -1 : 0);
+            if (wanted !== 0) add('distance', Math.max(0, radial * wanted) * 2.4);
+            else add('distance', (1 - Math.abs(radial)) * 2.4);
+          }
         }
         // 3. Anticipation de visée adaptée à la vitesse de Moo
-        fit += (1 - Math.abs(leadAim - Math.min(0.95, 0.45 + sc.speedNorm * 0.5))) * 1.8;
+        add('aim', (1 - Math.abs(leadAim - Math.min(0.95, 0.45 + sc.speedNorm * 0.5))) * 1.8);
         // 4. Réactivité offensive quand en bonne position
-        fit += aggr * (sc.distNorm < 0.65 ? 1.3 : 0.5);
+        add('aggression', aggr * (sc.distNorm < 0.65 ? 1.3 : 0.5));
       }
       return fit;
     };
 
-    let best = parentBrain
-      ? parentBrain.copy()
-      : new NeuralNetwork(8, 8, 4, { hiddenLayers: 1, activation: 'sigmoid' });
-    let bestFit = scoreBrain(best);
-    const history = [bestFit];
+    const base = parentBrain || new NeuralNetwork(8, 8, 4, { hiddenLayers: 1, activation: 'sigmoid' });
+    const totalSteps = Math.max(1, islands * generations);
+    let step = 0;
+    let champ = null;
+    let champFit = -Infinity;
+    let champHistory = [];
+    const islandFits = [];
 
-    for (let g = 0; g < generations; g++) {
-      let genBest = best;
-      let genBestFit = bestFit;
-      const toDispose = [];
+    for (let isl = 0; isl < islands; isl++) {
+      let best = base.copy();
+      let bestFit = scoreBrain(best);
+      const history = [bestFit];
 
-      for (let p = 0; p < popSize; p++) {
-        const cand = best.copy();
-        cand.mutate(g === 0 ? 0.22 : 0.14);
-        const f = scoreBrain(cand);
-        if (f > genBestFit) {
-          if (genBest !== best) toDispose.push(genBest);
-          genBest = cand;
-          genBestFit = f;
-        } else {
-          toDispose.push(cand);
+      for (let g = 0; g < generations; g++) {
+        let genBest = best;
+        let genBestFit = bestFit;
+        const toDispose = [];
+        // Première génération : mutation plus forte quand il y a plusieurs îles (diversité)
+        const rate = g === 0 ? (islands > 1 ? 0.3 : 0.22) : 0.14;
+
+        for (let p = 0; p < popSize; p++) {
+          const cand = best.copy();
+          cand.mutate(rate);
+          const f = scoreBrain(cand);
+          if (f > genBestFit) {
+            if (genBest !== best) toDispose.push(genBest);
+            genBest = cand;
+            genBestFit = f;
+          } else {
+            toDispose.push(cand);
+          }
         }
+
+        if (genBest !== best) {
+          best.dispose();
+          best = genBest;
+          bestFit = genBestFit;
+        }
+        for (const old of toDispose) old.dispose();
+        history.push(bestFit);
+
+        step++;
+        yield {
+          step,
+          totalSteps,
+          island: isl + 1,
+          islands,
+          generation: g + 1,
+          generations,
+          islandFitness: bestFit,
+          bestFitness: Math.max(champFit, bestFit),
+          islandFits: islandFits.concat([bestFit])
+        };
       }
 
-      if (genBest !== best) {
+      islandFits.push(bestFit);
+      if (bestFit > champFit) {
+        if (champ) champ.dispose();
+        champ = best;
+        champFit = bestFit;
+        champHistory = history;
+      } else {
         best.dispose();
-        best = genBest;
-        bestFit = genBestFit;
       }
-      for (const old of toDispose) old.dispose();
-      history.push(bestFit);
     }
 
-    return { brain: best, fitness: bestFit, history };
+    if (!parentBrain) base.dispose();
+    const terms = { dodge: 0, distance: 0, aim: 0, aggression: 0 };
+    scoreBrain(champ, terms);
+    return { brain: champ, fitness: champFit, history: champHistory, terms, islandFits };
   }
 }

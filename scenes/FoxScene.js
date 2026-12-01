@@ -19,7 +19,7 @@
 class FoxScene extends Scene {
   constructor(game) {
     super(game);
-    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'LEVEL_UP' | 'WIN' | 'LOSE'
+    this.state = 'INTRO'; // 'INTRO' | 'PLAYING' | 'EVOLVING' | 'LEVEL_UP' | 'WIN' | 'LOSE'
     this.seenIntro = false;
 
     this.level = 1;
@@ -314,25 +314,31 @@ class FoxScene extends Scene {
     this.bossPhase = 1;
     this.phaseBanner = null;
     this.wispDiveTimer = 120;
+    this.evo = null; // Abandonne une éventuelle neuro-évolution en cours (restart pendant le chargement)
     this.mooBody = { pos: createVector(this.moo.pos.x, this.moo.pos.y - 14), vel: createVector(0, 0) };
   }
 
-  /** Nombre de feux follets de l'essaim selon le niveau (2 / 3 / 4). */
+  /** Nombre de feux follets de l'essaim selon le niveau (3 / 4 / 5). */
   getWispCount() {
-    return this.level + 1;
+    return this.level + 2;
   }
 
   /** Phase 2 / 3 : le renard invoque (ou complète) son essaim de FireWisp. */
   summonWisps() {
     const want = this.getWispCount();
     this.wispDiveTimer = 150; // Laisse le temps à l'essaim de se mettre en formation
+    this.wispRespawnTimer = 0;
     const used = new Set(this.wisps.map((w) => w.slot));
+    let k = 0;
     for (let slot = 0; slot < want && this.wisps.length < want; slot++) {
       if (used.has(slot)) continue;
-      const w = new FireWisp(this.fox.pos.x + random(-6, 6), this.fox.pos.y + random(-6, 6), slot, this.level);
-      w.vel = p5.Vector.random2D().mult(1.5);
+      // Éclosion en couronne autour du renard, avec une vitesse vers l'extérieur
+      const a = (TWO_PI * k) / want + random(-0.2, 0.2);
+      k++;
+      const w = new FireWisp(this.fox.pos.x + Math.cos(a) * 22, this.fox.pos.y + Math.sin(a) * 22, slot, this.level);
+      w.vel.set(Math.cos(a) * 2.2, Math.sin(a) * 2.2);
       this.wisps.push(w);
-      for (let k = 0; k < 4; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+      for (let s = 0; s < 4; s++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
     }
   }
 
@@ -361,7 +367,7 @@ class FoxScene extends Scene {
     this.game.sound.playSfx('jingle_fox', 0.5);
     if (phase === 2) {
       this.summonWisps();
-      this.phaseBanner = { title: 'PHASE 2 : WISP SWARM!', sub: 'Leader-following flock - they dive at you with pursue()', timer: 130 };
+      this.phaseBanner = { title: 'PHASE 2 : WISP SWARM!', sub: 'Shielded in formation - hit a wisp when it dives at you!', timer: 130 };
     } else if (phase === 3) {
       this.summonWisps();
       if (this.crystals.length === 0) this.raiseCrystals();
@@ -580,6 +586,10 @@ class FoxScene extends Scene {
       if (this.fx[i].isDead) this.fx.splice(i, 1);
     }
 
+    if (this.state === 'EVOLVING') {
+      this.updateEvolution();
+      return;
+    }
     if (this.state !== 'PLAYING') return;
 
     if (this.shootCooldown > 0) this.shootCooldown--;
@@ -633,13 +643,22 @@ class FoxScene extends Scene {
       }
       this.wispDiveTimer = 150 - this.level * 20;
     }
+    // Essaim entièrement détruit : le renard en ré-invoque un ~8 s plus tard (Phases 2 et 3)
+    if (this.bossPhase >= 2 && this.wisps.length === 0) {
+      this.wispRespawnTimer = (this.wispRespawnTimer || 0) + 1;
+      if (this.wispRespawnTimer >= 480) {
+        this.summonWisps();
+        this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 22, 'text', 'WISPS RETURN!', color(255, 200, 140)));
+        this.game.sound.playSfx('jingle_fox', 0.35);
+      }
+    }
     for (let i = this.wisps.length - 1; i >= 0; i--) {
       const w = this.wisps[i];
       w.step(this.fox, this.wisps, this.obstacles, this.mooBody);
-      if (w.spawnFrames <= 0 && p5.Vector.dist(w.pos, this.mooBody.pos) < w.r + 9) {
-        w.isDead = true;
-        this.wisps.splice(i, 1);
-        for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+      // Seul un feu follet en piqué blesse Moo ; il rebondit puis rejoint la formation (il ne meurt pas)
+      if (w.spawnFrames <= 0 && w.state === 'DIVE' && p5.Vector.dist(w.pos, this.mooBody.pos) < w.r + 9) {
+        w.bounceOff(this.mooBody.pos);
+        for (let k = 0; k < 4; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
         if (this.hurtMoo()) return;
       }
     }
@@ -654,14 +673,16 @@ class FoxScene extends Scene {
       }
 
       if (!p.isDead && p.owner === 'moo') {
-        // Le boomerang traverse l'essaim et pulvérise les feux follets
+        // Le boomerang touche un feu follet seulement quand il attaque (WINDUP / DIVE) : 1 coup l'éteint
+        // (en formation, il est protégé par son anneau magique et le boomerang le traverse)
         for (let j = this.wisps.length - 1; j >= 0; j--) {
           const w = this.wisps[j];
-          if (p5.Vector.dist(p.pos, w.pos) < w.r + p.r + 3) {
-            w.isDead = true;
+          if (!w.canBeHit() || p5.Vector.dist(p.pos, w.pos) >= w.r + p.r + 3) continue;
+          const killed = w.takeHit(p.vel);
+          this.game.sound.playSfx('hit_3', 0.55);
+          for (let k = 0; k < 4; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+          if (killed) {
             this.wisps.splice(j, 1);
-            this.game.sound.playSfx('hit_3', 0.55);
-            for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
             this.fx.push(new SparkleFX(w.pos.x, w.pos.y - 10, 'text', 'POOF!', color(255, 236, 160)));
           }
         }
@@ -703,6 +724,121 @@ class FoxScene extends Scene {
     }
   }
 
+  /**
+   * Écran de chargement entre deux niveaux : fait avancer le générateur FoxBoss.evolveBrainSteps
+   * pendant ~10 ms par frame (le jeu reste fluide), puis applique le nouveau cerveau.
+   * L'écran reste au moins 2,5 s pour qu'on ait le temps de le lire.
+   */
+  updateEvolution() {
+    const evo = this.evo;
+    if (!evo) return;
+    evo.frames++;
+    if (!evo.result) {
+      const t0 = performance.now();
+      while (performance.now() - t0 < 10) {
+        const r = evo.iter.next();
+        if (r.done) {
+          evo.result = r.value;
+          break;
+        }
+        evo.progress = r.value;
+        evo.steps.push(r.value); // Historique pour rejouer la progression au rythme de la barre
+      }
+    }
+    if (evo.result && evo.frames >= 150) {
+      const evolved = evo.result;
+      if (this.bossBrain && this.bossBrain !== evolved.brain && typeof this.bossBrain.dispose === 'function') {
+        this.bossBrain.dispose();
+      }
+      this.bossBrain = evolved.brain;
+      if (this.fox) this.fox.brain = this.bossBrain; // La carte LEVEL UP affiche le NOUVEAU cerveau
+      this.bossGen += evo.gensToAdd;
+      this.bossFitness = evolved.fitness;
+      this.lastEvoTerms = evolved.terms;
+      this.evo = null;
+      this.endIdx = 0;
+      this.state = 'LEVEL_UP';
+      this.game.sound.playSfx('success_bell', 0.6);
+    }
+  }
+
+  /** Carte "Hua Cheng évolue..." : barre de progression, île / génération en cours et fitness de chaque île. */
+  drawEvolvingCard(g) {
+    const evo = this.evo;
+    if (!evo) return;
+    const font = this.game.assets.font;
+    const nextCfg = this.getLevelConfig(this.level + 1);
+    const pr = evo.progress;
+    const realFrac = evo.result ? 1 : (pr ? pr.step / pr.totalSteps : 0);
+    const shown = Math.min(realFrac, evo.frames / 150);
+
+    g.push();
+    g.noStroke();
+    g.fill(26, 20, 32, 170);
+    g.rect(0, 0, 480, 272);
+    g.pop();
+
+    PixelUI.panel(g, 66, 36, 348, 198, g.color(250, 242, 212));
+    PixelUI.ribbon(g, font, 240, 34, 214, 'LEVEL ' + this.level + ' CLEARED!', g.color(...nextCfg.badgeCol));
+    const dots = '.'.repeat(1 + (Math.floor(frameCount / 20) % 3));
+    PixelUI.txt(g, font, 'Hua Cheng is evolving his neural network' + dots, 240, 58, g.color(92, 62, 78), CENTER, 8.6);
+    PixelUI.txt(g, font, 'Genetic algorithm trained on YOUR playstyle', 240, 73, g.color(134, 92, 102), CENTER, 7.2);
+
+    // Barre de progression
+    g.push();
+    g.noStroke();
+    g.fill(107, 75, 91);
+    g.rect(92, 89, 296, 12, 4);
+    g.fill(232, 220, 196);
+    g.rect(93, 90, 294, 10, 3);
+    g.fill(...nextCfg.badgeCol);
+    g.rect(93, 90, Math.round(294 * shown), 10, 3);
+    g.fill(255, 255, 255, 90);
+    g.rect(93, 90, Math.round(294 * shown), 3, 3);
+    g.pop();
+    PixelUI.txt(g, font, Math.round(shown * 100) + '%', 240, 90, g.color(82, 54, 68), CENTER, 6.6);
+
+    // Détails rejoués au rythme de la barre : on affiche l'étape (île, génération) correspondant au %
+    const total = pr ? pr.totalSteps : 1;
+    const shownIdx = Math.min(evo.steps.length, Math.floor(shown * total));
+    const snap = shownIdx > 0 ? evo.steps[shownIdx - 1] : null;
+    const isl = snap ? snap.island : 1;
+    const gen = snap ? snap.generation : 0;
+    const tested = snap ? snap.step * 40 : 0;
+    PixelUI.txt(g, font, 'Island ' + isl + ' / 6   •   Generation ' + gen + ' / ' + evo.gensToAdd + '   •   ' + tested + ' brains tested', 240, 108, g.color(82, 54, 68), CENTER, 7);
+    PixelUI.txt(g, font, 'Best fitness so far: ' + (snap ? snap.bestFitness.toFixed(1) : '...'), 240, 122, g.color(72, 126, 82), CENTER, 7.4);
+
+    // Une barre par île (lignée indépendante) : la plus haute devient le nouveau cerveau (dorée à 100 %)
+    const fits = snap ? snap.islandFits : [];
+    const finalFits = evo.result ? evo.result.islandFits : fits;
+    const lo = finalFits.length ? Math.min(...finalFits) - 4 : 0;
+    const hi = finalFits.length ? Math.max(...finalFits) : 1;
+    const done = shown >= 1 && evo.result;
+    const champIdx = done ? finalFits.indexOf(hi) : -1;
+    g.push();
+    g.noStroke();
+    for (let i = 0; i < 6; i++) {
+      const bx = 128 + i * 40;
+      const f = fits[i];
+      g.fill(107, 75, 91, 70);
+      g.rect(bx, 144, 24, 48, 2);
+      if (f !== undefined) {
+        const h = Math.max(4, Math.round(((f - lo) / Math.max(1, hi - lo)) * 46));
+        const running = !done && i === isl - 1;
+        if (i === champIdx) g.fill(255, 206, 92);
+        else g.fill(nextCfg.badgeCol[0], nextCfg.badgeCol[1], nextCfg.badgeCol[2], running ? 150 + Math.round(Math.sin(frameCount * 0.2) * 60) : 255);
+        g.rect(bx, 192 - h, 24, h, 2);
+      }
+    }
+    g.pop();
+    if (done) PixelUI.txt(g, font, 'Best island wins: I' + (champIdx + 1), 240, 132, g.color(176, 120, 40), CENTER, 6.6);
+    for (let i = 0; i < 6; i++) {
+      PixelUI.txt(g, font, 'I' + (i + 1), 140 + i * 40, 194, g.color(134, 92, 102), CENTER, 6);
+    }
+    const p = evo.profile;
+    PixelUI.txt(g, font, 'Your style: speed ' + p.avgSpeed.toFixed(1) + '  •  jumps ' + (p.jumpRate * 60).toFixed(1) + '/min  •  avg x ' + Math.round(p.avgX), 240, 210, g.color(134, 92, 102), CENTER, 6.6);
+  }
+
   /** Gère la victoire sur un niveau : neuro-évolution du boss pour le niveau suivant ou victoire finale ! */
   handleLevelWin() {
     this.game.sound.playSfx('success_bell', 0.95);
@@ -734,15 +870,18 @@ class FoxScene extends Scene {
       this.prevBossGen = this.bossGen;
       this.prevBossFitness = this.bossFitness;
 
-      const evolved = FoxBoss.evolveBrain(this.bossBrain, profile, gensToAdd, 14);
-      if (this.bossBrain && this.bossBrain !== evolved.brain && typeof this.bossBrain.dispose === 'function') {
-        this.bossBrain.dispose();
-      }
-      this.bossBrain = evolved.brain;
-      this.bossGen += gensToAdd;
-      this.bossFitness = evolved.fitness;
-      this.endIdx = 0;
-      this.state = 'LEVEL_UP';
+      // Neuro-évolution par "îles" (6 lignées x 40 mutants par génération), exécutée petit à petit
+      // derrière un écran de chargement (voir updateEvolution / drawEvolvingCard)
+      this.evo = {
+        iter: FoxBoss.evolveBrainSteps(this.bossBrain, profile, gensToAdd, 40, 6),
+        gensToAdd,
+        profile,
+        progress: null,
+        steps: [],
+        result: null,
+        frames: 0
+      };
+      this.state = 'EVOLVING';
     } else {
       this.finishDuel(true);
     }
@@ -845,6 +984,7 @@ class FoxScene extends Scene {
     }
 
     if (this.state === 'INTRO') this.drawIntroCard(g);
+    else if (this.state === 'EVOLVING') { PixelUI.flushLayer(g); this.drawEvolvingCard(g); }
     else if (this.state === 'LEVEL_UP') { PixelUI.flushLayer(g); this.drawLevelUpCard(g); }
     else if (this.state === 'WIN' || this.state === 'LOSE') { PixelUI.flushLayer(g); this.drawEndCard(g); }
   }
@@ -1548,7 +1688,7 @@ class FoxScene extends Scene {
       stars: won ? this.earnedStars : (this.earnedStars > 0 ? this.earnedStars : null),
       lines: won
         ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted Hua Cheng the Fox Mage (Gen ' + this.bossGen + ')!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
-        : ['Hua Cheng the Fox Mage (Gen ' + this.bossGen + ') adapted fast!', this.bossPhase >= 3 ? 'Tip: when Hua Cheng hides, run or jump to flank him!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
+        : ['Hua Cheng the Fox Mage (Gen ' + this.bossGen + ') adapted fast!', this.bossPhase >= 3 ? 'Tip: when Hua Cheng hides, run or jump to flank him!' : 'Tip: hit a wisp when it flashes and dives at you!'],
       tickets: this.earnedTickets,
       labels: [won ? 'Play Again' : 'Retry Lv.' + this.level, 'Back to Fair'],
       selIdx: this.endIdx
