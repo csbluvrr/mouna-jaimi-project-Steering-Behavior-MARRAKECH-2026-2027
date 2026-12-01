@@ -37,7 +37,7 @@ class HouseScene extends Scene {
     this.toastUntil = 0;
     this.claimedSecretGift = Boolean(this.game.save && this.game.save.data && this.game.save.data.secretRoomGift);
     this.enterArea(data && data.area === 'ROOM' ? 'ROOM' : 'EXTERIOR', 'from_fair');
-    if (this.game.sound) this.game.sound.playMusic('hub');
+    if (this.game.sound) this.game.sound.playMusic('house');
     this.showToast("Secret unlocked: Welcome to Moo's House!", 3200);
   }
 
