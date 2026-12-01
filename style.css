@@ -118,14 +118,37 @@ body.in-game #fullscreen-btn {
 }
 
 .wish-card {
-  width: min(380px, 88vw);
-  background: #faf2d4;
-  border: 4px solid #6b4b5b;
-  box-shadow: inset 0 0 0 3px #b68962, 0 8px 0 rgba(54, 34, 48, 0.45);
-  padding: 14px 16px 16px;
+  position: relative;
+  width: min(520px, 92vw);
+  max-height: 92vh;
+  overflow: hidden;
+  background: url("assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/8 Shop/1.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  padding: clamp(50px, 11vh, 72px) clamp(62px, 14.5%, 88px) clamp(42px, 8.5vh, 62px);
+  box-sizing: border-box;
   font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   color: #6b4b5b;
   text-align: center;
+  filter: drop-shadow(0 12px 18px rgba(42, 24, 38, 0.45));
+  animation: welcomePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-ribbon-wrap {
+  width: min(320px, 92%);
+  margin: 0 auto 8px;
+}
+
+.modal-ribbon-text {
+  font-size: clamp(11px, 1.35vw, 13.5px);
+}
+
+.modal-cta-sm {
+  font-size: 13px;
+  padding: 6px 18px;
+}
+
+.modal-cta-alt {
+  background: linear-gradient(180deg, #fff8e4 0%, #ebd9b4 100%);
 }
 
 .wish-header {
@@ -141,9 +164,10 @@ body.in-game #fullscreen-btn {
 
 .wish-sub {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.38;
   font-weight: 700;
-  color: #6b4b5b;
+  color: #5d3e4e;
 }
 
 #wish-input {
@@ -151,11 +175,12 @@ body.in-game #fullscreen-btn {
   box-sizing: border-box;
   padding: 8px 10px;
   font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #523442;
-  background: #fffdf4;
-  border: 3px solid #6b4b5b;
+  background: rgba(255, 253, 244, 0.94);
+  border: 2.5px solid #6b4b5b;
+  border-radius: 8px;
   outline: none;
   margin-bottom: 12px;
 }
@@ -195,11 +220,7 @@ body.in-game #controls-btn {
 }
 
 .controls-card {
-  width: min(410px, 90vw);
-}
-
-.controls-card .wish-header {
-  background: #bd757e;
+  width: min(580px, 94vw);
 }
 
 .controls-list {
@@ -207,7 +228,7 @@ body.in-game #controls-btn {
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .controls-row {
@@ -215,9 +236,10 @@ body.in-game #controls-btn {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 8px;
-  background: #fffdf4;
-  border: 2px solid #d4b894;
+  padding: 5px 9px;
+  background: rgba(255, 253, 244, 0.9);
+  border: 2px solid #c9a788;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   color: #5a3c4a;
@@ -225,9 +247,10 @@ body.in-game #controls-btn {
 
 .controls-key {
   flex-shrink: 0;
-  padding: 2px 6px;
+  padding: 2px 7px;
   background: #f3e4b2;
   border: 2px solid #6b4b5b;
+  border-radius: 5px;
   color: #6b4b5b;
   font-size: 11px;
   font-weight: 800;
@@ -592,25 +615,28 @@ body.in-game #controls-btn {
 }
 
 .bi-card {
-  width: min(760px, 94vw);
-  max-height: 90vh;
+  width: min(840px, 95vw);
+  max-height: 92vh;
   overflow-y: auto;
-  background: #faf2d4;
-  border: 4px solid #6b4b5b;
-  box-shadow: inset 0 0 0 3px #b68962, 0 8px 0 rgba(54, 34, 48, 0.45);
-  padding: 12px 16px 14px;
+  background: url("assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/8 Shop/1.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  padding: clamp(50px, 10vh, 72px) clamp(68px, 14%, 118px) clamp(42px, 8vh, 64px);
+  box-sizing: border-box;
   font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   color: #523442;
+  filter: drop-shadow(0 12px 18px rgba(42, 24, 38, 0.48));
+  animation: welcomePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bi-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #bd757e;
+  background: linear-gradient(180deg, #d88392 0%, #bd6b7a 100%);
   color: #fffcee;
-  padding: 6px 10px;
-  border: 2px solid #6b4b5b;
+  padding: 6px 12px;
+  border: 2.5px solid #6b4b5b;
+  border-radius: 999px;
   margin-bottom: 10px;
   font-weight: 800;
   font-size: 13px;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moo's Funfair</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=20261201af" />
+  <link rel="stylesheet" href="style.css?v=20261201ag" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -84,22 +84,28 @@
   </div>
   <div id="wish-modal" aria-hidden="true">
     <div class="wish-card">
-      <div class="wish-header">WISHING FOUNTAIN</div>
+      <div class="welcome-ribbon-wrap modal-ribbon-wrap">
+        <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
+        <span class="welcome-ribbon-text modal-ribbon-text">WISHING FOUNTAIN</span>
+      </div>
       <p class="wish-sub">Type your secret wish and toss a lucky sparkle into the water:</p>
       <input id="wish-input" type="text" maxlength="64" placeholder="I wish for..." autocomplete="off" />
       <div class="wish-actions">
-        <button id="wish-submit" class="hud-pill hud-pill-sm" type="button">Toss Wish! (Enter)</button>
-        <button id="wish-cancel" class="hud-pill hud-pill-sm" type="button">Cancel (Esc)</button>
+        <button id="wish-submit" class="welcome-cta modal-cta-sm" type="button">Toss Wish! (Enter)</button>
+        <button id="wish-cancel" class="welcome-cta modal-cta-sm modal-cta-alt" type="button">Cancel (Esc)</button>
       </div>
     </div>
   </div>
   <div id="controls-modal" aria-hidden="true">
     <div class="wish-card controls-card">
-      <div id="controls-title" class="wish-header">GAME CONTROLS</div>
+      <div class="welcome-ribbon-wrap modal-ribbon-wrap">
+        <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
+        <span id="controls-title" class="welcome-ribbon-text modal-ribbon-text">GAME CONTROLS</span>
+      </div>
       <p id="controls-goal" class="wish-sub"></p>
       <div id="controls-list" class="controls-list"></div>
       <div class="wish-actions">
-        <button id="controls-close" class="hud-pill hud-pill-sm" type="button">Got it! (Esc)</button>
+        <button id="controls-close" class="welcome-cta modal-cta-sm" type="button">Got it! (Esc)</button>
       </div>
     </div>
   </div>
