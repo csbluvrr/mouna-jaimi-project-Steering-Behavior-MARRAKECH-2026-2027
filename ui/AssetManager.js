@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261201a';
+const ASSET_VER = 'v=20261201b';
 
 class AssetManager {
   constructor() {
