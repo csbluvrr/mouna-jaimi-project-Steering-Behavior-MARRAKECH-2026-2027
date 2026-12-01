@@ -16,6 +16,7 @@ class PauseMenu {
     this.animFrame = 0;
     this.pageIdx = 0;      // 0..3
     this.selectedIdx = 0;  // Bouton surligné dans la page courante
+    this.selectedGameId = 'derby'; // Jeu affiché dans la page GAME RULES (Page 1)
 
     // État de l'animation de page qui tourne
     this.flipFrom = 0;
@@ -252,15 +253,26 @@ class PauseMenu {
         { id: 'ducklings', label: 'Catch the Purins!' },
         { id: 'fox',       label: 'Legend of Moo' }
       ];
-      return games.map((gm, i) => ({
+      const btns = games.map((gm, i) => ({
         label: gm.label,
         gameId: gm.id,
-        action: () => this.close(() => this.game.scenes.switchTo(gm.id, { fromBooth: gm.id })),
+        action: () => { this.selectedGameId = gm.id; },
         x: lp.x + 6,
         y: lp.y + 32 + i * 32,
         w: lp.w - 12,
         h: 25
       }));
+      const activeId = this.selectedGameId || 'derby';
+      btns.push({
+        label: 'PLAY GAME',
+        isPlayBtn: true,
+        action: () => this.close(() => this.game.scenes.switchTo(activeId, { fromBooth: activeId })),
+        x: rp.x + 8,
+        y: rp.y + 138,
+        w: rp.w - 16,
+        h: 24
+      });
+      return btns;
     }
 
     if (pageIdx === 2) {
@@ -689,13 +701,14 @@ class PauseMenu {
         }
       });
     } else if (idx === 1) {
-      // PAGE 1 GAUCHE : Liste des 4 mini-jeux cliquables
+      // PAGE 1 GAUCHE : Liste des 4 mini-jeux (clic -> affiche les règles à droite)
       this.drawPageHeader(g, font, 'MINI-GAMES', lp);
       const buttons = this.getPageButtons(1, m);
       buttons.forEach((b, i) => {
+        if (b.isPlayBtn) return;
         const hov = PixelUI.pointInRect(mx, my, b);
         if (hov) this.selectedIdx = i;
-        this.drawBookButton(g, font, b, i === this.selectedIdx);
+        this.drawBookButton(g, font, b, b.gameId === this.selectedGameId || hov);
       });
     } else if (idx === 2) {
       // PAGE 2 GAUCHE : Réglages (Sky, Fullscreen, Son, Debug)
@@ -735,24 +748,82 @@ class PauseMenu {
         this.drawBookButton(g, font, b, i === this.selectedIdx);
       });
     } else if (idx === 1) {
-      // PAGE 1 DROITE : Section RÈGLES DES JEUX + Étoiles
+      // PAGE 1 DROITE : Règles détaillées du jeu sélectionné + bouton PLAY GAME en bas !
       this.drawPageHeader(g, font, 'GAME RULES', rp);
-      // Un bloc par jeu : nom + étoiles gagnées (icônes pixel) + règle courte
-      const rulesList = [
-        { id: 'derby',     name: 'Bunny Derby',  t: 'Bet & race the AI bunnies' },
-        { id: 'snake',     name: 'PokeMoo',      t: 'Eat Scorbunnies, dodge Gengar' },
-        { id: 'ducklings', name: 'Purins',       t: 'Shoo them into the farm' },
-        { id: 'fox',       name: 'Legend',       t: 'Jump & boomerang the fox' }
-      ];
-      rulesList.forEach((r, i) => {
-        const y0 = rp.y + 28 + i * 29;
-        const st = (save.stars && save.stars[r.id]) || 0;
-        PixelUI.txt(g, font, r.name, rp.x + 8, y0, roseInk, LEFT, 7.5, 66);
-        for (let s = 0; s < 3; s++) PixelUI.drawStar(g, rp.x + rp.w - 40 + s * 11, y0 + 1, s < st, 1);
-        PixelUI.txt(g, font, r.t, rp.x + 8, y0 + 12, ink, LEFT, 7, rp.w - 14);
+      const rulesByGame = {
+        derby: {
+          title: 'Bunny Derby',
+          lines: [
+            'Pick a bunny & cheer them',
+            'around the circuit!',
+            'Or train neural-net AI',
+            'bunnies in Training Barn.',
+            'Controls: Click / Space'
+          ]
+        },
+        snake: {
+          title: 'PokeMoo Feast!!',
+          lines: [
+            'Guide your growing',
+            'Caterpie to eat berries',
+            '& Scorbunnies!',
+            'Dodge Gengar & walls.',
+            'Controls: Mouse / Arrows'
+          ]
+        },
+        ducklings: {
+          title: 'Catch the Purins!',
+          lines: [
+            'Herd the flocking',
+            'Pompompurins safely',
+            'into the cozy farm pen!',
+            'Watch out for Grumpy Goose.',
+            'Controls: WASD / Arrows'
+          ]
+        },
+        fox: {
+          title: 'Legend of Moo',
+          lines: [
+            'Battle the AI Fox across',
+            '3 temple stages!',
+            'Dodge shots, grab hearts',
+            '& strike with boomerang.',
+            'Move: WASD | Throw: Space'
+          ]
+        }
+      };
+      const gid = this.selectedGameId || 'derby';
+      const info = rulesByGame[gid] || rulesByGame.derby;
+      const st = (save.stars && save.stars[gid]) || 0;
+
+      // Titre du jeu + étoiles gagnées
+      PixelUI.txt(g, font, info.title, rp.x + 8, rp.y + 30, roseInk, LEFT, 8.5, rp.w - 46);
+      for (let s = 0; s < 3; s++) {
+        PixelUI.drawStar(g, rp.x + rp.w - 36 + s * 10, rp.y + 32, s < st, 0.95);
+      }
+
+      // Ligne séparatrice douce
+      g.push();
+      g.stroke(182, 132, 106, 150);
+      g.strokeWeight(1);
+      g.line(rp.x + 8, rp.y + 44, rp.x + rp.w - 8, rp.y + 44);
+      g.pop();
+
+      // Règles détaillées du jeu sélectionné
+      info.lines.forEach((ln, li) => {
+        const isCtrl = li === info.lines.length - 1;
+        PixelUI.txt(g, font, ln, rp.x + 8, rp.y + 52 + li * 15, isCtrl ? roseInk : ink, LEFT, isCtrl ? 7 : 7.5, rp.w - 14);
       });
-      PixelUI.txt(g, font, 'Win tickets, then shop at', rp.x + 8, rp.y + 146, roseInk, LEFT, 7, rp.w - 14);
-      PixelUI.txt(g, font, 'the Prize Boutique!', rp.x + 8, rp.y + 157, ink, LEFT, 7, rp.w - 14);
+
+      // Bouton PLAY GAME en bas de la page de règles
+      const buttons = this.getPageButtons(1, m);
+      const playBtn = buttons.find((b) => b.isPlayBtn);
+      if (playBtn) {
+        const playIdx = buttons.indexOf(playBtn);
+        const hov = PixelUI.pointInRect(mx, my, playBtn);
+        if (hov) this.selectedIdx = playIdx;
+        this.drawBookButton(g, font, playBtn, hov || this.selectedIdx === playIdx);
+      }
     } else if (idx === 2) {
       // PAGE 2 DROITE : Légende visuelle illustrée des Steering Behaviors (icônes & flèches)
       this.drawPageHeader(g, font, 'STEERING AI', rp);
