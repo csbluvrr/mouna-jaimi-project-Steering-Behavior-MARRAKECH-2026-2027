@@ -267,9 +267,9 @@ class HubScene extends Scene {
         name: 'The Merchant', guestFile: 'merchant_idle', guestW: 32, guestH: 36, guestFrames: 4,
         stationary: true, portrait: 'portrait_merchant', emote: 'Star',
         dialogue: {
-          text: "Got somethin' that might interest ya, strangah! What're ya buyin'?",
+          text: "Got somethin' that might interest ya, stranger! What're ya buyin'?",
           choices: [
-            { label: '1. Open the Prize Boutique!', reply: "Heh heh heh... Thank ya, strangah!", action: 'open_prize' },
+            { label: '1. Open the Prize Boutique!', reply: "Heh heh heh... Thank ya, stranger!", action: 'open_prize' },
             { label: '2. Got any rare items?', reply: "Only the finest hats, glasses & scarves in the fair! Heh heh heh..." }
           ]
         }
