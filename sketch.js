@@ -403,8 +403,8 @@ function setupFullscreenButton() {
       }
     }
 
-    // Touche ? : affiche/masque les contrôles dans un mini-jeu
-    if (e.key === '?' && !e.repeat) {
+    // Touche C : affiche/masque les contrôles dans un mini-jeu
+    if ((e.key === 'c' || e.key === 'C') && !e.repeat) {
       const tag = e.target && e.target.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
         const curName = game.scenes ? game.scenes.currentName : null;
