@@ -12,107 +12,125 @@ class PhotoBooth {
     this.open = false;
 
     // Liste des 17 personnages nommés (pas les villageois aléatoires)
+    // hatY / eyeY / mustacheY / faceX / propScale calibrés sur la vraie bounding-box de chaque sprite !
     this.characters = [
       {
         id: 'zaynab', name: 'Zaynab', tag: 'Bestie',
         sheet: 'characters/npcs/guests/zaynab_sheet.png', w: 32, h: 36,
         idleCol: 3, idleRow: 0, poseCol: 3, poseRow: 3, scale: 3,
+        hatY: -39, eyeY: -17, mustacheY: -5, faceX: 0, propScale: 0.95,
         captions: ['Besties at Moo\'s Fair!! ♥', 'Say less, strike a pose!', 'Next stop: Kuromi farm!']
       },
       {
         id: 'leon', name: 'Leon S. Kennedy', tag: 'RE4',
         sheet: 'characters/npcs/guests/leon_sheet.png', w: 32, h: 36,
         idleCol: 3, idleRow: 0, poseCol: 3, poseRow: 3, scale: 3,
+        hatY: -39, eyeY: -17, mustacheY: -5, faceX: 0, propScale: 0.95,
         captions: ['No Ganados, just vibes.', 'Where\'s everyone going? Photo booth!', 'Backflipping into frame!']
       },
       {
         id: 'merchant', name: 'The Merchant', tag: 'Shopkeep',
         sheet: 'characters/npcs/guests/merchant_idle.png', w: 32, h: 36,
         idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3,
+        hatY: -41, eyeY: -18, mustacheY: -6, faceX: 0, propScale: 0.95,
         captions: ['Say cheese, stranger! Heh heh...', 'Got a rare pic for ya, stranger!', 'Heh heh heh... Thank ya!']
       },
       {
         id: 'chopper', name: 'Chopper', tag: 'One Piece',
         sheet: 'characters/npcs/guests/chopper_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -19, eyeY: 5, mustacheY: 15, faceX: 0, propScale: 0.88,
         captions: ['COTTON CANDY SELFIE!!', 'Calling me cute won\'t make me happy~!', 'Best doctor at the fair!']
       },
       {
         id: 'luffy', name: 'Luffy', tag: 'One Piece',
         sheet: 'characters/npcs/guests/luffy_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
         captions: ['Shishishi! Where\'s the meat?!', 'King of the Photo Booth!!', 'Sugoi!! Take another one!']
       },
       {
         id: 'zoro', name: 'Zoro', tag: 'One Piece',
         sheet: 'characters/npcs/guests/zoro_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
         captions: ['Wait... how\'d I get in this photo?', 'Which way is the Sunny?!', 'I\'m NOT lost. Say cheese.']
       },
       {
         id: 'law', name: 'Law', tag: 'One Piece',
         sheet: 'characters/npcs/guests/law_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.92,
         captions: ['Don\'t tell Straw Hat I smiled.', 'ROOM: Photo Shambles!', 'Hmph... Nice framing, Moo.']
       },
       {
         id: 'perona', name: 'Perona', tag: 'One Piece',
         sheet: 'characters/npcs/guests/perona_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -36, eyeY: -11, mustacheY: 0, faceX: 0, propScale: 0.92,
         captions: ['Horohorohoro! Too cute!', 'Almost as cute as my Hollows!', 'Pastel princesses! ♥']
       },
       {
         id: 'kris', name: 'Kris', tag: 'Deltarune',
         sheet: 'characters/npcs/guests/kris_walk.png', w: 32, h: 36,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3,
+        hatY: -41, eyeY: -18, mustacheY: -7, faceX: 0, propScale: 0.92,
         captions: ['* (Kris struck a mysterious pose.)', '* (You feel filled with photogenic power.)', '* (Kris holds up a peace sign.)']
       },
       {
         id: 'ralsei', name: 'Ralsei', tag: 'Deltarune',
         sheet: 'characters/npcs/guests/ralsei_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -36, eyeY: -10, mustacheY: 1, faceX: 0, propScale: 0.92,
         captions: ['Say cheese, Moo! ♥', 'Let\'s bake a cake after this!', 'Fluffy boys & bunnies!']
       },
       {
         id: 'susie', name: 'Susie', tag: 'Deltarune',
         sheet: 'characters/npcs/guests/susie_walk.png', w: 32, h: 34,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3,
+        hatY: -38, eyeY: -15, mustacheY: -3, faceX: 0, propScale: 0.95,
         captions: ['Heh, we look AWESOME!', 'Make a scary face! ...or cute.', 'Fun Gang + Moo = unbeatable!']
       },
       {
         id: 'link', name: 'Link', tag: 'Hyrule',
         sheet: 'characters/npcs/guests/link_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -9, mustacheY: 2, faceX: 0, propScale: 0.92,
         captions: ['HYAAH! *peace sign*', 'Hup! Hut-hut! ★', '... *silently holds up boomerang*']
       },
       {
         id: 'niko', name: 'Niko', tag: 'OneShot',
         sheet: 'characters/npcs/guests/niko_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.92,
         captions: ['Brighter than my Sun! ★', 'Pancakes after this, Moo?', 'Whoa, the flash is so bright!']
       },
       {
         id: 'knight', name: 'The Knight', tag: 'Hallownest',
         sheet: 'characters/npcs/guests/knight_walk.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1,
+        hatY: -31, eyeY: -8, mustacheY: 3, faceX: 0, propScale: 0.9,
         captions: ['... ♥', '*quietly tilts tiny horns*', 'No voice to say cheese.']
       },
       {
         id: 'wei_ying', name: 'Wei Ying', tag: 'MDZS Bunny',
         sheet: 'characters/animals/bunnies/bunny_wei_ying.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 4, scale: 3.3,
+        hatY: -24, eyeY: -1, mustacheY: 9, faceX: 0, propScale: 0.8,
         captions: ['Lan Zhan! Smile for the camera!', '*Binky hop!* Best bunny pic!', 'Red ribbon club!! ♥']
       },
       {
         id: 'lan_zhan', name: 'Lan Zhan', tag: 'MDZS Bunny',
         sheet: 'characters/animals/bunnies/bunny_lan_zhan.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 4, scale: 3.3,
+        hatY: -24, eyeY: -1, mustacheY: 9, faceX: 0, propScale: 0.8,
         captions: ['...Mn.', '*Quietly poses beside Moo.*', 'Gusu Lan approves this photo.']
       },
       {
         id: 'hua_cheng', name: 'Hua Cheng', tag: 'Fox Mage',
         sheet: 'characters/animals/fox/fox_new_sheet.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.2,
+        hatY: 9, eyeY: 20, mustacheY: 28, faceX: 5, propScale: 0.78,
         captions: ['Even a Fox Mage loves a selfie.', 'Truce for a silly photo, Moo!', 'Watch out for the fire sparkles!']
       }
     ];
@@ -641,14 +659,14 @@ class PhotoBooth {
       ctx.drawImage(this.mooBuf.canvas, -drawW / 2, -drawH / 2 - 6, drawW, drawH);
     }
 
-    // Accessoires rigolos par-dessus Moo selon la pose !
-    if (poseId === 'shades') this.drawDealWithItShades(ctx, 0, -6, 1.0);
+    // Accessoires cartoon bien calés sur la tête et le visage de Moo !
+    if (poseId === 'shades') this.drawDealWithItShades(ctx, 0, -2, 0.96);
     if (poseId === 'mustache') {
-      this.drawPartyHat(ctx, 0, -56, '#ff8fb1', '#ffe58f');
-      this.drawPixelMustache(ctx, 0, 12, 1.0);
+      this.drawPartyHat(ctx, 0, -21, '#ff85b3', '#ffe58f', '#fff6b8', 0.92, -0.14);
+      this.drawPixelMustache(ctx, 0, 9, 0.95);
     }
     if (poseId === 'tilt') {
-      this.drawRosyCheeks(ctx, 0, 6);
+      this.drawRosyCheeks(ctx, 0, 5);
     }
     ctx.restore();
   }
@@ -670,13 +688,15 @@ class PhotoBooth {
       ctx.drawImage(img.canvas, -drawW / 2, -drawH / 2 + 4, drawW, drawH);
     }
 
-    if (poseId === 'shades') this.drawDealWithItShades(ctx, 0, -10, 0.95);
+    const fx = ch.faceX || 0;
+    const ps = ch.propScale || 0.92;
+    if (poseId === 'shades') this.drawDealWithItShades(ctx, fx, ch.eyeY, ps);
     if (poseId === 'mustache') {
-      this.drawPartyHat(ctx, 0, -52, '#9ce0c8', '#ff9ec4');
-      this.drawPixelMustache(ctx, 0, 8, 0.95);
+      this.drawPartyHat(ctx, fx, ch.hatY, '#84dec0', '#ff9ec4', '#ffe58f', ps, 0.14);
+      this.drawPixelMustache(ctx, fx, ch.mustacheY, ps);
     }
     if (poseId === 'tilt') {
-      this.drawRosyCheeks(ctx, 0, 4);
+      this.drawRosyCheeks(ctx, fx, ch.mustacheY - 2);
     }
     ctx.restore();
   }
@@ -827,45 +847,142 @@ class PhotoBooth {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(s, s);
-    ctx.fillStyle = '#1b1620';
-    ctx.fillRect(-20, -4, 40, 4);
-    ctx.fillRect(-18, 0, 14, 7);
-    ctx.fillRect(4, 0, 14, 7);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-14, 1, 4, 2);
-    ctx.fillRect(8, 1, 4, 2);
+    ctx.imageSmoothingEnabled = true;
+
+    // Monture cartoon épaisse arrondie
+    ctx.fillStyle = '#241828';
+    ctx.beginPath();
+    ctx.roundRect(-24, -6, 21, 13, 4);
+    ctx.roundRect(3, -6, 21, 13, 4);
+    ctx.roundRect(-5, -4, 10, 4, 2);
+    ctx.fill();
+
+    // Verres teintés + reflets cartoon blancs obliques
+    ctx.fillStyle = '#3d3354';
+    ctx.beginPath();
+    ctx.roundRect(-21, -3, 15, 7, 2);
+    ctx.roundRect(6, -3, 15, 7, 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-18, 2); ctx.lineTo(-13, -2);
+    ctx.moveTo(9, 2);   ctx.lineTo(14, -2);
+    ctx.stroke();
     ctx.restore();
   }
 
+  /** Grosse moustache cartoon en guidon courbé avec pointes en spirale et contour épais ! */
   drawPixelMustache(ctx, cx, cy, s) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(s, s);
-    ctx.fillStyle = '#3b242c';
-    ctx.fillRect(-14, -2, 28, 6);
-    ctx.fillRect(-20, -4, 7, 5);
-    ctx.fillRect(13, -4, 7, 5);
-    ctx.fillRect(-22, -6, 4, 4);
-    ctx.fillRect(18, -6, 4, 4);
+    ctx.imageSmoothingEnabled = true;
+
+    const drawHalf = (dir) => {
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.bezierCurveTo(dir * 6, -9, dir * 16, -6, dir * 21, -1);
+      ctx.bezierCurveTo(dir * 26, 3, dir * 30, -2, dir * 26, -7);
+      ctx.bezierCurveTo(dir * 24, -9, dir * 21, -6, dir * 24, -4);
+      ctx.bezierCurveTo(dir * 25, 0, dir * 22, 6, dir * 15, 6);
+      ctx.bezierCurveTo(dir * 9, 6, dir * 4, 4, 0, 2);
+      ctx.closePath();
+    };
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.fillStyle = '#5c312c';
+    ctx.strokeStyle = '#2d1520';
+    ctx.lineWidth = 3.2;
+
+    drawHalf(-1); ctx.fill(); ctx.stroke();
+    drawHalf(1);  ctx.fill(); ctx.stroke();
+
+    // Reflets brillants cartoon sur les deux boucles
+    ctx.strokeStyle = '#9c5f50';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.quadraticCurveTo(-11, -5, -16, -1);
+    ctx.moveTo(4, -3);
+    ctx.quadraticCurveTo(11, -5, 16, -1);
+    ctx.stroke();
     ctx.restore();
   }
 
-  drawPartyHat(ctx, cx, cy, mainCol, pomCol) {
+  /** Chapeau de fête cartoon rayé avec bordure ondulée qui épouse le crâne + gros pompon ! */
+  drawPartyHat(ctx, cx, brimY, mainCol, stripeCol, pomCol, s = 1, tilt = 0.1) {
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.fillStyle = mainCol;
+    ctx.translate(cx, brimY);
+    ctx.rotate(tilt);
+    ctx.scale(s, s);
+    ctx.imageSmoothingEnabled = true;
+
+    // Cône bombé cartoon
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, -24);
-    ctx.lineTo(-14, 6);
-    ctx.lineTo(14, 6);
+    ctx.moveTo(0, -32);
+    ctx.quadraticCurveTo(-11, -14, -17, 2);
+    ctx.quadraticCurveTo(0, 6, 17, 2);
+    ctx.quadraticCurveTo(11, -14, 0, -32);
     ctx.closePath();
+    ctx.fillStyle = mainCol;
     ctx.fill();
-    ctx.strokeStyle = '#6b4b5b';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = pomCol;
+
+    // Rayures diagonales joyeuses clippées dans le cône
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = stripeCol;
+    ctx.lineWidth = 5;
+    for (let i = -24; i <= 24; i += 11) {
+      ctx.beginPath();
+      ctx.moveTo(i - 10, -36);
+      ctx.lineTo(i + 16, 8);
+      ctx.stroke();
+    }
+    // Petit reflet brillant cartoon à gauche du cône
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, -25, 5, 0, Math.PI * 2);
+    ctx.moveTo(-3, -24);
+    ctx.quadraticCurveTo(-8, -12, -11, -2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Contour cartoon épais du cône
+    ctx.strokeStyle = '#4a2a3c';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // Bordure pelucheuse ondulée (5 petits pompons blancs/crème qui épousent le haut de la tête)
+    ctx.fillStyle = '#fff9eb';
+    ctx.strokeStyle = '#4a2a3c';
+    ctx.lineWidth = 2.4;
+    const puffs = [-14, -7, 0, 7, 14];
+    puffs.forEach((px, idx) => {
+      const py = 2 + (idx === 2 ? 1.5 : (idx === 1 || idx === 3 ? 1 : 0));
+      ctx.beginPath();
+      ctx.arc(px, py, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Gros pompon rond tout en haut avec petit point brillant !
+    ctx.fillStyle = pomCol;
+    ctx.strokeStyle = '#4a2a3c';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, -33, 6.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-2, -35, 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
