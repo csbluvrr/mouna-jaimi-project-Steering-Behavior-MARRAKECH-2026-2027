@@ -278,15 +278,20 @@ class PauseMenu {
     }
 
     if (pageIdx === 2) {
-      const skyMood = this.game.save && this.game.save.data.skyMood === 'sunset' ? 'sunset' : 'day';
+      const cyc = (typeof SkyBackdrop !== 'undefined' && typeof SkyBackdrop._cyclePos === 'number')
+        ? SkyBackdrop._cyclePos : 0.08;
+      const skyLabel = cyc < 0.36 ? 'Sky: Sunny Day' : (cyc < 0.62 ? 'Sky: Afternoon' : 'Sky: Starry Night');
       const autoSprint = Boolean(this.game.save && this.game.save.data.autoSprint);
       const btns = [
         {
-          label: skyMood === 'sunset' ? 'Sky: Sunset' : 'Sky: Sunny Day',
+          label: skyLabel,
           action: () => {
-            if (this.game.save) {
-              this.game.save.data.skyMood = skyMood === 'sunset' ? 'day' : 'sunset';
-              this.game.save.save();
+            if (typeof SkyBackdrop !== 'undefined' && typeof SkyBackdrop.skipToNextPhase === 'function') {
+              const phase = SkyBackdrop.skipToNextPhase();
+              if (this.game.save && this.game.save.data) {
+                this.game.save.data.skyMood = phase === 'Sunny Day' ? 'day' : 'sunset';
+                this.game.save.save();
+              }
             }
           }
         },
