@@ -263,6 +263,117 @@ function setupFullscreenButton() {
     }
   });
 
+  // Bouton & modale Controls (?) disponibles dans chaque mini-jeu
+  const MINI_GAME_CONTROLS = {
+    derby: {
+      title: 'BUNNY DERBY — CONTROLS',
+      goal: 'Pick a racing bunny to cheer on, or train AI neural-net bunnies in the Training Barn!',
+      rows: [
+        ['Click', 'Select Race Day / Training Barn or pick a bunny'],
+        ['Space / Click', 'Start race & cheer boost for your bunny'],
+        ['H', 'Toggle AI Steering Vectors & Sensors'],
+        ['Esc', 'Open Book Menu / Pause']
+      ]
+    },
+    snake: {
+      title: 'POKEMOO FEAST!! — CONTROLS',
+      goal: 'Guide your growing Caterpie to eat berries & Scorbunnies while dodging Gengar and the walls!',
+      rows: [
+        ['Mouse / WASD / Arrows', 'Steer Caterpie around the garden'],
+        ['H', 'Toggle Steering Debug Vectors'],
+        ['Esc', 'Open Book Menu / Pause']
+      ]
+    },
+    ducklings: {
+      title: 'CATCH THE PURINS! — CONTROLS',
+      goal: 'Gently herd the flocking Pompompurins into the fenced farm pen and keep Grumpy Goose away!',
+      rows: [
+        ['WASD / Arrows', 'Move Moo to guide the Purins'],
+        ['H', 'Toggle Boids Flocking Vectors'],
+        ['Esc', 'Open Book Menu / Pause']
+      ]
+    },
+    fox: {
+      title: 'THE LEGEND OF MOO — CONTROLS',
+      goal: 'Battle the neural-network AI Fox across 3 temple stages! Dodge fireballs and strike with your boomerang.',
+      rows: [
+        ['WASD / Arrows', 'Move Moo & dodge fireballs'],
+        ['Space / Click', 'Throw Boomerang at the Fox'],
+        ['H (then 1-3)', 'Toggle Debug Mode & Stage Picker'],
+        ['Esc', 'Open Book Menu / Pause']
+      ]
+    }
+  };
+
+  const ctrlModal = document.getElementById('controls-modal');
+  const ctrlTitle = document.getElementById('controls-title');
+  const ctrlGoal = document.getElementById('controls-goal');
+  const ctrlList = document.getElementById('controls-list');
+  const ctrlBtn = document.getElementById('controls-btn');
+  const ctrlClose = document.getElementById('controls-close');
+
+  const closeControlsModal = () => {
+    if (!ctrlModal) return;
+    ctrlModal.classList.remove('open');
+    ctrlModal.setAttribute('aria-hidden', 'true');
+  };
+
+  const openControlsModal = () => {
+    const curName = game.scenes ? game.scenes.currentName : null;
+    const cfg = MINI_GAME_CONTROLS[curName];
+    if (!cfg || !ctrlModal) return;
+    if (ctrlTitle) ctrlTitle.textContent = cfg.title;
+    if (ctrlGoal) ctrlGoal.textContent = cfg.goal;
+    if (ctrlList) {
+      ctrlList.innerHTML = '';
+      cfg.rows.forEach(([keyLabel, desc]) => {
+        const row = document.createElement('div');
+        row.className = 'controls-row';
+        const kSpan = document.createElement('span');
+        kSpan.className = 'controls-key';
+        kSpan.textContent = keyLabel;
+        const dSpan = document.createElement('span');
+        dSpan.textContent = desc;
+        row.appendChild(kSpan);
+        row.appendChild(dSpan);
+        ctrlList.appendChild(row);
+      });
+    }
+    ctrlModal.classList.add('open');
+    ctrlModal.setAttribute('aria-hidden', 'false');
+    if (game.sound) game.sound.playSfx('ui_click', 0.7);
+  };
+
+  const toggleControlsModal = () => {
+    if (!ctrlModal) return;
+    if (ctrlModal.classList.contains('open')) {
+      closeControlsModal();
+      if (game.sound) game.sound.playSfx('ui_click', 0.6);
+    } else {
+      openControlsModal();
+    }
+  };
+
+  if (ctrlBtn) {
+    ctrlBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleControlsModal();
+      ctrlBtn.blur();
+    });
+  }
+  if (ctrlClose) {
+    ctrlClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeControlsModal();
+      if (game.sound) game.sound.playSfx('ui_click', 0.6);
+    });
+  }
+  if (ctrlModal) {
+    ctrlModal.addEventListener('click', (e) => {
+      if (e.target === ctrlModal) closeControlsModal();
+    });
+  }
+
   document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) {
       lockEscapeInFullscreen();
@@ -292,8 +403,28 @@ function setupFullscreenButton() {
       }
     }
 
-    // Touche Échap : ferme d'abord le Brain Inspector ou la fenêtre de vœu si ouverts, sinon bascule le livre-menu
+    // Touche ? : affiche/masque les contrôles dans un mini-jeu
+    if (e.key === '?' && !e.repeat) {
+      const tag = e.target && e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        const curName = game.scenes ? game.scenes.currentName : null;
+        if (curName && curName !== 'hub' && curName !== 'title' && curName !== 'house') {
+          e.preventDefault();
+          toggleControlsModal();
+          return;
+        }
+      }
+    }
+
+    // Touche Échap : ferme d'abord la modale Controls, le Brain Inspector ou la fenêtre de vœu si ouverts, sinon bascule le livre-menu
     if (e.key === 'Escape') {
+      if (ctrlModal && ctrlModal.classList.contains('open')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeControlsModal();
+        if (game.sound) game.sound.playSfx('ui_click', 0.6);
+        return;
+      }
       const biModal = document.getElementById('brain-inspector-modal');
       if (biModal && biModal.classList.contains('open')) {
         e.preventDefault();
@@ -378,8 +509,10 @@ function draw() {
     return;
   }
 
-  // Met le jeu en pause tant que le menu Échap est ouvert
-  if (!game.pauseMenu || !game.pauseMenu.open) {
+  // Met le jeu en pause tant que le menu Échap ou la modale Controls est ouvert
+  const controlsModalEl = document.getElementById('controls-modal');
+  const controlsOpen = Boolean(controlsModalEl && controlsModalEl.classList.contains('open'));
+  if ((!game.pauseMenu || !game.pauseMenu.open) && !controlsOpen) {
     game.scenes.update();
   }
 
@@ -389,11 +522,15 @@ function draw() {
     const showHubShortcuts = game.scenes.currentName === 'hub' && (!game.pauseMenu || !game.pauseMenu.open);
     hubShortEl.style.display = showHubShortcuts ? 'flex' : 'none';
   }
-  // Dans un mini-jeu, le bouton plein écran descend en bas à droite (il ne cache plus le HUD du jeu)
-  const inGame = game.scenes.currentName !== 'hub' && game.scenes.currentName !== 'title';
+  // Dans un mini-jeu, le bouton plein écran & Controls descendent en bas à droite (ne cachent plus le HUD du jeu)
+  const inGame = ['derby', 'snake', 'ducklings', 'fox'].includes(game.scenes.currentName);
   if (inGame !== game._inGameClass) {
     game._inGameClass = inGame;
     document.body.classList.toggle('in-game', inGame);
+    if (!inGame && controlsModalEl) {
+      controlsModalEl.classList.remove('open');
+      controlsModalEl.setAttribute('aria-hidden', 'true');
+    }
   }
   if (cur && cur.usesFullResCanvas && typeof cur.drawFullRes === 'function') {
     // Scène plein écran haute définition (ex: Écran Titre Switch sans pixellisation)
@@ -448,6 +585,7 @@ function mousePressed(event) {
     event.target.id === 'fullscreen-btn' ||
     event.target.closest('#hud-controls') ||
     event.target.closest('#wish-modal') ||
+    event.target.closest('#controls-modal') ||
     event.target.closest('#brain-inspector-modal') ||
     event.target.closest('#derby-panel') ||
     event.target.closest('.debug-side-panel')

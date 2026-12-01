@@ -17,6 +17,8 @@ class PauseMenu {
     this.pageIdx = 0;      // 0..3
     this.selectedIdx = 0;  // Bouton surligné dans la page courante
     this.selectedGameId = 'derby'; // Jeu affiché dans la page GAME RULES (Page 1)
+    this._lastMouseX = -1;
+    this._lastMouseY = -1;
 
     // État de l'animation de page qui tourne
     this.flipFrom = 0;
@@ -701,13 +703,16 @@ class PauseMenu {
         }
       });
     } else if (idx === 1) {
-      // PAGE 1 GAUCHE : Liste des 4 mini-jeux (clic -> affiche les règles à droite)
+      // PAGE 1 GAUCHE : Liste des 4 mini-jeux (clic ou flèches Haut/Bas -> affiche les règles à droite)
       this.drawPageHeader(g, font, 'MINI-GAMES', lp);
       const buttons = this.getPageButtons(1, m);
+      const mouseMoved = (mx !== this._lastMouseX || my !== this._lastMouseY);
+      this._lastMouseX = mx;
+      this._lastMouseY = my;
       buttons.forEach((b, i) => {
         if (b.isPlayBtn) return;
         const hov = PixelUI.pointInRect(mx, my, b);
-        if (hov) this.selectedIdx = i;
+        if (hov && mouseMoved) this.selectedIdx = i;
         this.drawBookButton(g, font, b, b.gameId === this.selectedGameId || hov);
       });
     } else if (idx === 2) {
@@ -942,17 +947,40 @@ class PauseMenu {
 
     // Navigation verticale dans les boutons de la page
     if (buttons.length > 0) {
+      const navList = this.pageIdx === 1 ? buttons.filter((b) => !b.isPlayBtn) : buttons;
       if (kc === UP_ARROW || k === 'w' || k === 'W' || k === 'z' || k === 'Z') {
-        this.selectedIdx = (this.selectedIdx - 1 + buttons.length) % buttons.length;
+        if (this.pageIdx === 1) {
+          const curIdx = Math.max(0, navList.findIndex((b) => b.gameId === this.selectedGameId));
+          const nextIdx = (curIdx - 1 + navList.length) % navList.length;
+          this.selectedIdx = nextIdx;
+          this.selectedGameId = navList[nextIdx].gameId;
+        } else {
+          this.selectedIdx = (this.selectedIdx - 1 + navList.length) % navList.length;
+        }
         if (this.game.sound) this.game.sound.playSfx('ui_click', 0.5);
         return true;
       }
       if (kc === DOWN_ARROW || k === 's' || k === 'S') {
-        this.selectedIdx = (this.selectedIdx + 1) % buttons.length;
+        if (this.pageIdx === 1) {
+          const curIdx = Math.max(0, navList.findIndex((b) => b.gameId === this.selectedGameId));
+          const nextIdx = (curIdx + 1) % navList.length;
+          this.selectedIdx = nextIdx;
+          this.selectedGameId = navList[nextIdx].gameId;
+        } else {
+          this.selectedIdx = (this.selectedIdx + 1) % navList.length;
+        }
         if (this.game.sound) this.game.sound.playSfx('ui_click', 0.5);
         return true;
       }
       if (kc === ENTER || kc === RETURN || k === ' ') {
+        if (this.pageIdx === 1) {
+          const playBtn = buttons.find((b) => b.isPlayBtn);
+          if (playBtn) {
+            if (this.game.sound) this.game.sound.playSfx('ui_click', 0.9);
+            playBtn.action();
+          }
+          return true;
+        }
         const btn = buttons[this.selectedIdx];
         if (btn) {
           if (this.game.sound) this.game.sound.playSfx('ui_click', 0.9);

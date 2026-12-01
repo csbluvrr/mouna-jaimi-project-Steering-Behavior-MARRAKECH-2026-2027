@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moo's Funfair</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=20261129k" />
+  <link rel="stylesheet" href="style.css?v=20261201n" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -52,7 +52,7 @@
   <script src="ui/PixelUI.js?v=20261201d"></script>
   <script src="ui/SkyBackdrop.js?v=20261201d"></script>
   <script src="ui/PrizeShop.js?v=20261201j"></script>
-  <script src="ui/PauseMenu.js?v=20261201m"></script>
+  <script src="ui/PauseMenu.js?v=20261201n"></script>
 
   <!-- 4. Gestionnaire de scènes et scènes du jeu -->
   <script src="scenes/Scene.js?v=20261129k"></script>
@@ -66,10 +66,11 @@
   <script src="scenes/FoxScene.js?v=20261129snd1"></script>
 
   <!-- 5. Point d'entrée p5.js -->
-  <script src="sketch.js?v=20261129aq"></script>
+  <script src="sketch.js?v=20261201n"></script>
 </head>
 <body>
   <div id="hud-controls">
+    <button id="controls-btn" class="hud-pill" type="button" title="Show Game Controls (?)"><kbd>?</kbd>Controls</button>
     <button id="fullscreen-btn" class="hud-pill" type="button" title="Toggle Fullscreen (F)"><kbd>F</kbd>Fullscreen</button>
     <div id="hub-shortcuts">
       <span   id="btn-run"      class="hud-pill hud-pill-hint" title="Hold Shift to Run"><kbd>Shift</kbd>Run</span>
@@ -88,6 +89,16 @@
       <div class="wish-actions">
         <button id="wish-submit" class="hud-pill hud-pill-sm" type="button">Toss Wish! (Enter)</button>
         <button id="wish-cancel" class="hud-pill hud-pill-sm" type="button">Cancel (Esc)</button>
+      </div>
+    </div>
+  </div>
+  <div id="controls-modal" aria-hidden="true">
+    <div class="wish-card controls-card">
+      <div id="controls-title" class="wish-header">GAME CONTROLS</div>
+      <p id="controls-goal" class="wish-sub"></p>
+      <div id="controls-list" class="controls-list"></div>
+      <div class="wish-actions">
+        <button id="controls-close" class="hud-pill hud-pill-sm" type="button">Got it! (Esc)</button>
       </div>
     </div>
   </div>
