@@ -7,8 +7,8 @@
 |---|---|
 | **Author** | Mouna Jaimi |
 | **GitHub Repository** | [Moo's Funfair](https://github.com/csbluvrr/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027) |
-| **Play Online** | [PLAY!] (https://csbluvrr.github.io/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027/) |
-| **Lil video snippet** | [WATCH!] |
+| **Play Online** | (https://csbluvrr.github.io/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027/) |
+| **Lil video snippet** |  |
 
 ---
 
@@ -171,7 +171,7 @@ I had TONS and TONS of fun making this. I hope anyone who tries it has just as m
 
 | Tool | Model | Used for |
 |---|---|---|
-| Gemini | [neon] | [design and coding assistance] |
+| Gemini | neon | [design and coding assistance] |
 | Claude Code (VS Code) | Claude Opus 5.5 | [design and coding assistance] |
 
 ---

@@ -6,7 +6,7 @@
   <title>Moo's Funfair</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon_paw.png?v=1" />
   <link rel="apple-touch-icon" href="assets/ui/favicon_paw_192.png?v=1" />
-  <link rel="stylesheet" href="style.css?v=20261201pb9" />
+  <link rel="stylesheet" href="style.css?v=20261201mob1" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -206,5 +206,38 @@
       </div>
     </div>
   </div>
+
+  <!-- Message pour les téléphones / tablettes : le jeu est conçu pour un navigateur PC (clavier + souris) -->
+  <div id="mobile-notice" aria-hidden="true">
+    <div class="wish-card mobile-card">
+      <div class="welcome-ribbon-wrap modal-ribbon-wrap">
+        <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
+        <span class="welcome-ribbon-text modal-ribbon-text">HELLO THERE!</span>
+      </div>
+      <img class="mobile-paw" src="assets/ui/favicon_paw_192.png" alt="" />
+      <p class="wish-sub">Moo's Funfair is made to be played on a <b>PC browser</b> with a keyboard and mouse.</p>
+      <p class="wish-sub mobile-small">For the best experience, please open it on a computer!</p>
+      <div class="wish-actions">
+        <button id="mobile-continue" class="welcome-cta modal-cta-sm modal-cta-alt" type="button">Play anyway</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Détection d'un téléphone / d'une tablette (écran tactile sans souris)
+    (function () {
+      var ua = navigator.userAgent || '';
+      var mobileUA = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|Opera Mini|IEMobile/i.test(ua);
+      var iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      var touchOnly = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+      if (!(mobileUA || iPadOS || touchOnly)) return;
+      var notice = document.getElementById('mobile-notice');
+      notice.classList.add('open');
+      notice.setAttribute('aria-hidden', 'false');
+      document.getElementById('mobile-continue').addEventListener('click', function () {
+        notice.classList.remove('open');
+        notice.setAttribute('aria-hidden', 'true');
+      });
+    })();
+  </script>
 </body>
 </html>

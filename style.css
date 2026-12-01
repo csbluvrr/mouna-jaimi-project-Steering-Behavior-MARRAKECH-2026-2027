@@ -1003,3 +1003,36 @@ body.in-game #controls-btn {
     overflow-y: auto;
   }
 }
+
+/* Message "jeu conçu pour PC" affiché sur téléphone / tablette (au-dessus de tout le reste) */
+#mobile-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 20, 32, 0.72);
+}
+
+#mobile-notice.open {
+  display: flex;
+}
+
+.mobile-card {
+  width: min(440px, 94vw);
+}
+
+.mobile-paw {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 2px auto 8px;
+  image-rendering: pixelated;
+}
+
+.mobile-small {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
