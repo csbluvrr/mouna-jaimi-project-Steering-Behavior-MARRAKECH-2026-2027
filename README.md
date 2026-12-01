@@ -121,19 +121,52 @@ Règle d'architecture respectée : **tout ce qui bouge est un `Vehicle`** (même
 2. Lancer un serveur local dans le dossier (par ex. Live Server dans VS Code, ou `npx serve .`)
 3. Ouvrir `index.html` (testé sur Firefox)
 
-Contrôles principaux : flèches / ZQSD pour se déplacer, `Shift` pour alterner marche/course, clic pour aller quelque part, `Espace` pour interagir, `Tab` pour le Book Menu, `M` pour la carte, `H` pour le mode Debug.
+Contrôles principaux : flèches / ZQSD pour se déplacer, clic pour aller quelque part, Espace pour interagir, Échap pour le menu, H pour le mode Debug.
 
 ---
 
-## 10. Crédits & Ressources utilisées
+## 10. Crédits & ressources utilisées
 
-- **Conception, Steering AI & Art personnalisé** : Mouna Jaimi (Master IA2) — Moo & ses cosmétiques, écran titre Switch, cabine Photo Booth, cottage secret & décor Miffy.
-- **Cours & Bibliothèques** : Steering Behaviors (Craig Reynolds, cours de M. Buffa), `p5.js`, `TensorFlow.js`, Web Audio API (synthétiseur multi-pistes original & carillons doux).
-- **Décors, Tuiles & Interfaces UI** :
-  - *Sprout Lands* (tuiles, police pixel & UI) par Cup Nooble
-  - *Humble Gift — Paper UI System* (Book Menu, parchemins, rubans & icônes)
-  - *Tiny Swords* (accessoires d'arène & effets)
-- **PNJ, Mascottes & Animaux** : *Tiny Neighbours Vol. 1* (villageois & émotes animées), *Minifolks*, *Mr. Carrot*, *Catboy*, renard (Hua Cheng), lapins (Wei Ying & Lan Zhan), canetons et faune ambiante.
-- **Mini-Jeux** : sprites *Pokémon* (Caterpie, Scorbunny, Gengar), *Pompompurin* (Sanrio), *Legend of Zink* (arènes & effets).
-- **Invités Crossover** : *Deltarune* (Kris, Ralsei, Susie), *OneShot* (Niko), *Hollow Knight* (The Knight), *The Legend of Zelda* (Link), *One Piece* (Luffy, Zoro, Chopper, Law, Perona), *Resident Evil 4* (Leon S. Kennedy & The Merchant).
-- **Audio** : compositions procédurales Web Audio API + pack d'effets sonores rétro (`.wav`).
+### Cours & théorie
+- **Enseignant du cours** : **Michel Buffa** — cours *Steering Behaviors* et code de base fourni (`Vehicle`, `BehaviorManager`, exemples 1 à 10 : seek, arrival, pursue/evade, wander, path following, obstacle avoidance, boids, neuro-évolution). Ma classe `Vehicle` reprend ce code.
+- **Théorie des Steering Behaviors** : Craig W. Reynolds, *Steering Behaviors For Autonomous Characters* (Game Developers Conference, 1999) et *Flocks, Herds, and Schools: A Distributed Behavioral Model* (SIGGRAPH 1987, les Boids). Ce sont les articles de référence étudiés en cours.
+
+### Code & bibliothèques
+- **Conception, programmation & IA du jeu** : Mouna Jaimi (Master IA2).
+- [`p5.js`](https://p5js.org) — Processing Foundation (licence LGPL 2.1).
+- [`TensorFlow.js`](https://www.tensorflow.org/js) — Google (licence Apache 2.0) : réseaux de neurones du Bunny Derby et de Hua Cheng.
+- **Web Audio API** du navigateur : musiques procédurales et carillons composés pour le jeu.
+
+### Graphismes (packs d'assets)
+- [*Sprout Lands*](https://cupnooble.itch.io/sprout-lands-asset-pack) par **Cup Nooble** : tuiles, objets, UI, police pixel, émotes, plantes, animaux, cadeaux & bonbons, et le PNJ **Catboy** (licence non commerciale, crédit obligatoire).
+- [*Tiny Swords*](https://pixelfrog-assets.itch.io/tiny-swords) par **Pixel Frog** : moutons, canard, flammes, accessoires d'arène.
+- *Tiny Neighbours Vol. 1* par **Vryell** : villageois du hub et émotes animées.
+- *Legend of Zink Asset Pack* : décors, ennemis, objets et effets de The Legend of Moo (voir `assets/minigames/legend_of_moo/zelda/LICENSE.txt`).
+- *Mr. Carrot* par **caozii** (Cao Duy).
+- *Minifolks — Forest Animals* : lapins, renard, oiseau, cerf. [auteur à compléter]
+- *Paper UI System* par **Humble Gift** : livre-menu, parchemins, rubans et icônes (voir `assets/ui/paper_ui/License.pdf`).
+- [à compléter : fonds de ciel parallaxe, curseurs, et toute autre ressource téléchargée]
+- **Créations personnelles** : Moo et ses cosmétiques, écran titre Switch, cabine Photo Booth, maison secrète, recolorations des lapins et canetons. [à vérifier / compléter]
+
+### Audio
+- Effets sonores `.wav` : [source à compléter].
+- Musiques : générées en Web Audio API dans `ui/SoundManager.js`.
+
+### Personnages et univers d'autres œuvres (fan art, projet scolaire non commercial)
+Tous ces personnages appartiennent à leurs auteurs et ayants droit ; ils apparaissent ici comme clins d'œil, sans aucun usage commercial.
+- **Pokémon** (Onix, Scorbunny, Gengar, Caterpie, Poké Ball) — Nintendo / Game Freak / The Pokémon Company.
+- **Pompompurin** — Sanrio.
+- **Miffy** — Dick Bruna / Mercis.
+- **The Legend of Zelda** (Link, Triforce) et **Nintendo Switch** — Nintendo.
+- **Hua Cheng** (*Tian Guan Ci Fu / Heaven Official's Blessing*) et **Wei Ying & Lan Zhan** (*Mo Dao Zu Shi / Grandmaster of Demonic Cultivation*) — Mo Xiang Tong Xiu.
+- **Deltarune** (Kris, Ralsei, Susie) — Toby Fox.
+- **OneShot** (Niko) — Future Cat.
+- **Hollow Knight** (The Knight) — Team Cherry.
+- **One Piece** (Luffy, Zoro, Chopper, Law, Perona) — Eiichiro Oda / Shueisha.
+- **Resident Evil 4** (Leon S. Kennedy, The Merchant) — Capcom.
+
+### Assistants IA
+Voir la section 8.
+---
+
+*Tous les personnages appartiennent à leurs propriétaires respectifs. Ils sont utilisés uniquement dans le cadre d'un projet éducatif, sans aucun but commercial.*

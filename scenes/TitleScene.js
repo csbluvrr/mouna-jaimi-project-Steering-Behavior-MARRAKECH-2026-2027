@@ -374,14 +374,23 @@ class TitleScene extends Scene {
         PixelUI.panel(g, cx - 186, cy - 92, 372, 206, g.color(250, 242, 212));
         PixelUI.ribbon(g, font, cx, cy - 100, 200, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
 
-        PixelUI.txt(g, font, 'Game, Steering AI & Custom Art: Mouna Jaimi (Master IA2)', cx, cy - 68, g.color(107, 75, 91), CENTER, 8, 354);
-        PixelUI.txt(g, font, 'Course & Tech: Craig Reynolds, M. Buffa • p5.js + TF.js + Web Audio', cx, cy - 51, g.color(144, 98, 93), CENTER, 7.5, 354);
-        PixelUI.txt(g, font, 'World & UI: Sprout Lands (Cup Nooble) • Paper UI Pack • Tiny Swords', cx, cy - 34, g.color(107, 75, 91), CENTER, 7.5, 354);
-        PixelUI.txt(g, font, 'NPCs & Critters: Tiny Neighbours Vol.1 • Minifolks • Mr. Carrot • Fox & Bunnies', cx, cy - 17, g.color(107, 75, 91), CENTER, 7.2, 354);
-        PixelUI.txt(g, font, 'Mini-Games: Pokemon (Caterpie/Scorbunny/Gengar) • Pompompurin • Legend of Zink', cx, cy, g.color(107, 75, 91), CENTER, 7.2, 354);
-        PixelUI.txt(g, font, 'Guests: Deltarune (Fun Gang) • OneShot (Niko) • Hollow Knight • Zelda (Link)', cx, cy + 17, g.color(144, 98, 93), CENTER, 7.2, 354);
-        PixelUI.txt(g, font, 'Guests: One Piece (Luffy/Zoro/Chopper/Law/Perona) • RE4 (Leon & Merchant)', cx, cy + 34, g.color(144, 98, 93), CENTER, 7.2, 354);
-        PixelUI.txt(g, font, 'Music & SFX: Original Web Audio Synthesizer + Retro SFX Pack', cx, cy + 51, g.color(189, 117, 126), CENTER, 7.2, 354);
+        // Crédits (même contenu que la section 10 du README)
+        const credLines = [
+          ['Game, Steering AI & Custom Art: Mouna Jaimi (Master IA2)', [107, 75, 91], 8],
+          ['Teacher: Michel Buffa - Steering Behaviors course & base Vehicle code', [144, 98, 93], 6.8],
+          ['Theory: Craig W. Reynolds (GDC 1999, Boids 1987)  •  p5.js  •  TensorFlow.js', [144, 98, 93], 6.8],
+          ['Sprout Lands & Catboy (Cup Nooble) • Tiny Swords (Pixel Frog) • Paper UI (Humble Gift)', [107, 75, 91], 6.8],
+          ['Tiny Neighbours Vol.1 (Vryell) • Mr. Carrot (caozii) • Minifolks • Legend of Zink', [107, 75, 91], 6.8],
+          ['Fan cameos: Pokemon (Nintendo / Game Freak) • Pompompurin (Sanrio)', [107, 75, 91], 6.8],
+          ['Hua Cheng, Wei Ying & Lan Zhan (Mo Xiang Tong Xiu) • Zelda & Switch (Nintendo) • Miffy', [107, 75, 91], 6.8],
+          ['Deltarune (Toby Fox) • OneShot (Future Cat) • Hollow Knight (Team Cherry)', [107, 75, 91], 6.8],
+          ['One Piece (Eiichiro Oda) • Resident Evil 4 (Capcom)', [107, 75, 91], 6.8],
+          ['Music: original Web Audio synthesizer', [189, 117, 126], 6.8],
+          ['All characters belong to their respective owners. Used only for a non-commercial educational project.', [144, 98, 93], 6.2]
+        ];
+        credLines.forEach(([txt, col, size], i) => {
+          PixelUI.txt(g, font, txt, cx, cy - 70 + i * 13, g.color(...col), CENTER, size, 354);
+        });
 
         this.closeCreditsBtn = { x: cx - 44, y: cy + 84, w: 88, h: 20 };
         PixelUI.drawButton(
