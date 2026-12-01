@@ -14,7 +14,7 @@ class SoundManager {
   constructor(assetBase) {
     this.assetBase = assetBase;
     this.muted = false;
-    this.sfxVolume = 0.55;
+    this.sfxVolume = 0.32;
     this.musicVolume = 0.24;
     this.sfxCache = {};
 
@@ -793,13 +793,38 @@ class SoundManager {
     this._activeSong = null;
   }
 
-  /** Joue un effet sonore court depuis audio/<name>.wav. */
+  /** Carillon doux Web Audio (remplace les vieux .wav criards de démarrage et compte à rebours). */
+  playSoftChime(name, volumeScale = 1.0) {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running' || !this.masterGain) return;
+    const now = ctx.currentTime + 0.01;
+    const v = Math.min(0.22, Math.max(0.05, 0.14 * volumeScale));
+    const patterns = {
+      jingle_derby:     [62, 66, 69, 74],
+      jingle_snake:     [65, 69, 72, 77],
+      jingle_ducklings: [60, 64, 67, 72],
+      jingle_fox:       [62, 65, 69, 74],
+      countdown_tick:   [67]
+    };
+    const notes = patterns[name] || [64, 67, 72];
+    const step = name === 'countdown_tick' ? 0.08 : 0.075;
+    notes.forEach((midi, idx) => {
+      const t = now + idx * step;
+      this.scheduleTone(midi, t, name === 'countdown_tick' ? 0.09 : 0.24, 'sine', v, 1400, true);
+    });
+  }
+
+  /** Joue un effet sonore court depuis audio/<name>.wav (ou carillon doux pour les jingles/bips). */
   playSfx(name, volumeScale = 1.0) {
     if (this.muted) return;
+    if (name === 'countdown_tick' || name.startsWith('jingle_')) {
+      this.playSoftChime(name, volumeScale);
+      return;
+    }
     try {
       const path = this.assetBase + 'audio/' + name + '.wav';
       const audio = new Audio(path);
-      audio.volume = Math.min(1, Math.max(0, this.sfxVolume * volumeScale));
+      audio.volume = Math.min(0.45, Math.max(0, this.sfxVolume * volumeScale));
       audio.play().catch(() => {});
     } catch (e) {
       // Ignorer silencieusement si l'autoplay n'est pas encore débloqué
