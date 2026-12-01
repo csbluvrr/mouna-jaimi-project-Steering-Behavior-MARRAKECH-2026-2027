@@ -41,6 +41,13 @@ class FairVisitor extends Vehicle {
     this.dirRow = 0; // 0=bas, 1=gauche, 2=droite, 3=haut
     this.showBubble = false;
 
+    // Salto arrière acrobatique aléatoire (ex: Leon S. Kennedy dans RE4 !)
+    this.canBackflip = Boolean(options.canBackflip);
+    this.backflipTimer = 0;
+    this.backflipDur = 28;
+    this.backflipCooldown = Math.floor(random(140, 300));
+    this.backflipDir = 1;
+
     // Routine quotidienne vivante : WALK_TO_SPOT (arrive vers un stand) -> ADMIRE -> CHAT
     this.parkSpots = options.parkSpots || null;
     this.destSpot = null;
@@ -147,6 +154,20 @@ class FairVisitor extends Vehicle {
     this.othersRef = others || [];
     this.obstaclesRef = obstacles || [];
     if (this.chatCooldown > 0) this.chatCooldown--;
+
+    // Déclenchement aléatoire d'un salto arrière acrobatique (Leon S. Kennedy)
+    if (this.canBackflip) {
+      if (this.backflipTimer > 0) {
+        this.backflipTimer--;
+      } else if (!this.showBubble && this.routineState !== 'CHAT') {
+        this.backflipCooldown--;
+        if (this.backflipCooldown <= 0) {
+          this.backflipTimer = this.backflipDur;
+          this.backflipCooldown = Math.floor(random(280, 620));
+          this.backflipDir = this.facingLeft ? 1 : -1;
+        }
+      }
+    }
 
     if (this.trioMode) {
       // Mode groupe synchronisé (Fun Gang) : soit en train de faire une action ensemble, soit en marche groupée via arrive() !
@@ -274,15 +295,33 @@ class FairVisitor extends Vehicle {
     const py = Math.round(this.pos.y);
     const moving = !this.stationary && this.routineState === 'STROLL' && this.vel.magSq() > 0.015;
 
-    // Ombre douce au sol
+    // Calcul du salto arrière aérien (si actif)
+    const isFlipping = this.backflipTimer > 0;
+    const flipFrac = isFlipping ? (1 - this.backflipTimer / this.backflipDur) : 0;
+    const flipLift = isFlipping ? Math.sin(flipFrac * Math.PI) * 20 : 0;
+    const shadowScale = 1 - (flipLift / 20) * 0.45;
+
+    // Ombre douce au sol (se rétrécit pendant le saut !)
     g.push();
     g.noStroke();
-    g.fill(68, 96, 62, 75);
-    g.ellipse(px, py - 1, 14, 5);
+    g.fill(68, 96, 62, Math.round(75 * shadowScale));
+    g.ellipse(px, py - 1, Math.round(14 * shadowScale), Math.round(5 * shadowScale));
+    // Petit nuage de poussière au décollage et à l'atterrissage du backflip !
+    if (isFlipping && (flipFrac < 0.18 || flipFrac > 0.84)) {
+      g.fill(248, 240, 218, 175);
+      g.ellipse(px - 6, py - 2, 5, 3);
+      g.ellipse(px + 6, py - 2, 5, 3);
+    }
     g.pop();
 
     g.push();
-    g.translate(px, py);
+    if (isFlipping) {
+      g.translate(px, Math.round(py - flipLift - 16));
+      g.rotate(this.backflipDir * flipFrac * TWO_PI);
+      g.translate(0, 16);
+    } else {
+      g.translate(px, py);
+    }
 
     if (this.kind === 'neighbour') {
       const dirMap = [0, 1, 3, 2]; // 0=bas, 1=gauche, 2=droite, 3=haut -> ordre Tiny Neighbours

@@ -276,7 +276,7 @@ class HubScene extends Scene {
       }),
       new FairVisitor(-154, 156, 'guest_4dir', this.game.assets, {
         name: 'Leon S. Kennedy', guestFile: 'leon_sheet', portrait: 'portrait_leon',
-        bounds: [-410, 140, 620, 56], emote: 'Exclamation',
+        bounds: [-410, 140, 620, 56], emote: 'Exclamation', canBackflip: true,
         dialogue: {
           text: "Where's everyone going? Bingo? ...Oh, right, it's Moo's Funfair.",
           choices: [
