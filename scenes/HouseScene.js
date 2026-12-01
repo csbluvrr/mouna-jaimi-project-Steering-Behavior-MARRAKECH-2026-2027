@@ -318,11 +318,16 @@ class HouseScene extends Scene {
     // ---- Cottage : murs jaune beurre, toit rose festonné, oreilles de lapin sur le toit ----
     const hx = 150, hy = 96, hw = 180;
     g.fill(82, 64, 78, 50); g.ellipse(240, 160, hw + 24, 16);
-    // Oreilles de lapin derrière le toit
-    for (const ex of [194, 266]) {
-      const tilt = Math.sin(t * 0.04 + ex) * 1.2;
-      this.blob(g, ex + tilt, 30, 18, 44, [255, 250, 244]);
-      g.fill(248, 176, 200); g.ellipse(ex + tilt, 32, 8, 32);
+    // Oreilles de lapin solidement attachées aux deux versants du toit (symétriques autour de x=240)
+    for (const [ex, dir] of [[206, -1], [274, 1]]) {
+      const sway = Math.sin(t * 0.04 + ex) * 0.04;
+      g.push();
+      g.translate(ex, 64); // Base ancrée profondément dans la pente du toit rose
+      g.rotate(dir * 0.16 + sway);
+      this.blob(g, 0, -24, 18, 48, [255, 250, 244]);
+      g.fill(248, 176, 200);
+      g.ellipse(0, -23, 8, 34);
+      g.pop();
     }
     // Murs
     this.box(g, hx, hy, hw, 62, [255, 234, 160], 2);
@@ -336,12 +341,12 @@ class HouseScene extends Scene {
       g.fill(107, 75, 91); g.ellipse(sx + 6, hy + 4, 14, 10);
       g.fill(240, 150, 186); g.ellipse(sx + 6, hy + 3, 12, 8);
     }
-    // Lucarne ronde Pompompurin au pignon
-    this.blob(g, 240, 68, 26, 22, [255, 228, 128]);
-    g.fill(150, 98, 64); g.ellipse(240, 58, 14, 6);
-    g.fill(92, 60, 48); g.rect(234, 67, 2, 2); g.rect(244, 67, 2, 2);
-    g.fill(150, 98, 64); g.rect(239, 70, 2, 1);
-    g.fill(246, 150, 170, 200); g.rect(231, 71, 3, 2); g.rect(246, 71, 3, 2);
+    // Lucarne ronde Pompompurin au pignon (vrai sprite Pompompurin des assets !)
+    this.blob(g, 240, 66, 26, 24, [255, 248, 224]);
+    const purinFace = assets.getSheetFrame('minigames/purins/pompompurin_sheet.png', 32, 32, 0, 0);
+    if (purinFace) {
+      g.image(purinFace, 228, 55, 24, 24);
+    }
     // Fenêtres à volets bleus et jardinières fleuries
     for (const wx of [hx + 20, hx + hw - 54]) {
       this.box(g, wx, hy + 14, 34, 26, [255, 246, 214], 2);
@@ -368,11 +373,10 @@ class HouseScene extends Scene {
 
     g.push();
     g.noStroke();
-    // ---- Boîte aux lettres Pompompurin ----
+    // ---- Boîte aux lettres Pompompurin (avec le vrai visage Pompompurin !) ----
     this.box(g, 132, 156, 4, 14, [214, 172, 132]);
-    this.blob(g, 134, 150, 20, 16, [255, 228, 128]);
-    g.fill(150, 98, 64); g.ellipse(134, 143, 12, 5);
-    g.fill(92, 60, 48); g.rect(130, 150, 1, 2); g.rect(137, 150, 1, 2);
+    this.blob(g, 134, 150, 20, 16, [255, 246, 212]);
+    if (purinFace) g.image(purinFace, 125, 141, 18, 18);
     g.fill(246, 120, 150); g.rect(143, 140, 2, 8); g.rect(143, 140, 5, 3);
 
     // ---- Clapier & enclos des lapins (à gauche) ----
@@ -608,11 +612,9 @@ class HouseScene extends Scene {
       g.rect(413 + (i % 3) * 5, 85 + Math.floor(i / 3) * 3, 4, 3, 1);
     }
     g.fill(255, 255, 255, 160); g.rect(414, 79, 2, 5);
-    // Lampe Pompompurin
-    this.blob(g, 352, 84, 14, 12, [255, 228, 128]);
-    g.fill(150, 98, 64); g.ellipse(352, 78, 8, 4);
-    g.fill(92, 60, 48); g.rect(349, 84, 1, 1); g.rect(355, 84, 1, 1);
+    // Lampe Pompompurin (vrai sprite Pompompurin sur pied en bois)
     this.box(g, 350, 90, 4, 6, [214, 172, 132], 1);
+    if (purinImg) g.image(purinImg, 344, 75, 16, 16);
     // Chaise rose
     this.blob(g, 382, 126, 22, 12, [246, 166, 198]);
     this.box(g, 380, 118, 4, 8, [107, 75, 91], 1);
@@ -643,13 +645,10 @@ class HouseScene extends Scene {
     g.fill(255, 214, 110); g.rect(59, 226, 6, 5, 1);
     g.fill(107, 75, 91); g.rect(61, 228, 2, 2);
 
-    // ---- Pouf Pompompurin géant ----
-    this.blob(g, 392, 210, 48, 30, [255, 226, 124]);
-    g.fill(255, 240, 176); g.ellipse(386, 204, 24, 10);
-    g.fill(150, 98, 64); g.ellipse(392, 196, 22, 8);
-    g.fill(92, 60, 48); g.rect(384, 210, 2, 3); g.rect(398, 210, 2, 3);
-    g.fill(150, 98, 64); g.rect(391, 214, 2, 1);
-    g.fill(246, 150, 170, 200); g.rect(378, 214, 4, 2); g.rect(404, 214, 4, 2);
+    // ---- Pouf Pompompurin géant (coussin moelleux + vrai visage Pompompurin !) ----
+    this.blob(g, 392, 212, 46, 26, [255, 228, 132]);
+    g.fill(255, 242, 182); g.ellipse(392, 206, 30, 12);
+    if (purinImg) g.image(purinImg, 377, 194, 30, 30);
 
     // ---- Paillasson de sortie (sud) ----
     this.box(g, 218, 242, 44, 8, [246, 170, 198], 2);
