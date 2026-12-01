@@ -479,7 +479,7 @@ class HubScene extends Scene {
           text: "Moo!! I finally came to visit the fair you built — it's even cuter in person! Where should I go first?",
           choices: [
             { label: '1. Ride the Mini Carousel with me!', reply: "Yay! Pastel ponies, here I come! Ding-ding!", action: 'ring_carousel' },
-            { label: '2. Try Catch the Purins!', reply: "Herding fluffy puddings into a farm? Say less, I'm on it!" }
+            { label: '2. Try Catch the Purins!', reply: "Herding fluffy puddings into a farm? Say less, I'm on it! Promise you'll make me a Kuromi one next time though!" }
           ]
         }
       })
