@@ -178,38 +178,54 @@ class Vehicle {
       return createVector(0, 0);
     }
 
-    const forward = this.vel.magSq() > 1e-4
-      ? this.vel.copy().normalize()
-      : createVector(1, 0);
-    const speedRatio = this.maxSpeed > 0 ? this.vel.mag() / this.maxSpeed : 0;
+    const vx = this.vel.x;
+    const vy = this.vel.y;
+    const vSq = vx * vx + vy * vy;
+    let fx = 1;
+    let fy = 0;
+    let speed = 0;
+    if (vSq > 1e-4) {
+      speed = Math.sqrt(vSq);
+      fx = vx / speed;
+      fy = vy / speed;
+    }
+    const speedRatio = this.maxSpeed > 0 ? speed / this.maxSpeed : 0;
     const dynamicLen = Math.max(8, this.aheadScale * Math.max(0.35, speedRatio));
 
-    const ahead = p5.Vector.mult(forward, dynamicLen);
-    const ahead2 = p5.Vector.mult(forward, dynamicLen * 0.5);
+    const px = this.pos.x;
+    const py = this.pos.y;
+    const a1x = px + fx * dynamicLen;
+    const a1y = py + fy * dynamicLen;
+    const a2x = px + fx * (dynamicLen * 0.5);
+    const a2y = py + fy * (dynamicLen * 0.5);
 
-    const pointAhead = p5.Vector.add(this.pos, ahead);
-    const pointAhead2 = p5.Vector.add(this.pos, ahead2);
-
-    // Trouver l'obstacle le plus menaçant (le plus proche des sondes)
+    // Trouver l'obstacle le plus menaçant (distance au carré, 0 allocation, 0 sqrt dans la boucle !)
     let closest = null;
-    let closestDist = Infinity;
-    let triggerPoint = pointAhead;
+    let closestD2 = Infinity;
+    let trigX = a1x;
+    let trigY = a1y;
 
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
+      const ox = obs.pos.x;
+      const oy = obs.pos.y;
       const safeR = obs.r + this.r + 2;
+      const safeR2 = safeR * safeR;
 
-      const d1 = p5.Vector.dist(pointAhead, obs.pos);
-      const d2 = p5.Vector.dist(pointAhead2, obs.pos);
-      const d0 = p5.Vector.dist(this.pos, obs.pos);
-      const minD = Math.min(d1, d2, d0);
+      // Rejet rapide AABB avant calcul de distance
+      if (Math.abs(px - ox) > safeR + dynamicLen || Math.abs(py - oy) > safeR + dynamicLen) continue;
 
-      if (minD < safeR && minD < closestDist) {
-        closestDist = minD;
+      const d1 = (a1x - ox) * (a1x - ox) + (a1y - oy) * (a1y - oy);
+      const d2 = (a2x - ox) * (a2x - ox) + (a2y - oy) * (a2y - oy);
+      const d0 = (px - ox) * (px - ox) + (py - oy) * (py - oy);
+      const minD2 = d0 < d2 ? (d0 < d1 ? d0 : d1) : (d2 < d1 ? d2 : d1);
+
+      if (minD2 < safeR2 && minD2 < closestD2) {
+        closestD2 = minD2;
         closest = obs;
-        if (minD === d0) triggerPoint = this.pos;
-        else if (minD === d2) triggerPoint = pointAhead2;
-        else triggerPoint = pointAhead;
+        if (minD2 === d0) { trigX = px; trigY = py; }
+        else if (minD2 === d2) { trigX = a2x; trigY = a2y; }
+        else { trigX = a1x; trigY = a1y; }
       }
     }
 
@@ -218,10 +234,13 @@ class Vehicle {
     }
 
     // Force d'évitement dirigée du centre de l'obstacle vers le point de sonde
-    const force = p5.Vector.sub(triggerPoint, closest.pos);
-    if (force.magSq() < 1e-4) {
-      force.set(-forward.y, forward.x);
+    let dx = trigX - closest.pos.x;
+    let dy = trigY - closest.pos.y;
+    if (dx * dx + dy * dy < 1e-4) {
+      dx = -fy;
+      dy = fx;
     }
+    const force = createVector(dx, dy);
     force.setMag(this.maxSpeed);
     force.sub(this.vel);
     force.limit(this.maxForce * 1.5);
@@ -286,61 +305,86 @@ class Vehicle {
   // =========================================================================
 
   align(boids) {
-    const steering = createVector(0, 0);
+    const px = this.pos.x;
+    const py = this.pos.y;
+    const r2 = this.perceptionRadius * this.perceptionRadius;
+    let sx = 0;
+    let sy = 0;
     let total = 0;
-    for (const other of boids) {
-      const d = p5.Vector.dist(this.pos, other.pos);
-      if (other !== this && d < this.perceptionRadius) {
-        steering.add(other.vel);
+    for (let i = 0; i < boids.length; i++) {
+      const other = boids[i];
+      if (other === this) continue;
+      const dx = px - other.pos.x;
+      const dy = py - other.pos.y;
+      if (dx * dx + dy * dy < r2) {
+        sx += other.vel.x;
+        sy += other.vel.y;
         total++;
       }
     }
     if (total > 0) {
-      steering.div(total);
+      const steering = createVector(sx / total, sy / total);
       steering.setMag(this.maxSpeed);
       steering.sub(this.vel);
       steering.limit(this.maxForce);
+      return steering;
     }
-    return steering;
+    return createVector(0, 0);
   }
 
   cohesion(boids) {
-    const steering = createVector(0, 0);
+    const px = this.pos.x;
+    const py = this.pos.y;
+    const rad = this.perceptionRadius * 1.5;
+    const r2 = rad * rad;
+    let sx = 0;
+    let sy = 0;
     let total = 0;
-    for (const other of boids) {
-      const d = p5.Vector.dist(this.pos, other.pos);
-      if (other !== this && d < this.perceptionRadius * 1.5) {
-        steering.add(other.pos);
+    for (let i = 0; i < boids.length; i++) {
+      const other = boids[i];
+      if (other === this) continue;
+      const dx = px - other.pos.x;
+      const dy = py - other.pos.y;
+      if (dx * dx + dy * dy < r2) {
+        sx += other.pos.x;
+        sy += other.pos.y;
         total++;
       }
     }
     if (total > 0) {
-      steering.div(total);
-      return this.seek(steering);
+      return this.seek(createVector(sx / total, sy / total));
     }
-    return steering;
+    return createVector(0, 0);
   }
 
   separation(boids, desiredSeparation = null) {
     const sepRadius = desiredSeparation || this.perceptionRadius * 0.75;
-    const steering = createVector(0, 0);
+    const sepR2 = sepRadius * sepRadius;
+    const px = this.pos.x;
+    const py = this.pos.y;
+    let sx = 0;
+    let sy = 0;
     let total = 0;
-    for (const other of boids) {
-      const d = p5.Vector.dist(this.pos, other.pos);
-      if (other !== this && d > 0 && d < sepRadius) {
-        const diff = p5.Vector.sub(this.pos, other.pos);
-        diff.div(d * d); // Plus le voisin est proche, plus il repousse
-        steering.add(diff);
+    for (let i = 0; i < boids.length; i++) {
+      const other = boids[i];
+      if (other === this) continue;
+      const dx = px - other.pos.x;
+      const dy = py - other.pos.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > 0 && d2 < sepR2) {
+        sx += dx / d2;
+        sy += dy / d2;
         total++;
       }
     }
     if (total > 0) {
-      steering.div(total);
+      const steering = createVector(sx / total, sy / total);
       steering.setMag(this.maxSpeed);
       steering.sub(this.vel);
       steering.limit(this.maxForce);
+      return steering;
     }
-    return steering;
+    return createVector(0, 0);
   }
 
   /**

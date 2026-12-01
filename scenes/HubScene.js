@@ -951,10 +951,22 @@ class HubScene extends Scene {
     // Mise à jour du Trio Fun Gang (boucle synchronisée : action ensemble -> marche groupée -> spot suivant)
     this.updateFunGangTrio();
 
-    // Mise à jour de toute la faune et des visiteurs (Steering Behaviors + routines + NPC-à-NPC)
-    for (const v of this.visitors) v.step(this.moo, this.visitors, this.obstacles);
-    for (const d of this.ducklings) d.step(this.ducklings);
-    for (const b of this.butterflies) b.step(this.moo);
+    // Mise à jour de toute la faune et des visiteurs (culling temporel pour les PNJ hors écran -> 60 FPS fluides !)
+    const upL = this.camX - 96;
+    const upR = this.camX + (this.game.viewW || BUFFER_W) + 96;
+    for (let i = 0; i < this.visitors.length; i++) {
+      const v = this.visitors[i];
+      if ((v.pos.x >= upL && v.pos.x <= upR) || ((frameCount + i) & 3) === 0) {
+        v.step(this.moo, this.visitors, this.obstacles);
+      }
+    }
+    if ((upR > 90 && upL < 220) || (frameCount & 3) === 0) {
+      for (const d of this.ducklings) d.step(this.ducklings);
+    }
+    for (let i = 0; i < this.butterflies.length; i++) {
+      const b = this.butterflies[i];
+      if ((b.pos.x >= upL && b.pos.x <= upR) || ((frameCount + i) & 3) === 0) b.step(this.moo);
+    }
     for (const hb of this.heldBalloons) hb.step(this.moo, this.heldBalloons);
     if (this.bouncyJumpTimer > 0) this.bouncyJumpTimer--;
 
@@ -963,13 +975,15 @@ class HubScene extends Scene {
       if (this.fx[i].isDead) this.fx.splice(i, 1);
     }
 
-    // Pétales de cerisier qui tourbillonnent doucement dans l'Aile Ouest
-    for (const pt of this.cherryPetals) {
-      pt.x += pt.vx + Math.sin(frameCount * 0.04 + pt.phase) * 0.14;
-      pt.y += pt.vy;
-      if (pt.y > 234 || pt.x < -478) {
-        pt.x = random(-465, -205);
-        pt.y = random(64, 92);
+    // Pétales de cerisier qui tourbillonnent doucement dans l'Aile Ouest (uniquement si Aile Ouest visible)
+    if (upL < -180) {
+      for (const pt of this.cherryPetals) {
+        pt.x += pt.vx + Math.sin(frameCount * 0.04 + pt.phase) * 0.14;
+        pt.y += pt.vy;
+        if (pt.y > 234 || pt.x < -478) {
+          pt.x = random(-465, -205);
+          pt.y = random(64, 92);
+        }
       }
     }
 
@@ -1457,9 +1471,13 @@ class HubScene extends Scene {
       if (onigiri) g.image(onigiri, 34, 216, 10, 10);
     }
 
-    // === 2. TOUS LES OBJETS TRIÉS EN Y (0 chevauchement) ===
+    // === 2. TOUS LES OBJETS TRIÉS EN Y (frustum culling horizontal complet : zéro dessin hors écran !) ===
     const nearId = this.promptTrigger ? this.promptTrigger.id : null;
     const items = [];
+    const pushVis = (xMin, xMax, sortY, draw) => {
+      if (xMax < visL || xMin > visR) return;
+      items.push({ sortY, draw });
+    };
 
     // Guirlandes de fanions colorés (placées DERRIÈRE tous les stands + culling horizontal !)
     items.push({
@@ -1492,18 +1510,12 @@ class HubScene extends Scene {
     }
 
     // Arche d'entrée MOO'S FUNFAIR + Grande Roue centrale illuminée
-    items.push({
-      sortY: 94,
-      draw: () => {
-        this.drawArchPillarsAndLanterns(g, 154, 18);
-        const sign = assets.getSprite('title_sign');
-        if (sign) g.image(sign, 154, 18);
-      }
+    pushVis(140, 340, 94, () => {
+      this.drawArchPillarsAndLanterns(g, 154, 18);
+      const sign = assets.getSprite('title_sign');
+      if (sign) g.image(sign, 154, 18);
     });
-    items.push({
-      sortY: 134,
-      draw: () => this.drawAnimatedFerrisWheel(g, 240, 88)
-    });
+    pushVis(180, 300, 134, () => this.drawAnimatedFerrisWheel(g, 240, 88));
 
     // Les 4 stands de jeux principaux (sprites 56x64 personnalisés avec enseignes intégrées)
     for (let bi = 0; bi < this.booths.length; bi++) {
@@ -1519,155 +1531,151 @@ class HubScene extends Scene {
       });
     }
 
-    // Aile Ouest : Barbe à Papa, Limonade, Prize Boutique détaillé & Pop-Corn
-    items.push(
-      { sortY: this.cottonCartPos.y + this.cottonCartPos.h,    draw: () => this.drawCottonCandyCart(g, font, this.cottonCartPos, nearId === 'cotton_candy') },
-      { sortY: this.lemonadeCartPos.y + this.lemonadeCartPos.h, draw: () => this.drawLemonadeStand(g, font, this.lemonadeCartPos, nearId === 'lemonade') },
-      { sortY: this.prizeBoothPos.y + this.prizeBoothPos.h,    draw: () => {
-        const sp = assets.getImage('world/hub/booths/booth_prize.png');
-        if (sp) g.image(sp, this.prizeBoothPos.x, this.prizeBoothPos.y);
-        this.drawPrizeBoothDecor(g, this.prizeBoothPos.x, this.prizeBoothPos.y, nearId === 'prize');
-      }},
-      { sortY: this.bouncyCastlePos.y + this.bouncyCastlePos.h, draw: () => this.drawBouncyCastle(g, this.bouncyCastlePos, nearId === 'bouncy') },
-      { sortY: this.popcornCartPos.y + this.popcornCartPos.h,  draw: () => this.drawPopcornCart(g, font, this.popcornCartPos, nearId === 'popcorn') }
-    );
+    // Aile Ouest : Barbe à Papa, Limonade, Prize Boutique détaillé & Pop-Corn (culling horizontal)
+    pushVis(this.cottonCartPos.x, this.cottonCartPos.x + 52, this.cottonCartPos.y + this.cottonCartPos.h,
+      () => this.drawCottonCandyCart(g, font, this.cottonCartPos, nearId === 'cotton_candy'));
+    pushVis(this.lemonadeCartPos.x, this.lemonadeCartPos.x + 52, this.lemonadeCartPos.y + this.lemonadeCartPos.h,
+      () => this.drawLemonadeStand(g, font, this.lemonadeCartPos, nearId === 'lemonade'));
+    pushVis(this.prizeBoothPos.x, this.prizeBoothPos.x + 60, this.prizeBoothPos.y + this.prizeBoothPos.h, () => {
+      const sp = assets.getImage('world/hub/booths/booth_prize.png');
+      if (sp) g.image(sp, this.prizeBoothPos.x, this.prizeBoothPos.y);
+      this.drawPrizeBoothDecor(g, this.prizeBoothPos.x, this.prizeBoothPos.y, nearId === 'prize');
+    });
+    pushVis(this.bouncyCastlePos.x, this.bouncyCastlePos.x + 68, this.bouncyCastlePos.y + this.bouncyCastlePos.h,
+      () => this.drawBouncyCastle(g, this.bouncyCastlePos, nearId === 'bouncy'));
+    pushVis(this.popcornCartPos.x, this.popcornCartPos.x + 52, this.popcornCartPos.y + this.popcornCartPos.h,
+      () => this.drawPopcornCart(g, font, this.popcornCartPos, nearId === 'popcorn'));
 
-    // Aile Est : Mini Carrousel animé + Scène & Feux d'artifice + Stand Anneaux
-    items.push(
-      { sortY: this.carouselPos.y + this.carouselPos.h,     draw: () => this.drawMiniCarousel(g, this.carouselPos, nearId === 'carousel') },
-      { sortY: this.stagePos.y + this.stagePos.h,           draw: () => this.drawConcertStage(g, font, this.stagePos, nearId === 'stage') },
-      { sortY: this.ringsBoothPos.y + this.ringsBoothPos.h, draw: () => this.drawThemedSoonBooth(g, font, this.ringsBoothPos) }
-    );
+    // Aile Est : Mini Carrousel animé + Scène & Feux d'artifice + Stand Anneaux (culling horizontal)
+    pushVis(this.carouselPos.x - 8, this.carouselPos.x + 80, this.carouselPos.y + this.carouselPos.h,
+      () => this.drawMiniCarousel(g, this.carouselPos, nearId === 'carousel'));
+    pushVis(this.stagePos.x - 8, this.stagePos.x + 92, this.stagePos.y + this.stagePos.h,
+      () => this.drawConcertStage(g, font, this.stagePos, nearId === 'stage'));
+    pushVis(this.ringsBoothPos.x, this.ringsBoothPos.x + 56, this.ringsBoothPos.y + this.ringsBoothPos.h,
+      () => this.drawThemedSoonBooth(g, font, this.ringsBoothPos));
 
-    // Mobilier, scènes narratives, panneaux & animaux
-    items.push(
-      // Bancs en bois + Food Court Ouest (4 tables parasols pastel, tableau menu, poubelle, jardinières & guirlande !)
-      { sortY: 206, draw: () => this.drawWoodenBench(g, -432, 196) },
-      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -368, 200, [246, 152, 188], 'pink') },
-      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -323, 200, [124, 198, 242], 'blue') },
-      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -278, 200, [248, 214, 92],  'yellow') },
-      { sortY: 216, draw: () => this.drawFoodCourtTable(g, -233, 200, [148, 220, 158], 'mint') },
-      { sortY: 228, draw: () => this.drawFoodCourtLights(g, skyMood) },
-      { sortY: 206, draw: () => this.drawWoodenBench(g, 690, 196) },
-      { sortY: 214, draw: () => this.drawCherryBlossom(g, -444, 198, 'bush') },
-      { sortY: 220, draw: () => this.drawCherryBlossom(g, 874,  214, 'bush') },
+    // Mobilier, scènes narratives, panneaux & animaux (tous cullés par zone visible !)
+    pushVis(-444, -400, 206, () => this.drawWoodenBench(g, -432, 196));
+    pushVis(-390, -346, 216, () => this.drawFoodCourtTable(g, -368, 200, [246, 152, 188], 'pink'));
+    pushVis(-345, -301, 216, () => this.drawFoodCourtTable(g, -323, 200, [124, 198, 242], 'blue'));
+    pushVis(-300, -256, 216, () => this.drawFoodCourtTable(g, -278, 200, [248, 214, 92],  'yellow'));
+    pushVis(-255, -211, 216, () => this.drawFoodCourtTable(g, -233, 200, [148, 220, 158], 'mint'));
+    pushVis(-410, -195, 228, () => this.drawFoodCourtLights(g, skyMood));
+    pushVis(684,  724,  206, () => this.drawWoodenBench(g, 690, 196));
+    pushVis(-458, -420, 214, () => this.drawCherryBlossom(g, -444, 198, 'bush'));
+    pushVis(860,  904,  220, () => this.drawCherryBlossom(g, 874,  214, 'bush'));
 
-      // Panier pique-nique + amis lapins + chat endormi (scène narrative)
-      { sortY: 222, draw: () => { const sp = assets.getSprite('picnic_basket'); if (sp) g.image(sp, 35, 208); } },
-      { sortY: 218, draw: () => { const img = assets.getSheetFrame('characters/animals/bunnies/bunny_lavender.png', 32, 32, 0, 0); if (img) g.image(img, 42, 190); } },
-      { sortY: 220, draw: () => { const img = assets.getSheetFrame('characters/animals/bunnies/bunny_mint.png', 32, 32, 1, 0); if (img) g.image(img, 58, 192); } },
-      { sortY: 222, draw: () => this.drawSleepingCat(g, 86, 214) },
+    // Panier pique-nique + amis lapins + chat endormi (scène narrative)
+    pushVis(30, 56,  222, () => { const sp = assets.getSprite('picnic_basket'); if (sp) g.image(sp, 35, 208); });
+    pushVis(40, 76,  218, () => { const img = assets.getSheetFrame('characters/animals/bunnies/bunny_lavender.png', 32, 32, 0, 0); if (img) g.image(img, 42, 190); });
+    pushVis(56, 92,  220, () => { const img = assets.getSheetFrame('characters/animals/bunnies/bunny_mint.png', 32, 32, 1, 0); if (img) g.image(img, 58, 192); });
+    pushVis(78, 108, 222, () => this.drawSleepingCat(g, 86, 214));
 
-      // Chat aux ballons (à droite de l'entrée : x=380) tenant un grand bouquet de 7 ballons pastel !
-      { sortY: 212, draw: () => {
-        const spriteBalloons = [
-          { sp: 'balloon_red',    x: 384, y: 155, ph: 0.2 },
-          { sp: 'balloon_yellow', x: 398, y: 147, ph: 1.4 },
-          { sp: 'balloon_blue',   x: 412, y: 155, ph: 2.6 }
-        ];
-        const extraBalloons = [
-          { x: 376, y: 162, ph: 0.8, col: [248, 158, 194] }, // Rose pastel
-          { x: 391, y: 143, ph: 2.0, col: [198, 166, 242] }, // Lavande
-          { x: 407, y: 143, ph: 3.1, col: [148, 224, 178] }, // Menthe
-          { x: 421, y: 161, ph: 4.2, col: [252, 198, 134] }  // Pêche
-        ];
-        // Ficelles de tous les 7 ballons reliées proprement à la main du garçon-chat (404, 198)
-        g.push();
-        g.stroke(107, 75, 91, 185);
-        g.strokeWeight(1);
-        for (const bl of spriteBalloons) {
-          const by = bl.y + Math.sin(frameCount * 0.05 + bl.ph) * 2;
-          g.line(bl.x + 6, Math.round(by + 13), 404, 198);
-        }
-        for (const bl of extraBalloons) {
-          const by = bl.y + Math.sin(frameCount * 0.055 + bl.ph) * 2;
-          g.line(bl.x + 5, Math.round(by + 11), 404, 198);
-        }
-        g.pop();
-        // Sprite du garçon-chat (dossier catboy/kid_4dir_sheet.png, frame face 0,0)
-        const catSp = assets.getSheetFrame('characters/npcs/catboy/kid_4dir_sheet.png', 48, 48, 0, 0);
-        if (catSp) g.image(catSp, 380, 168);
-        // Dessiner les 4 ballons pastel supplémentaires (arrière-plan du bouquet)
-        g.push();
-        g.noStroke();
-        for (const bl of extraBalloons) {
-          const bx = bl.x;
-          const by = Math.round(bl.y + Math.sin(frameCount * 0.055 + bl.ph) * 2);
-          g.fill(107, 75, 91);
-          g.ellipse(bx + 5, by + 5, 11, 13);
-          g.fill(bl.col[0], bl.col[1], bl.col[2]);
-          g.ellipse(bx + 5, by + 5, 9, 11);
-          g.fill(255, 252, 244, 190);
-          g.rect(bx + 3, by + 2, 2, 3);
-          g.fill(107, 75, 91);
-          g.rect(bx + 4, by + 11, 2, 1);
-        }
-        g.pop();
-        // Dessiner les 3 ballons sprites principaux devant
-        for (const bl of spriteBalloons) {
-          const sp = assets.getSprite(bl.sp);
-          if (sp) g.image(sp, bl.x, Math.round(bl.y + Math.sin(frameCount * 0.05 + bl.ph) * 2));
-        }
-      }},
+    // Chat aux ballons (à droite de l'entrée : x=380) tenant un grand bouquet de 7 ballons pastel !
+    pushVis(370, 434, 212, () => {
+      const spriteBalloons = [
+        { sp: 'balloon_red',    x: 384, y: 155, ph: 0.2 },
+        { sp: 'balloon_yellow', x: 398, y: 147, ph: 1.4 },
+        { sp: 'balloon_blue',   x: 412, y: 155, ph: 2.6 }
+      ];
+      const extraBalloons = [
+        { x: 376, y: 162, ph: 0.8, col: [248, 158, 194] }, // Rose pastel
+        { x: 391, y: 143, ph: 2.0, col: [198, 166, 242] }, // Lavande
+        { x: 407, y: 143, ph: 3.1, col: [148, 224, 178] }, // Menthe
+        { x: 421, y: 161, ph: 4.2, col: [252, 198, 134] }  // Pêche
+      ];
+      g.push();
+      g.stroke(107, 75, 91, 185);
+      g.strokeWeight(1);
+      for (const bl of spriteBalloons) {
+        const by = bl.y + Math.sin(frameCount * 0.05 + bl.ph) * 2;
+        g.line(bl.x + 6, Math.round(by + 13), 404, 198);
+      }
+      for (const bl of extraBalloons) {
+        const by = bl.y + Math.sin(frameCount * 0.055 + bl.ph) * 2;
+        g.line(bl.x + 5, Math.round(by + 11), 404, 198);
+      }
+      g.pop();
+      const catSp = assets.getSheetFrame('characters/npcs/catboy/kid_4dir_sheet.png', 48, 48, 0, 0);
+      if (catSp) g.image(catSp, 380, 168);
+      g.push();
+      g.noStroke();
+      for (const bl of extraBalloons) {
+        const bx = bl.x;
+        const by = Math.round(bl.y + Math.sin(frameCount * 0.055 + bl.ph) * 2);
+        g.fill(107, 75, 91);
+        g.ellipse(bx + 5, by + 5, 11, 13);
+        g.fill(bl.col[0], bl.col[1], bl.col[2]);
+        g.ellipse(bx + 5, by + 5, 9, 11);
+        g.fill(255, 252, 244, 190);
+        g.rect(bx + 3, by + 2, 2, 3);
+        g.fill(107, 75, 91);
+        g.rect(bx + 4, by + 11, 2, 1);
+      }
+      g.pop();
+      for (const bl of spriteBalloons) {
+        const sp = assets.getSprite(bl.sp);
+        if (sp) g.image(sp, bl.x, Math.round(bl.y + Math.sin(frameCount * 0.05 + bl.ph) * 2));
+      }
+    });
 
-      // Panneau MAP & Panneau GAMES (espacés proprement sans chevauchement)
-      { sortY: this.mapBoardPos.y + this.mapBoardPos.h, draw: () => this.drawMapSignpost(g, font, this.mapBoardPos) },
-      { sortY: this.posterPos.y + this.posterPos.h, draw: () => {
-        const pSp = assets.getSprite('poster_board');
-        if (pSp) g.image(pSp, this.posterPos.x, this.posterPos.y);
-        const layout = assets.hubLayout;
-        if (layout && layout.games) {
-          layout.games.forEach((gm, i) => {
-            const [sx, sy] = layout.poster.slots_in_sprite[i];
-            // Dessine nos 4 nouveaux logos (drapeau, Poké Ball, patte marron, Triforce) sur le panneau GAMES !
-            this.drawGameLogo(g, gm.id, this.posterPos.x + sx + 11, this.posterPos.y + sy + 8, 0.95);
-          });
-        }
-        this.drawPerchedBird(g, this.posterPos.x + 44, this.posterPos.y - 2);
-      }},
+    // Panneau MAP & Panneau GAMES (espacés proprement sans chevauchement)
+    pushVis(this.mapBoardPos.x - 6, this.mapBoardPos.x + 30, this.mapBoardPos.y + this.mapBoardPos.h,
+      () => this.drawMapSignpost(g, font, this.mapBoardPos));
+    pushVis(this.posterPos.x, this.posterPos.x + 70, this.posterPos.y + this.posterPos.h, () => {
+      const pSp = assets.getSprite('poster_board');
+      if (pSp) g.image(pSp, this.posterPos.x, this.posterPos.y);
+      const layout = assets.hubLayout;
+      if (layout && layout.games) {
+        layout.games.forEach((gm, i) => {
+          const [sx, sy] = layout.poster.slots_in_sprite[i];
+          this.drawGameLogo(g, gm.id, this.posterPos.x + sx + 11, this.posterPos.y + sy + 8, 0.95);
+        });
+      }
+      this.drawPerchedBird(g, this.posterPos.x + 44, this.posterPos.y - 2);
+    });
 
-      // Grenouille près de la mare (gauche) + Canard de bain (Tiny Swords) + Vache paisible
-      { sortY: 224, draw: () => this.drawPondFrog(g, 108, 214) },
-      { sortY: 215, draw: () => {
-        const rdCol = Math.floor(frameCount / 14) % 3;
-        const rd = assets.getSheetFrame('packs/tiny_swords/terrain/Decorations/Rubber Duck/Rubber duck.png', 32, 32, rdCol, 0);
-        if (rd) g.image(rd, 144, 210 + Math.round(Math.sin(frameCount * 0.08) * 1.2), 14, 14);
-      }},
-      { sortY: 202, draw: () => {
-        const cowCol = Math.floor(frameCount / 22) % 3;
-        const cow = assets.getSheetFrame('characters/animals/ambient/cow_sheet.png', 32, 32, cowCol, 0);
-        if (cow) g.image(cow, 438, 174);
-      }},
+    // Grenouille près de la mare (gauche) + Canard de bain (Tiny Swords) + Vache paisible
+    pushVis(98,  124, 224, () => this.drawPondFrog(g, 108, 214));
+    pushVis(140, 162, 215, () => {
+      const rdCol = Math.floor(frameCount / 14) % 3;
+      const rd = assets.getSheetFrame('packs/tiny_swords/terrain/Decorations/Rubber Duck/Rubber duck.png', 32, 32, rdCol, 0);
+      if (rd) g.image(rd, 144, 210 + Math.round(Math.sin(frameCount * 0.08) * 1.2), 14, 14);
+    });
+    pushVis(436, 472, 202, () => {
+      const cowCol = Math.floor(frameCount / 22) % 3;
+      const cow = assets.getSheetFrame('characters/animals/ambient/cow_sheet.png', 32, 32, cowCol, 0);
+      if (cow) g.image(cow, 438, 174);
+    });
 
-      // Moutons broutant paisiblement (Tiny Swords) dans les prairies Ouest & Est
-      { sortY: 226, draw: () => {
-        const shCol = Math.floor(frameCount / 9) % 12;
-        const sh = assets.getSheetFrame('packs/tiny_swords/terrain/Resources/Meat/Sheep/Sheep_Grass.png', 128, 128, shCol, 0);
-        if (sh) g.image(sh, -448, 200, 32, 32);
-      }},
-      { sortY: 222, draw: () => {
-        const shCol = Math.floor(frameCount / 9 + 5) % 12;
-        const sh = assets.getSheetFrame('packs/tiny_swords/terrain/Resources/Meat/Sheep/Sheep_Grass.png', 128, 128, shCol, 0);
-        g.push();
-        g.translate(902, 200);
-        g.scale(-1, 1);
-        if (sh) g.image(sh, -16, 0, 32, 32);
-        g.pop();
-      }},
+    // Moutons broutant paisiblement (Tiny Swords) dans les prairies Ouest & Est
+    pushVis(-452, -412, 226, () => {
+      const shCol = Math.floor(frameCount / 9) % 12;
+      const sh = assets.getSheetFrame('packs/tiny_swords/terrain/Resources/Meat/Sheep/Sheep_Grass.png', 128, 128, shCol, 0);
+      if (sh) g.image(sh, -448, 200, 32, 32);
+    });
+    pushVis(884, 922, 222, () => {
+      const shCol = Math.floor(frameCount / 9 + 5) % 12;
+      const sh = assets.getSheetFrame('packs/tiny_swords/terrain/Resources/Meat/Sheep/Sheep_Grass.png', 128, 128, shCol, 0);
+      g.push();
+      g.translate(902, 200);
+      g.scale(-1, 1);
+      if (sh) g.image(sh, -16, 0, 32, 32);
+      g.pop();
+    });
 
-      // Fontaine à vœux (Est) + Bancs & Lampadaires de l'esplanade + Faon paisible + Lampadaires de jardin
-      { sortY: this.fountainPos.y - 6,  draw: () => this.drawGardenLamp(g, this.fountainPos.x - 44, this.fountainPos.y - 24, skyMood) },
-      { sortY: this.fountainPos.y - 6,  draw: () => this.drawGardenLamp(g, this.fountainPos.x + 40, this.fountainPos.y - 24, skyMood) },
-      { sortY: this.fountainPos.y + 8,  draw: () => this.drawWoodenBench(g, this.fountainPos.x - 58, this.fountainPos.y + 2) },
-      { sortY: this.fountainPos.y + 8,  draw: () => this.drawWoodenBench(g, this.fountainPos.x + 34, this.fountainPos.y + 2) },
-      { sortY: this.fountainPos.y + 10, draw: () => this.drawHubFountain(g, this.fountainPos.x, this.fountainPos.y, nearId === 'fountain') },
-      { sortY: 208, draw: () => this.drawMeadowDeer(g, 878, 204) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, -350, 114, skyMood) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, -130, 114, skyMood) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, 514,  114, skyMood) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, 664,  114, skyMood) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, 772,  114, skyMood) }
-    );
+    // Fontaine à vœux (Est) + Bancs & Lampadaires de l'esplanade + Faon paisible + Lampadaires de jardin
+    pushVis(this.fountainPos.x - 56, this.fountainPos.x - 32, this.fountainPos.y - 6,  () => this.drawGardenLamp(g, this.fountainPos.x - 44, this.fountainPos.y - 24, skyMood));
+    pushVis(this.fountainPos.x + 28, this.fountainPos.x + 52, this.fountainPos.y - 6,  () => this.drawGardenLamp(g, this.fountainPos.x + 40, this.fountainPos.y - 24, skyMood));
+    pushVis(this.fountainPos.x - 66, this.fountainPos.x - 28, this.fountainPos.y + 8,  () => this.drawWoodenBench(g, this.fountainPos.x - 58, this.fountainPos.y + 2));
+    pushVis(this.fountainPos.x + 28, this.fountainPos.x + 68, this.fountainPos.y + 8,  () => this.drawWoodenBench(g, this.fountainPos.x + 34, this.fountainPos.y + 2));
+    pushVis(this.fountainPos.x - 36, this.fountainPos.x + 36, this.fountainPos.y + 10, () => this.drawHubFountain(g, this.fountainPos.x, this.fountainPos.y, nearId === 'fountain'));
+    pushVis(864,  908,  208, () => this.drawMeadowDeer(g, 878, 204));
+    pushVis(-362, -338, 132, () => this.drawGardenLamp(g, -350, 114, skyMood));
+    pushVis(-142, -118, 132, () => this.drawGardenLamp(g, -130, 114, skyMood));
+    pushVis(502,  526,  132, () => this.drawGardenLamp(g, 514,  114, skyMood));
+    pushVis(652,  676,  132, () => this.drawGardenLamp(g, 664,  114, skyMood));
+    pushVis(760,  784,  132, () => this.drawGardenLamp(g, 772,  114, skyMood));
 
     // Visiteurs, canetons & Moo (culling horizontal pour garder 60 FPS !)
     for (const v of this.visitors) {
@@ -1707,13 +1715,16 @@ class HubScene extends Scene {
     for (const hb of this.heldBalloons) hb.show(g, this.moo);
     this.drawHubBees(g);
 
-    // Pétales de cerisier flottants (Aile Ouest)
-    g.noStroke();
-    for (const pt of this.cherryPetals) {
-      g.fill(255, 196, 214, 215);
-      g.rect(Math.round(pt.x), Math.round(pt.y), 2, 2);
-      g.fill(255, 226, 236, 180);
-      g.rect(Math.round(pt.x) + 1, Math.round(pt.y) - 1, 1, 1);
+    // Pétales de cerisier flottants (Aile Ouest — uniquement si visible)
+    if (visL < -180) {
+      g.noStroke();
+      for (const pt of this.cherryPetals) {
+        if (pt.x < visL || pt.x > visR) continue;
+        g.fill(255, 196, 214, 215);
+        g.rect(Math.round(pt.x), Math.round(pt.y), 2, 2);
+        g.fill(255, 226, 236, 180);
+        g.rect(Math.round(pt.x) + 1, Math.round(pt.y) - 1, 1, 1);
+      }
     }
 
     for (const fx of this.fx) fx.show(g, assets);

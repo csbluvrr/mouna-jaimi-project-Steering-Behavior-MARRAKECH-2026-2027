@@ -258,7 +258,8 @@ class SkyBackdrop {
     const birdVis = Math.max(0, 1 - w.night * 1.4);
     if (birdVis > 0.05) {
       const birdAlpha = Math.round(birdVis * 255);
-      g.stroke(sunsetAlpha > 0.5 ? g.color(138, 68, 102, birdAlpha) : g.color(107, 75, 91, birdAlpha));
+      if (sunsetAlpha > 0.5) g.stroke(138, 68, 102, birdAlpha);
+      else g.stroke(107, 75, 91, birdAlpha);
       g.strokeWeight(1);
       g.noFill();
       const wrapW = Math.max(vw + 48, 528);
@@ -299,12 +300,14 @@ class SkyBackdrop {
       const px = Math.round(((p.x + t * p.vx - camX * 0.35) % wrapW + wrapW) % wrapW - 16);
       const py = Math.round(oy + ((p.y + t * p.vy + Math.sin(t * 0.05 + p.phase) * 4) % 86));
       if (p.leaf && w.night < 0.6) {
-        g.fill(sunsetAlpha > 0.5 ? g.color(246, 174, 128, 170) : g.color(178, 224, 146, 175));
+        if (sunsetAlpha > 0.5) g.fill(246, 174, 128, 170);
+        else g.fill(178, 224, 146, 175);
         g.rect(px, py, 2, 1);
         g.rect(px + 1, py + 1, 1, 1);
       } else {
         const a = Math.round(90 + Math.sin(t * 0.09 + p.phase) * 65);
-        g.fill(w.night > 0.3 ? g.color(255, 246, 172, a) : g.color(255, 254, 236, a));
+        if (w.night > 0.3) g.fill(255, 246, 172, a);
+        else g.fill(255, 254, 236, a);
         g.rect(px, py, 1, 1);
       }
     }

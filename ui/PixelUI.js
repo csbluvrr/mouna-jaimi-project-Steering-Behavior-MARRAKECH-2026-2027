@@ -30,11 +30,23 @@ class PixelUI {
       txScaleY = Math.hypot(m.c, m.d);
     }
 
-    const c = col || (g ? g.color(107, 75, 91) : null);
-    const r = c ? red(c) : 107;
-    const gr = c ? green(c) : 75;
-    const b = c ? blue(c) : 91;
-    const a = c ? alpha(c) : 255;
+    let r = 107;
+    let gr = 75;
+    let b = 91;
+    let a = 255;
+    if (col) {
+      if (col.levels) {
+        r = col.levels[0];
+        gr = col.levels[1];
+        b = col.levels[2];
+        a = col.levels[3];
+      } else {
+        r = red(col);
+        gr = green(col);
+        b = blue(col);
+        a = alpha(col);
+      }
+    }
 
     PixelUI._textQueue.push({
       str,
@@ -65,19 +77,23 @@ class PixelUI {
 
     ctx.save();
     ctx.textBaseline = 'top';
+    let lastPxSize = -1;
 
     for (let i = 0; i < q.length; i++) {
       const it = q[i];
       let pxSize = Math.max(10, Math.round(it.size * scaleY * 1.05));
-      ctx.font = '700 ' + pxSize + 'px "Trebuchet MS", "Segoe UI", Verdana, sans-serif';
+      if (pxSize !== lastPxSize) {
+        ctx.font = '700 ' + pxSize + 'px "Trebuchet MS", "Segoe UI", Verdana, sans-serif';
+        lastPxSize = pxSize;
+      }
 
       if (it.maxW && it.maxW > 10) {
         const limitPx = it.maxW * scaleX;
-        let tw = ctx.measureText(it.str).width;
-        while (tw > limitPx && pxSize > 9) {
-          pxSize -= 1;
+        const tw = ctx.measureText(it.str).width;
+        if (tw > limitPx && pxSize > 9) {
+          pxSize = Math.max(9, Math.floor(pxSize * (limitPx / tw)));
           ctx.font = '700 ' + pxSize + 'px "Trebuchet MS", "Segoe UI", Verdana, sans-serif';
-          tw = ctx.measureText(it.str).width;
+          lastPxSize = pxSize;
         }
       }
 
