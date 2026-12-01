@@ -53,7 +53,7 @@
   <script src="ui/PixelUI.js?v=20261201d"></script>
   <script src="ui/SkyBackdrop.js?v=20261201d"></script>
   <script src="ui/PrizeShop.js?v=20261201j"></script>
-  <script src="ui/PauseMenu.js?v=20261201n"></script>
+  <script src="ui/PauseMenu.js?v=20261201ac"></script>
 
   <!-- 4. Gestionnaire de scènes et scènes du jeu -->
   <script src="scenes/Scene.js?v=20261129k"></script>
@@ -67,7 +67,7 @@
   <script src="scenes/FoxScene.js?v=20261201lm3"></script>
 
   <!-- 5. Point d'entrée p5.js -->
-  <script src="sketch.js?v=20261201y"></script>
+  <script src="sketch.js?v=20261201ac"></script>
 </head>
 <body>
   <div id="hud-controls">
@@ -79,7 +79,7 @@
       <button id="btn-games" class="hud-pill" type="button" title="Pick a Mini-Game (P)"><kbd>P</kbd>Games</button>
       <button id="btn-map"   class="hud-pill" type="button" title="Open Funfair Map (M)"><kbd>M</kbd>Map</button>
       <button id="btn-debug" class="hud-pill" type="button" title="Toggle Debug Mode (H)"><kbd>H</kbd>Debug</button>
-      <button id="btn-menu"  class="hud-pill" type="button" title="Open Book Menu (Esc)"><kbd>Esc</kbd>Menu</button>
+      <button id="btn-menu"  class="hud-pill" type="button" title="Open Book Menu (Tab)"><kbd>Tab</kbd>Menu</button>
     </div>
   </div>
   <div id="wish-modal" aria-hidden="true">
@@ -143,7 +143,7 @@
           <span class="wg-ai">Orbit Strafe • Evade • Avoid • Evolving NN</span>
         </div>
       </div>
-      <p class="welcome-footer">Press <kbd>H</kbd> for live Steering Vectors • <kbd>Esc</kbd> for the Book Menu — <strong>Have fun! ♥</strong></p>
+      <p class="welcome-footer">Press <kbd>H</kbd> for live Steering Vectors • <kbd>Tab</kbd> for the Book Menu — <strong>Have fun! ♥</strong></p>
       <div class="wish-actions">
         <button id="welcome-close" class="welcome-cta" type="button">Let's Explore! (Space)</button>
       </div>

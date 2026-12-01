@@ -272,7 +272,7 @@ function setupFullscreenButton() {
         ['Click', 'Select Race Day / Training Barn or pick a bunny'],
         ['Space / Click', 'Start race & cheer boost for your bunny'],
         ['H', 'Toggle AI Steering Vectors & Sensors'],
-        ['Esc', 'Open Book Menu / Pause']
+        ['Tab', 'Open Book Menu / Pause']
       ]
     },
     snake: {
@@ -281,7 +281,7 @@ function setupFullscreenButton() {
       rows: [
         ['Mouse / WASD / Arrows', 'Steer Caterpie around the garden'],
         ['H', 'Toggle Steering Debug Vectors'],
-        ['Esc', 'Open Book Menu / Pause']
+        ['Tab', 'Open Book Menu / Pause']
       ]
     },
     ducklings: {
@@ -290,7 +290,7 @@ function setupFullscreenButton() {
       rows: [
         ['WASD / Arrows', 'Move Moo to guide the Purins'],
         ['H', 'Toggle Boids Flocking Vectors'],
-        ['Esc', 'Open Book Menu / Pause']
+        ['Tab', 'Open Book Menu / Pause']
       ]
     },
     fox: {
@@ -300,7 +300,7 @@ function setupFullscreenButton() {
         ['WASD / Arrows', 'Move Moo & dodge fireballs'],
         ['Space / Click', 'Throw Boomerang at the Fox'],
         ['H (then 1-3)', 'Toggle Debug Mode & Stage Picker'],
-        ['Esc', 'Open Book Menu / Pause']
+        ['Tab', 'Open Book Menu / Pause']
       ]
     }
   };
@@ -451,7 +451,18 @@ function setupFullscreenButton() {
       }
     }
 
-    // Touche Échap : ferme d'abord la modale Controls, le Brain Inspector ou la fenêtre de vœu si ouverts, sinon bascule le livre-menu
+    // Touche Tab : ouvre/ferme le livre-menu (Pause) partout dans le jeu !
+    if (e.key === 'Tab') {
+      const tag = e.target && e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) triggerMenuToggle();
+        return;
+      }
+    }
+
+    // Touche Échap : ferme les modales ouvertes (Controls, Brain Inspector, Fontaine à vœux)
     if (e.key === 'Escape') {
       if (ctrlModal && ctrlModal.classList.contains('open')) {
         e.preventDefault();
@@ -478,11 +489,6 @@ function setupFullscreenButton() {
         if (cur) cur.wishModalOpen = false;
         return;
       }
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.repeat) return;
-      // Partout (Hub et mini-jeux) : Échap ouvre/ferme le livre-menu, qui sert aussi de menu Pause
-      triggerMenuToggle();
     }
   }, true);
 
@@ -658,8 +664,8 @@ function keyPressed() {
     return true;
   }
 
-  // F et Échap sont gérés en phase capture native (pour garantir Keyboard Lock & appui long)
-  if (key === 'f' || key === 'F' || keyCode === ESCAPE) {
+  // F et Tab sont gérés en phase capture native
+  if (key === 'f' || key === 'F' || key === 'Tab' || keyCode === 9) {
     return false;
   }
 

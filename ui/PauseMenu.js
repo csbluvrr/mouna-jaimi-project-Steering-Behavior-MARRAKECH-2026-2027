@@ -568,7 +568,7 @@ class PauseMenu {
     PixelUI.txt(
       g,
       font,
-      'Click tabs or <- / -> to flip  |  Esc / M: Close',
+      'Click tabs or <- / -> to flip  |  Tab: Close',
       Math.round(m.vw / 2),
       m.by + m.bh - 14,
       g.color(247, 235, 170),
