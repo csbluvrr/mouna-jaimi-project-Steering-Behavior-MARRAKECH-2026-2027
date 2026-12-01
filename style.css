@@ -256,12 +256,12 @@ body.in-game #controls-btn {
 
 .welcome-card {
   position: relative;
-  width: min(820px, 95vw);
-  max-height: 94vh;
-  overflow-y: auto;
+  width: min(880px, 95vw);
+  max-height: 95vh;
+  overflow: hidden;
   background: url("assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/8 Shop/1.png") center / 100% 100% no-repeat;
   image-rendering: pixelated;
-  padding: 54px 86px 52px;
+  padding: clamp(54px, 11.5vh, 88px) clamp(74px, 14.5%, 134px) clamp(46px, 9vh, 72px);
   box-sizing: border-box;
   font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   color: #6b4b5b;
@@ -275,8 +275,8 @@ body.in-game #controls-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: min(460px, 86%);
-  margin: -18px auto 6px;
+  width: min(390px, 84%);
+  margin: 0 auto 6px;
 }
 
 .welcome-ribbon-img {
@@ -284,7 +284,7 @@ body.in-game #controls-btn {
   height: auto;
   display: block;
   image-rendering: pixelated;
-  filter: drop-shadow(0 3px 0 rgba(107, 75, 91, 0.25));
+  filter: drop-shadow(0 2px 0 rgba(107, 75, 91, 0.22));
 }
 
 .welcome-ribbon-text {
@@ -294,8 +294,8 @@ body.in-game #controls-btn {
   transform: translate(-50%, -50%);
   white-space: nowrap;
   font-weight: 800;
-  font-size: 17px;
-  letter-spacing: 0.9px;
+  font-size: clamp(12px, 1.55vw, 15.5px);
+  letter-spacing: 0.7px;
   color: #6b4b5b;
   text-shadow: 0 1px 0 #fffdf4;
 }
@@ -303,17 +303,17 @@ body.in-game #controls-btn {
 .welcome-hero {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   background: rgba(255, 250, 232, 0.85);
-  border: 2.5px solid #c9a788;
+  border: 2px solid #c9a788;
   border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  padding: 8px 12px;
+  margin-bottom: 9px;
   text-align: left;
 }
 
 .welcome-moo {
-  width: 68px;
+  width: 56px;
   height: auto;
   flex-shrink: 0;
   image-rendering: auto;
@@ -322,8 +322,8 @@ body.in-game #controls-btn {
 
 .welcome-intro {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.44;
+  font-size: clamp(11.5px, 1.25vw, 13px);
+  line-height: 1.38;
   color: #5d3e4e;
 }
 
@@ -333,40 +333,40 @@ body.in-game #controls-btn {
 
 .welcome-games {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   text-align: left;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
-@media (max-width: 620px) {
-  .welcome-card { padding: 36px 26px 34px; }
+@media (max-width: 640px) {
+  .welcome-card { padding: 48px 14% 40px; overflow-y: auto; }
   .welcome-games { grid-template-columns: 1fr; }
-  .welcome-ribbon-text { font-size: 13px; }
 }
 
 .welcome-game {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
   border: 2px solid #c9a788;
-  box-shadow: 0 2px 0 rgba(107, 75, 91, 0.16);
+  box-shadow: 0 2px 0 rgba(107, 75, 91, 0.14);
+  overflow: hidden;
 }
 
 .wg-booth {
-  width: 48px;
+  width: 40px;
   height: auto;
   flex-shrink: 0;
   image-rendering: pixelated;
-  filter: drop-shadow(0 2px 0 rgba(107, 75, 91, 0.22));
+  filter: drop-shadow(0 2px 0 rgba(107, 75, 91, 0.2));
 }
 
 .wg-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -376,58 +376,60 @@ body.in-game #controls-btn {
 .wg-lavender { background: rgba(244, 239, 254, 0.92); border-color: #bfb0e2; }
 
 .wg-title {
-  font-size: 14px;
+  font-size: clamp(11.5px, 1.25vw, 13px);
   font-weight: 800;
   color: #6b4b5b;
 }
 
 .wg-desc {
-  font-size: 12.5px;
-  line-height: 1.32;
+  font-size: clamp(10.5px, 1.1vw, 11.5px);
+  line-height: 1.28;
   color: #624654;
 }
 
 .wg-ai {
   margin-top: 2px;
   align-self: flex-start;
-  padding: 2px 8px;
+  max-width: 100%;
+  padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1.5px solid rgba(107, 75, 91, 0.25);
-  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(107, 75, 91, 0.24);
+  font-size: 9.5px;
   font-weight: 800;
   color: #4f7b57;
+  line-height: 1.2;
 }
 
 .welcome-footer {
-  margin: 0 0 12px;
-  font-size: 13.5px;
+  margin: 0 0 9px;
+  font-size: clamp(11px, 1.2vw, 12.5px);
   font-weight: 700;
   color: #6b4b5b;
 }
 
 .welcome-footer kbd {
   display: inline-block;
-  padding: 2px 7px;
+  padding: 1px 6px;
   background: #fff9e6;
   border: 2px solid #6b4b5b;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
 }
 
 .welcome-cta {
   cursor: pointer;
   font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
-  font-size: 15.5px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   color: #6b4b5b;
   background: linear-gradient(180deg, #ffe896 0%, #f5cd64 100%);
   border: 3px solid #6b4b5b;
   border-radius: 999px;
-  padding: 9px 28px;
-  box-shadow: 0 4px 0 #6b4b5b;
+  padding: 7px 24px;
+  box-shadow: 0 3px 0 #6b4b5b;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
