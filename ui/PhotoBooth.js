@@ -93,23 +93,23 @@ class PhotoBooth {
       },
       {
         id: 'link', name: 'Link', tag: 'Hyrule',
-        sheet: 'characters/npcs/guests/link_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 3, poseRow: 0, scale: 3.1, flipX: true,
-        hatY: -30, eyeY: -4, mustacheY: 7, faceX: -9, propScale: 0.7,
+        sheet: 'characters/npcs/guests/link_front.png', w: 32, h: 32,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -30, eyeY: 10, mustacheY: 20, faceX: 0, propScale: 0.72,
         captions: ['HYAAH! *peace sign*', 'Hup! Hut-hut! ★', '... *silently holds up boomerang*']
       },
       {
         id: 'niko', name: 'Niko', tag: 'OneShot',
-        sheet: 'characters/npcs/guests/niko_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1, flipX: true,
-        hatY: -30, eyeY: 4, mustacheY: 16, faceX: -9, propScale: 0.72,
+        sheet: 'characters/npcs/guests/niko_front.png', w: 32, h: 32,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -30, eyeY: 4, mustacheY: 15, faceX: 0, propScale: 0.72,
         captions: ['Brighter than my Sun! ★', 'Pancakes after this, Moo?', 'Whoa, the flash is so bright!']
       },
       {
         id: 'knight', name: 'The Knight', tag: 'Hallownest',
-        sheet: 'characters/npcs/guests/knight_walk.png', w: 32, h: 32,
-        idleCol: 0, idleRow: 0, poseCol: 2, poseRow: 0, scale: 3.1, flipX: true,
-        hatY: -21, eyeY: 9, mustacheY: 21, faceX: -6, propScale: 0.7,
+        sheet: 'characters/npcs/guests/knight_front.png', w: 32, h: 32,
+        idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
+        hatY: -8, eyeY: 13, mustacheY: 24, faceX: 0, propScale: 0.68,
         captions: ['... ♥', '*quietly tilts tiny horns*', 'No voice to say cheese.']
       },
       {

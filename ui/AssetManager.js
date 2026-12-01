@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261201pb2';
+const ASSET_VER = 'v=20261201pb11';
 
 class AssetManager {
   constructor() {
@@ -77,7 +77,7 @@ class AssetManager {
         'kris_act_mallet', 'kris_act_drink', 'kris_act_balloon',
         'ralsei_act_magic', 'ralsei_act_dance', 'ralsei_act_cheer', 'ralsei_act_cake',
         'susie_act_mallet', 'susie_act_laugh', 'susie_act_cheer', 'susie_act_drink', 'susie_act_snack',
-        'niko_walk', 'niko_sit', 'knight_walk', 'link_walk',
+        'niko_walk', 'niko_sit', 'niko_front', 'knight_walk', 'knight_front', 'link_walk', 'link_front',
         'luffy_walk', 'zoro_walk', 'chopper_walk', 'perona_walk', 'law_walk',
         'portrait_niko', 'portrait_ralsei', 'portrait_susie', 'portrait_knight',
         'zaynab_sheet', 'portrait_zaynab',
