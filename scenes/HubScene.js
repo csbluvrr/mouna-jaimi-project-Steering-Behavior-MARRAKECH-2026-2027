@@ -1662,7 +1662,7 @@ class HubScene extends Scene {
       { sortY: this.fountainPos.y + 8,  draw: () => this.drawWoodenBench(g, this.fountainPos.x + 34, this.fountainPos.y + 2) },
       { sortY: this.fountainPos.y + 10, draw: () => this.drawHubFountain(g, this.fountainPos.x, this.fountainPos.y, nearId === 'fountain') },
       { sortY: 208, draw: () => this.drawMeadowDeer(g, 878, 204) },
-      { sortY: 132, draw: () => this.drawGardenLamp(g, -306, 114, skyMood) },
+      { sortY: 132, draw: () => this.drawGardenLamp(g, -350, 114, skyMood) },
       { sortY: 132, draw: () => this.drawGardenLamp(g, -130, 114, skyMood) },
       { sortY: 132, draw: () => this.drawGardenLamp(g, 514,  114, skyMood) },
       { sortY: 132, draw: () => this.drawGardenLamp(g, 664,  114, skyMood) },
@@ -2618,7 +2618,7 @@ class HubScene extends Scene {
 
     // 1. Les 7 lampadaires du parc (grand halo chaud + flaque de lumière au sol !)
     const lamps = [
-      [-304, 117], [-128, 117],
+      [-348, 117], [-128, 117],
       [this.fountainPos.x - 42, this.fountainPos.y - 21],
       [this.fountainPos.x + 42, this.fountainPos.y - 21],
       [516, 117], [666, 117], [774, 117]
