@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moo's Funfair</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=20261201pb1" />
+  <link rel="stylesheet" href="style.css?v=20261201pb6" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -111,56 +111,61 @@
     </div>
   </div>
   <div id="welcome-modal" aria-hidden="true">
-    <div class="welcome-card">
-      <div class="welcome-ribbon-wrap">
-        <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
-        <span class="welcome-ribbon-text">WELCOME TO MOO'S FUNFAIR!</span>
+    <div class="welcome-stage">
+      <div class="welcome-card">
+        <div class="welcome-ribbon-wrap">
+          <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
+          <span class="welcome-ribbon-text">WELCOME TO MOO'S FUNFAIR!</span>
+        </div>
+        <div class="welcome-hero">
+          <p class="welcome-intro">
+            Stroll the fairgrounds, chat with visitors, and play the 4 mini-games to earn
+            <strong>Stars</strong> &amp; <strong>Golden Tickets</strong> — then visit the
+            <strong>Prize Boutique</strong> to unlock cute hats, glasses, accessories &amp; hoodies for Moo!
+          </p>
+        </div>
+        <div class="welcome-games">
+          <div class="welcome-game wg-pink">
+            <img class="wg-booth" src="assets/world/hub/booths/booth_derby.png" alt="Bunny Derby" />
+            <div class="wg-body">
+              <span class="wg-title">1. Bunny Derby</span>
+              <span class="wg-desc">Cheer on racing bunnies or evolve AI racers in the Barn.</span>
+              <span class="wg-ai">Path Following • Raycasts • Neural Net</span>
+            </div>
+          </div>
+          <div class="welcome-game wg-yellow">
+            <img class="wg-booth" src="assets/world/hub/booths/booth_snake.png" alt="PokeMoo Feast" />
+            <div class="wg-body">
+              <span class="wg-title">2. PokeMoo Feast!!</span>
+              <span class="wg-desc">Guide Caterpie to eat berries &amp; Scorbunnies, dodge Gengar.</span>
+              <span class="wg-ai">Seek / Arrive • Leader Follow • Pursue &amp; Flee</span>
+            </div>
+          </div>
+          <div class="welcome-game wg-mint">
+            <img class="wg-booth" src="assets/world/hub/booths/booth_ducklings.png" alt="Catch the Purins" />
+            <div class="wg-body">
+              <span class="wg-title">3. Catch the Purins!</span>
+              <span class="wg-desc">Herd flocking Pompompurins into the pen &amp; dodge Goose.</span>
+              <span class="wg-ai">Boids (Sep, Align, Coh) • Flee • Boundaries</span>
+            </div>
+          </div>
+          <div class="welcome-game wg-lavender">
+            <img class="wg-booth" src="assets/world/hub/booths/booth_fox.png" alt="Legend of Moo" />
+            <div class="wg-body">
+              <span class="wg-title">4. The Legend of Moo</span>
+              <span class="wg-desc">Battle Hua Cheng the Fox Mage across 3 temple arenas!</span>
+              <span class="wg-ai">Orbit Strafe • Evade • Avoid • Evolving NN</span>
+            </div>
+          </div>
+        </div>
+        <p class="welcome-footer">Press <kbd>H</kbd> for live Steering Vectors • <kbd>Tab</kbd> for the Book Menu</p>
+        <div class="wish-actions">
+          <button id="welcome-close" class="welcome-cta" type="button">Let's Explore! (Space)</button>
+        </div>
       </div>
-      <div class="welcome-hero">
-        <img class="welcome-moo" src="assets/ui/start_screen/moo_peeking.png" alt="Moo" />
-        <p class="welcome-intro">
-          Stroll the fairgrounds, chat with visitors, and play the 4 mini-games to earn
-          <strong>Stars</strong> &amp; <strong>Golden Tickets</strong> — then visit the
-          <strong>Prize Boutique</strong> to unlock cute hats, glasses, accessories &amp; hoodies for Moo!
-        </p>
-      </div>
-      <div class="welcome-games">
-        <div class="welcome-game wg-pink">
-          <img class="wg-booth" src="assets/world/hub/booths/booth_derby.png" alt="Bunny Derby" />
-          <div class="wg-body">
-            <span class="wg-title">1. Bunny Derby</span>
-            <span class="wg-desc">Cheer on racing bunnies or evolve AI racers in the Barn.</span>
-            <span class="wg-ai">Path Following • Raycasts • Neural Net</span>
-          </div>
-        </div>
-        <div class="welcome-game wg-yellow">
-          <img class="wg-booth" src="assets/world/hub/booths/booth_snake.png" alt="PokeMoo Feast" />
-          <div class="wg-body">
-            <span class="wg-title">2. PokeMoo Feast!!</span>
-            <span class="wg-desc">Guide Caterpie to eat berries &amp; Scorbunnies, dodge Gengar.</span>
-            <span class="wg-ai">Seek / Arrive • Leader Follow • Pursue &amp; Flee</span>
-          </div>
-        </div>
-        <div class="welcome-game wg-mint">
-          <img class="wg-booth" src="assets/world/hub/booths/booth_ducklings.png" alt="Catch the Purins" />
-          <div class="wg-body">
-            <span class="wg-title">3. Catch the Purins!</span>
-            <span class="wg-desc">Herd flocking Pompompurins into the pen &amp; dodge Goose.</span>
-            <span class="wg-ai">Boids (Sep, Align, Coh) • Flee • Boundaries</span>
-          </div>
-        </div>
-        <div class="welcome-game wg-lavender">
-          <img class="wg-booth" src="assets/world/hub/booths/booth_fox.png" alt="Legend of Moo" />
-          <div class="wg-body">
-            <span class="wg-title">4. The Legend of Moo</span>
-            <span class="wg-desc">Battle Hua Cheng the Fox Mage across 3 temple arenas!</span>
-            <span class="wg-ai">Orbit Strafe • Evade • Avoid • Evolving NN</span>
-          </div>
-        </div>
-      </div>
-      <p class="welcome-footer">Press <kbd>H</kbd> for live Steering Vectors • <kbd>Tab</kbd> for the Book Menu — <strong>Have fun! ♥</strong></p>
-      <div class="wish-actions">
-        <button id="welcome-close" class="welcome-cta" type="button">Let's Explore! (Space)</button>
+      <div class="welcome-side-peek" aria-hidden="true">
+        <div class="welcome-peek-bubble">Have fun!! ♥</div>
+        <img class="welcome-peek-moo" src="assets/ui/start_screen/moo_peeking.png" alt="Moo peeking" />
       </div>
     </div>
   </div>
