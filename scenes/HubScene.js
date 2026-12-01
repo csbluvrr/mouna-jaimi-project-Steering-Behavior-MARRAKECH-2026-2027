@@ -1632,7 +1632,6 @@ class HubScene extends Scene {
           this.drawGameLogo(g, gm.id, this.posterPos.x + sx + 11, this.posterPos.y + sy + 8, 0.95);
         });
       }
-      this.drawPerchedBird(g, this.posterPos.x + 44, this.posterPos.y - 2);
     });
 
     // Grenouille près de la mare (gauche) + Canard de bain (Tiny Swords) + Vache paisible
