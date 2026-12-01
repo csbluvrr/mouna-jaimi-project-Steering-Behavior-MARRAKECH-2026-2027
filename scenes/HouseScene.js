@@ -530,14 +530,23 @@ class HouseScene extends Scene {
       for (let x = 44 + ((y / 12) % 2) * 22; x < 446; x += 44) g.rect(x, y - 11, 1, 11);
     }
 
-    // ---- Tapis en forme de tête de lapin au centre ----
-    this.blob(g, 222, 152, 16, 34, [255, 250, 244]);
-    this.blob(g, 258, 152, 16, 34, [255, 250, 244]);
-    g.fill(248, 184, 206); g.ellipse(222, 153, 7, 24); g.ellipse(258, 153, 7, 24);
-    this.blob(g, 240, 190, 104, 56, [255, 250, 244]);
-    g.fill(92, 64, 76); g.rect(222, 184, 4, 5); g.rect(254, 184, 4, 5);
-    g.fill(248, 160, 186); g.rect(237, 192, 6, 3); g.rect(212, 194, 8, 4); g.rect(260, 194, 8, 4);
-    g.fill(92, 64, 76); g.rect(239, 196, 2, 3);
+    // ---- Tapis Miffy au centre (oreilles blanches droites, yeux ronds & bouche iconique en X) ----
+    this.blob(g, 224, 150, 15, 36, [255, 255, 255]);
+    this.blob(g, 256, 150, 15, 36, [255, 255, 255]);
+    this.blob(g, 240, 190, 102, 56, [255, 255, 255]);
+    // Efface le trait de jonction entre les oreilles et la tête pour une silhouette Miffy ultra nette
+    g.fill(255, 255, 255);
+    g.ellipse(224, 166, 13, 8);
+    g.ellipse(256, 166, 13, 8);
+    // Yeux ovales noirs minimalistes + bouche en X iconique de Miffy !
+    g.fill(44, 34, 42);
+    g.ellipse(221, 187, 5, 6);
+    g.ellipse(259, 187, 5, 6);
+    g.stroke(44, 34, 42);
+    g.strokeWeight(2);
+    g.line(236, 193, 244, 199);
+    g.line(244, 193, 236, 199);
+    g.noStroke();
 
     // ---- Lit à oreilles de lapin + couette patchwork rose / jaune / bleu ----
     for (const ex of [54, 106]) {
@@ -557,13 +566,16 @@ class HouseScene extends Scene {
     }
     g.fill(255, 255, 255, 120);
     for (let c = 0; c < 5; c++) g.rect(46 + c * 14.4, 108, 4, 2);
-    // Oreillers + peluche lapin
+    // Oreillers + peluche Miffy (robe rouge-corail classique, oreilles blanches & bouche en X !)
     this.box(g, 48, 92, 28, 11, [255, 252, 246], 4);
     this.box(g, 84, 92, 28, 11, [255, 252, 246], 4);
-    this.blob(g, 98, 94, 12, 10, [255, 250, 244]);
-    this.box(g, 94, 84, 3, 8, [255, 250, 244], 1); this.box(g, 100, 84, 3, 8, [255, 250, 244], 1);
-    g.fill(92, 64, 76); g.rect(95, 93, 1, 2); g.rect(100, 93, 1, 2);
-    g.fill(248, 160, 186); g.rect(97, 96, 2, 1);
+    this.box(g, 93, 98, 10, 6, [232, 86, 78], 2); // Petite robe Miffy
+    this.box(g, 94, 82, 3, 9, [255, 255, 255], 1);
+    this.box(g, 99, 82, 3, 9, [255, 255, 255], 1);
+    this.blob(g, 98, 94, 13, 10, [255, 255, 255]);
+    g.fill(44, 34, 42);
+    g.rect(94, 93, 2, 2); g.rect(100, 93, 2, 2); // Yeux Miffy
+    g.rect(97, 95, 1, 1); g.rect(99, 95, 1, 1); g.rect(98, 96, 1, 1); g.rect(97, 97, 1, 1); g.rect(99, 97, 1, 1); // Petite bouche en X !
 
     // Si Moo dort : elle est blottie sur son oreiller (yeux fermés col=1, row=0) sous la couette patchwork + Zzz !
     if (this.isSleeping) {
