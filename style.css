@@ -683,3 +683,238 @@ body.in-game #controls-btn {
 
 .bi-pos { color: #2b6cb0; font-weight: 700; }
 .bi-neg { color: #c53030; font-weight: 700; }
+
+/* === CABINE PHOTO (Photo Booth) — parchemin Paper UI Pack === */
+#photobooth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1240;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(46, 30, 48, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+#photobooth-modal.open {
+  display: flex;
+}
+
+.pb-card {
+  position: relative;
+  width: min(940px, 96vw);
+  max-height: 95vh;
+  overflow: hidden;
+  background: url("assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/8 Shop/1.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  padding: clamp(46px, 9vh, 72px) clamp(68px, 12.5%, 118px) clamp(40px, 7.5vh, 62px);
+  box-sizing: border-box;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+  color: #5c3d4c;
+  text-align: center;
+  filter: drop-shadow(0 12px 18px rgba(42, 24, 38, 0.45));
+  animation: welcomePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pb-ribbon-wrap {
+  width: min(330px, 78%);
+  margin: 0 auto 8px;
+}
+
+.pb-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.05fr) minmax(240px, 1fr);
+  gap: 14px;
+  align-items: start;
+  text-align: left;
+}
+
+.pb-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+#pb-canvas {
+  width: min(320px, 100%);
+  height: auto;
+  aspect-ratio: 360 / 330;
+  border-radius: 6px;
+  box-shadow: 0 5px 14px rgba(58, 34, 48, 0.28);
+  image-rendering: pixelated;
+  background: #fffaf0;
+}
+
+.pb-status {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6b4b5b;
+  text-align: center;
+}
+
+.pb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pb-actions .welcome-cta {
+  padding: 5px 11px;
+  font-size: 11.5px;
+}
+
+.pb-gallery {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  background: rgba(255, 250, 236, 0.85);
+  border: 2px solid #c9a788;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.pb-gallery-empty {
+  width: 100%;
+  text-align: center;
+  font-size: 10.5px;
+  font-style: italic;
+  color: #9c7b88;
+}
+
+.pb-thumb {
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 2px solid #b58d74;
+  border-radius: 5px;
+  background: #fffaf0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.pb-thumb:hover {
+  transform: scale(1.07);
+  border-color: #6b4b5b;
+}
+
+.pb-thumb img {
+  display: block;
+  width: 36px;
+  height: 33px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.pb-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pb-section {
+  background: rgba(255, 251, 240, 0.84);
+  border: 2px solid #c9a788;
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.pb-section-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #7d4c63;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.pb-char-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 158px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.pb-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 7px;
+  background: #fffdf6;
+  border: 2px solid #d4b698;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #5c3d4c;
+  font-family: inherit;
+  text-align: left;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.pb-chip:hover {
+  background: #fff3d6;
+  border-color: #a87b8c;
+}
+
+.pb-chip.active {
+  background: #ffe1ec;
+  border-color: #8c4a6b;
+  box-shadow: 0 2px 0 #8c4a6b;
+}
+
+.pb-chip-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.pb-chip-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #9b7384;
+}
+
+.pb-pill-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.pb-pill {
+  padding: 4px 5px;
+  background: #fffdf6;
+  border: 2px solid #d4b698;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #5c3d4c;
+  cursor: pointer;
+  text-align: center;
+}
+
+.pb-pill:hover {
+  background: #fff3d6;
+  border-color: #a87b8c;
+}
+
+.pb-pill.active {
+  background: #dff4d0;
+  border-color: #5b8252;
+  color: #365231;
+  box-shadow: 0 2px 0 #5b8252;
+}
+
+@media (max-width: 720px) {
+  .pb-layout {
+    grid-template-columns: 1fr;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+}

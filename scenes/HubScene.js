@@ -63,7 +63,7 @@ class HubScene extends Scene {
     this.carouselPos      = { x: 542,  y: 66,  w: 72, h: 68 };
     this.stagePos         = { x: 676,  y: 66,  w: 84, h: 68 };
     this.creekX           = 790;
-    this.ringsBoothPos    = { x: 854,  y: 76,  w: 50, h: 58, stripe: [192, 226, 166], label: 'RINGS' };
+    this.photoBoothPos    = { x: 854,  y: 76,  w: 50, h: 58, stripe: [244, 174, 198], label: 'PHOTO' };
     this.fireworks        = [];
     this.fireworkTimer    = 90;
     this.cherryPetals     = [];
@@ -147,7 +147,7 @@ class HubScene extends Scene {
       // Aile Est (Carrousel + Scène & Feux d'artifice + Ruisseau/Mare + Anneaux + Fontaine + Banc)
       [this.carouselPos.x + 6,   this.carouselPos.y + 42,   60, 26],
       [this.stagePos.x + 4,      this.stagePos.y + 42,      76, 24],
-      [this.ringsBoothPos.x + 4, this.ringsBoothPos.y + 36, 42, 22],
+      [this.photoBoothPos.x + 4, this.photoBoothPos.y + 36, 42, 22],
       [this.fountainPos.x - 16,  this.fountainPos.y - 6,    32, 16],
       [this.creekX - 2,          96,                        24, 42], // Ruisseau au nord du pont
       [this.creekX - 2,          178,                       24, 34], // Ruisseau au sud du pont
@@ -233,6 +233,12 @@ class HubScene extends Scene {
         title: 'Balloon Boy',
         rect: [370, 178, 60, 48],
         stand: [396, 222]
+      },
+      {
+        id: 'photo_booth',
+        title: 'Photo Booth',
+        rect: [this.photoBoothPos.x - 4, this.photoBoothPos.y + 52, this.photoBoothPos.w + 8, 24],
+        stand: [this.photoBoothPos.x + 25, this.photoBoothPos.y + 72]
       }
     ];
 
@@ -383,7 +389,7 @@ class HubScene extends Scene {
       }),
       new FairVisitor(768, 158, 'neighbour', this.game.assets, {
         name: 'Maya', npcId: 13, tone: 2, emote: 'Interrogation', bounds: [670, 142, 225, 48],
-        greeting: 'I cannot wait for the Tarot Tent and Ring Toss to open!'
+        greeting: 'Have you tried the new Photo Booth? You can snap silly pics with everyone!'
       }),
       new FairVisitor(648, 166, 'kid', this.game.assets, {
         name: 'Benji', bounds: [560, 144, 180, 46], emote: 'Happy'
@@ -529,7 +535,7 @@ class HubScene extends Scene {
       { x: 622,  y: 196, lookUp: false, emote: 'Heart' },       // Fountain Plaza Est
       { x: 718,  y: 154, lookUp: true,  emote: 'Exclamation' }, // Stage + Fireworks
       { x: 800,  y: 158, lookUp: false, emote: 'Happy' },       // Wooden Bridge
-      { x: 874,  y: 154, lookUp: true,  emote: 'Interrogation' }, // Ring Toss
+      { x: 874,  y: 154, lookUp: true,  emote: 'Heart' }, // Photo Booth
       { x: 902,  y: 184, lookUp: false, emote: 'Star' }         // Prairie Est
     ];
     const allSpots = westSpots.concat(plazaSpots, eastSpots);
@@ -914,7 +920,7 @@ class HubScene extends Scene {
   }
 
   update() {
-    if (this.overlay || this.mapOverlay || this.activeDialogue || this.wishModalOpen || (this.prizeShop && this.prizeShop.open)) return;
+    if (this.overlay || this.mapOverlay || this.activeDialogue || this.wishModalOpen || (this.prizeShop && this.prizeShop.open) || (this.game.photoBooth && this.game.photoBooth.open)) return;
 
     if (this.mooBounceAnim) {
       // Animation complète de Moo qui saute dans le château gonflable, rebondit 4 fois puis retombe au sol !
@@ -1272,6 +1278,12 @@ class HubScene extends Scene {
 
   /** Déclenche une interaction joyeuse avec les objets environnementaux du parc. */
   interactWithProp(id) {
+    if (id === 'photo_booth') {
+      this.moo.stop();
+      this.game.sound.playSfx('ui_click', 0.7);
+      if (this.game.photoBooth) this.game.photoBooth.openModal();
+      return;
+    }
     if (id === 'fountain') {
       this.openWishModal();
     } else if (id === 'cotton_candy') {
@@ -1646,8 +1658,8 @@ class HubScene extends Scene {
       () => this.drawMiniCarousel(g, this.carouselPos, nearId === 'carousel'));
     pushVis(this.stagePos.x - 8, this.stagePos.x + 92, this.stagePos.y + this.stagePos.h,
       () => this.drawConcertStage(g, font, this.stagePos, nearId === 'stage'));
-    pushVis(this.ringsBoothPos.x, this.ringsBoothPos.x + 56, this.ringsBoothPos.y + this.ringsBoothPos.h,
-      () => this.drawThemedSoonBooth(g, font, this.ringsBoothPos));
+    pushVis(this.photoBoothPos.x, this.photoBoothPos.x + 56, this.photoBoothPos.y + this.photoBoothPos.h,
+      () => this.drawPhotoBooth(g, font, this.photoBoothPos, nearId === 'photo_booth'));
 
     // Mobilier, scènes narratives, panneaux & animaux (tous cullés par zone visible !)
     pushVis(-444, -400, 206, () => this.drawWoodenBench(g, -432, 196));
@@ -1841,6 +1853,7 @@ class HubScene extends Scene {
           carousel:     'Ring Carousel Bell! (Space)',
           stage:        'Launch Fireworks Show! (Space)',
           fountain:     'Make a Wish! (Space)',
+          photo_booth:  'Take Silly Pics! (Space)',
           balloon_boy:  this.heldBalloons.length >= 3 ? 'Max 3 Balloons! (Full Bouquet)' : 'Get a Balloon! (' + this.heldBalloons.length + '/3) (Space)'
         };
         const label = labels[this.promptTrigger.id] || ('Play ' + this.promptTrigger.title + '? (Space)');
@@ -2325,6 +2338,73 @@ class HubScene extends Scene {
     const greenGift = this.game.assets.getSheetFrame('world/decor/present_green.png', 16, 16, (giftCol + 2) % 4, 0);
     if (redGift) g.image(redGift, x - 13, y + 46, 14, 14);
     if (greenGift) g.image(greenGift, x + 55, y + 48, 13, 13);
+    g.pop();
+  }
+
+  /** Cabine Photo interactive de l'Aile Est (remplace l'ancien stand Rings). */
+  drawPhotoBooth(g, font, ph, isNear) {
+    const x = ph.x;
+    const y = ph.y;
+    const t = frameCount;
+    g.push();
+    g.noStroke();
+
+    // Ombre douce au sol
+    g.fill(68, 96, 62, 65);
+    g.ellipse(x + 25, y + 57, 48, 8);
+
+    // Corps de la cabine photo (crème pastel + cadre bois prune)
+    g.fill(107, 75, 91);
+    g.rect(x + 4, y + 18, 42, 39, 2);
+    g.fill(248, 236, 214);
+    g.rect(x + 6, y + 20, 38, 35);
+
+    // Rideau de velours rose framboise légèrement entrouvert à gauche
+    g.fill(74, 44, 66);
+    g.rect(x + 9, y + 24, 17, 29); // Intérieur sombre de la cabine
+    g.fill(210, 96, 134);
+    g.rect(x + 9, y + 24, 7, 29);
+    g.fill(236, 132, 166);
+    g.rect(x + 11, y + 24, 2, 29);
+    g.fill(184, 76, 114);
+    g.rect(x + 22, y + 24, 4, 29);
+
+    // Objectif d'appareil photo + voyant flash clignotant à l'intérieur !
+    g.fill(142, 128, 146);
+    g.rect(x + 16, y + 32, 6, 5, 1);
+    g.fill(186, 232, 255);
+    g.rect(x + 18, y + 33, 2, 3);
+    const flashOn = Math.floor(t / 18) % 2 === 0;
+    g.fill(flashOn ? g.color(255, 242, 148) : g.color(246, 132, 146));
+    g.rect(x + 20, y + 29, 2, 2);
+
+    // Panneau latéral droit : mini bande de 3 photos Polaroid épinglées !
+    g.fill(226, 206, 180);
+    g.rect(x + 28, y + 24, 13, 28, 1);
+    g.fill(255, 252, 244);
+    g.rect(x + 30, y + 26, 9, 24);
+    g.fill(246, 178, 204); g.rect(x + 31, y + 27, 7, 6);
+    g.fill(176, 224, 210); g.rect(x + 31, y + 35, 7, 6);
+    g.fill(250, 218, 138); g.rect(x + 31, y + 43, 7, 6);
+
+    // Auvent rayé rose pastel & crème
+    for (let i = 0; i < 6; i++) {
+      const sx = x + 2 + i * 8;
+      const sw = Math.min(8, x + 48 - sx);
+      g.fill(107, 75, 91); g.rect(sx, y + 13, sw, 11);
+      g.fill(i % 2 === 0 ? g.color(ph.stripe[0], ph.stripe[1], ph.stripe[2]) : g.color(247, 236, 198));
+      g.rect(sx + 1, y + 14, sw - 2, 8);
+    }
+
+    // Enseigne lumineuse PHOTO + petit flash d'appareil sur le toit
+    PixelUI.panel(g, x + 7, y + 1, 36, 12, isNear ? g.color(255, 246, 206) : g.color(247, 236, 198));
+    this.drawWorldSign(g, 'PHOTO', x + 25, y + 7, g.color(142, 66, 102));
+
+    // Petites ampoules scintillantes sur les coins de l'enseigne
+    const bulbCol = (Math.floor(t / 12) % 2 === 0) ? g.color(255, 240, 150) : g.color(255, 178, 208);
+    g.fill(bulbCol);
+    g.rect(x + 5, y + 2, 2, 2);
+    g.rect(x + 43, y + 2, 2, 2);
     g.pop();
   }
 
@@ -3471,7 +3551,7 @@ class HubScene extends Scene {
       { id: 'carousel',     label: 'Mini Carousel',     wx: 578,  wy: 102, targetX: 578,  targetY: 148, kind: 'carousel' },
       { id: 'fountain',     label: 'Wishing Fountain',  wx: 578,  wy: 204, targetX: 578,  targetY: 222, kind: 'fountain' },
       { id: 'stage',        label: 'Stage + Fireworks', wx: 718,  wy: 102, targetX: 718,  targetY: 148, kind: 'tarot' },
-      { id: 'rings',        label: 'Ring Toss (Soon)',  wx: 879,  wy: 105, targetX: 879,  targetY: 148, kind: 'rings' }
+      { id: 'photo_booth',  label: 'Photo Booth',       wx: 879,  wy: 105, targetX: 879,  targetY: 148, kind: 'photo_booth' }
     ];
     return spots.map((s) => {
       const p = this.worldToMiniMap(s.wx, s.wy);
@@ -3591,7 +3671,7 @@ class HubScene extends Scene {
           sweets: [248, 178, 198],
           popcorn: [236, 114, 110],
           tarot: [198, 164, 224],
-          rings: [176, 222, 154]
+          photo_booth: [244, 174, 198]
         };
         const cc = colMap[d.kind] || [232, 207, 166];
         g.fill(107, 75, 91); g.rect(d.cx - 7, d.cy - 6, 14, 12, 2);
@@ -3882,6 +3962,7 @@ class HubScene extends Scene {
     if (hitBox(this.popcornCartPos)) { this.interactWithProp('popcorn'); return; }
     if (hitBox(this.carouselPos)) { this.interactWithProp('carousel'); return; }
     if (hitBox(this.stagePos)) { this.interactWithProp('stage'); return; }
+    if (hitBox(this.photoBoothPos)) { this.interactWithProp('photo_booth'); return; }
     if (dist(wx, wy, this.fountainPos.x, this.fountainPos.y) < 22) { this.interactWithProp('fountain'); return; }
     if (wx >= 376 && wx <= 428 && wy >= 146 && wy <= 216) { this.interactWithProp('balloon_boy'); return; }
 
@@ -3891,7 +3972,7 @@ class HubScene extends Scene {
   }
 
   keyPressed(k, kc) {
-    if (this.wishModalOpen) return;
+    if (this.wishModalOpen || (this.game.photoBooth && this.game.photoBooth.open)) return;
     if (this.prizeShop && this.prizeShop.open) { this.prizeShop.keyPressed(k, kc); return; }
 
     if (this.activeDialogue) {
@@ -4025,7 +4106,7 @@ class HubScene extends Scene {
         if (id === 'poster') { this.game.sound.playSfx('ui_click'); this.overlay = true; }
         else if (id === 'map') { this.game.sound.playSfx('ui_click'); this.mapOverlay = true; }
         else if (id === 'prize') { this.moo.stop(); this.prizeShop.show(); }
-        else if (['cotton_candy', 'lemonade', 'bouncy', 'popcorn', 'carousel', 'stage', 'fountain', 'balloon_boy'].includes(id)) { this.interactWithProp(id); }
+        else if (['cotton_candy', 'lemonade', 'bouncy', 'popcorn', 'carousel', 'stage', 'fountain', 'balloon_boy', 'photo_booth'].includes(id)) { this.interactWithProp(id); }
         else { this.enterGame(id); }
       } else if (this.nearbyVisitor) {
         this.startNpcDialogue(this.nearbyVisitor);

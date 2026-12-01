@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moo's Funfair</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=20261201ag" />
+  <link rel="stylesheet" href="style.css?v=20261201pb1" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -42,7 +42,7 @@
   <script src="vehicles/Projectile.js?v=20261201lm4"></script>
   <script src="vehicles/PowerUp.js?v=20261129k"></script>
   <script src="vehicles/FoxBoss.js?v=20261201lm2"></script>
-  <script src="vehicles/FireWisp.js?v=20261201lm1"></script>
+  <script src="vehicles/FireWisp.js?v=20261201lm6"></script>
   <script src="vehicles/HousePet.js?v=20261201h2"></script>
 
   <!-- 3. Utilitaires UI, sauvegarde, audio et assets -->
@@ -53,21 +53,22 @@
   <script src="ui/PixelUI.js?v=20261201d"></script>
   <script src="ui/SkyBackdrop.js?v=20261201d"></script>
   <script src="ui/PrizeShop.js?v=20261201j"></script>
+  <script src="ui/PhotoBooth.js?v=20261201pb1"></script>
   <script src="ui/PauseMenu.js?v=20261201ai"></script>
 
   <!-- 4. Gestionnaire de scènes et scènes du jeu -->
   <script src="scenes/Scene.js?v=20261129k"></script>
   <script src="scenes/SceneManager.js?v=20261129y"></script>
   <script src="scenes/TitleScene.js?v=20261129aq"></script>
-  <script src="scenes/HubScene.js?v=20261201y"></script>
+  <script src="scenes/HubScene.js?v=20261201pb1"></script>
   <script src="scenes/HouseScene.js?v=20261201ab"></script>
   <script src="scenes/SnakeScene.js?v=20261129k"></script>
   <script src="scenes/DucklingScene.js?v=20261129k"></script>
   <script src="scenes/DerbyScene.js?v=20261129n"></script>
-  <script src="scenes/FoxScene.js?v=20261201lm4"></script>
+  <script src="scenes/FoxScene.js?v=20261201lm6"></script>
 
   <!-- 5. Point d'entrée p5.js -->
-  <script src="sketch.js?v=20261201ai"></script>
+  <script src="sketch.js?v=20261201pb1"></script>
 </head>
 <body>
   <div id="hud-controls">
@@ -160,6 +161,42 @@
       <p class="welcome-footer">Press <kbd>H</kbd> for live Steering Vectors • <kbd>Tab</kbd> for the Book Menu — <strong>Have fun! ♥</strong></p>
       <div class="wish-actions">
         <button id="welcome-close" class="welcome-cta" type="button">Let's Explore! (Space)</button>
+      </div>
+    </div>
+  </div>
+  <div id="photobooth-modal" aria-hidden="true">
+    <div class="pb-card">
+      <div class="welcome-ribbon-wrap pb-ribbon-wrap">
+        <img class="welcome-ribbon-img" src="assets/ui/paper_ui/Sprites/Paper UI Pack/Plain/2 Headers/1.png" alt="" />
+        <span class="welcome-ribbon-text modal-ribbon-text">MOO'S PHOTO BOOTH</span>
+      </div>
+      <div class="pb-layout">
+        <div class="pb-stage-col">
+          <canvas id="pb-canvas" width="360" height="330"></canvas>
+          <p id="pb-status" class="pb-status">Pick a friend &amp; a silly pose, then press Snap!</p>
+          <div class="pb-actions">
+            <button id="pb-snap" class="welcome-cta modal-cta-sm" type="button">Snap Photo! (Space)</button>
+            <button id="pb-download" class="welcome-cta modal-cta-sm" type="button" style="display:none;">Save PNG</button>
+            <button id="pb-retake" class="welcome-cta modal-cta-sm modal-cta-alt" type="button" style="display:none;">Take Another</button>
+            <button id="pb-shuffle" class="welcome-cta modal-cta-sm modal-cta-alt" type="button">Shuffle Silly!</button>
+            <button id="pb-close" class="welcome-cta modal-cta-sm modal-cta-alt" type="button">Close (Esc)</button>
+          </div>
+          <div id="pb-gallery" class="pb-gallery"></div>
+        </div>
+        <div class="pb-controls-col">
+          <div class="pb-section">
+            <div class="pb-section-title">1. Pick a Named Friend</div>
+            <div id="pb-char-list" class="pb-char-list"></div>
+          </div>
+          <div class="pb-section">
+            <div class="pb-section-title">2. Silly Pose &amp; Props</div>
+            <div id="pb-pose-list" class="pb-pill-grid"></div>
+          </div>
+          <div class="pb-section">
+            <div class="pb-section-title">3. Backdrop</div>
+            <div id="pb-bg-list" class="pb-pill-grid"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

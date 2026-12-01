@@ -503,6 +503,14 @@ function setupFullscreenButton() {
         else biModal.classList.remove('open');
         return;
       }
+      const pbModal = document.getElementById('photobooth-modal');
+      if (pbModal && pbModal.classList.contains('open')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (game.photoBooth) game.photoBooth.closeModal();
+        else pbModal.classList.remove('open');
+        return;
+      }
       const wishModal = document.getElementById('wish-modal');
       if (wishModal && wishModal.classList.contains('open')) {
         e.preventDefault();
@@ -541,6 +549,7 @@ function setup() {
   game.sound = new SoundManager(ASSET_BASE);
   game.scenes = new SceneManager();
   game.pauseMenu = new PauseMenu(game);
+  game.photoBooth = new PhotoBooth(game);
 
   // Enregistrement de toutes les scènes du jeu (Title, Hub et les 4 mini-jeux)
   game.scenes.register('title', new TitleScene(game));
@@ -654,6 +663,7 @@ function mousePressed(event) {
     event.target.closest('#wish-modal') ||
     event.target.closest('#controls-modal') ||
     event.target.closest('#welcome-modal') ||
+    event.target.closest('#photobooth-modal') ||
     event.target.closest('#brain-inspector-modal') ||
     event.target.closest('#derby-panel') ||
     event.target.closest('.debug-side-panel')
@@ -690,6 +700,15 @@ function keyPressed() {
 
   // F et Tab sont gérés en phase capture native
   if (key === 'f' || key === 'F' || key === 'Tab' || keyCode === 9) {
+    return false;
+  }
+
+  // Si la Cabine Photo est ouverte, Espace déclenche la photo et bloque les raccourcis du jeu
+  if (game.photoBooth && game.photoBooth.open) {
+    if (key === ' ' || keyCode === 32) {
+      if (game.photoBooth.mode === 'PREVIEW') game.photoBooth.enterLiveMode();
+      else game.photoBooth.startCountdown();
+    }
     return false;
   }
 
