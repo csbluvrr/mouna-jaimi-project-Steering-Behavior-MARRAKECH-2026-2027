@@ -350,15 +350,11 @@ class TitleScene extends Scene {
         }
 
         const snd = this.game.sound;
-        const audioReady = snd && snd.isAudioUnlocked();
-        const musicLabel = !snd ? 'MUSIC' : (snd.muted ? 'MUSIC: OFF' : (audioReady ? 'MUSIC: ON' : 'PLAY MUSIC'));
+        const musicLabel = !snd ? 'MUSIC' : (snd.muted ? 'MUSIC: OFF' : 'MUSIC: ON');
         const musicHover = PixelUI.pointInRect(mx, my, this.musicBtn);
-        const musicCol = (!audioReady && snd && !snd.muted && Math.floor(frameCount / 22) % 2 === 0)
-          ? g.color(255, 236, 174, 240)
-          : g.color(250, 242, 212, 230);
         PixelUI.drawButton(
           g, font, this.musicBtn, musicLabel, musicHover,
-          musicCol, g.color(246, 232, 164)
+          g.color(250, 242, 212, 230), g.color(246, 232, 164)
         );
 
         const credHover = PixelUI.pointInRect(mx, my, this.creditsBtn);

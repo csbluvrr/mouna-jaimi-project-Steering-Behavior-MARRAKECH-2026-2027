@@ -742,7 +742,13 @@ class SoundManager {
     const stepSec = (60 / song.bpm) * (song.stepBeats || 0.5);
     this._timer = setInterval(() => {
       if (!this.ctx || !this._activeSong || this.muted) return;
-      if (this.ctx.state !== 'running') return;
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+        return;
+      }
+      if (this._nextNoteTime < this.ctx.currentTime - 0.15) {
+        this._nextNoteTime = this.ctx.currentTime + 0.03;
+      }
       const horizon = this.ctx.currentTime + 0.14;
       while (this._nextNoteTime < horizon) {
         this.scheduleStep(this._activeSong, this._stepIdx, this._nextNoteTime, stepSec);
@@ -750,6 +756,18 @@ class SoundManager {
         this._stepIdx++;
       }
     }, 55);
+
+    // Tenter de démarrer immédiatement si le navigateur autorise l'autoplay (ex: localhost)
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        if (!this.muted && this.masterGain && this._activeSong) {
+          this._nextNoteTime = ctx.currentTime + 0.04;
+          this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          this.masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+          this.masterGain.gain.linearRampToValueAtTime(this.musicVolume, ctx.currentTime + 0.3);
+        }
+      }).catch(() => {});
+    }
   }
 
   stopSynthLoop() {
