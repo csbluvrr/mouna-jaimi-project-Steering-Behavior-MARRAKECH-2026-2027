@@ -297,9 +297,6 @@ class HubScene extends Scene {
         name: 'Sora', npcId: 2, tone: 1, emote: 'Heart', bounds: [-240, 142, 165, 50],
         greeting: 'Your hoodie looks super cozy, Moo! I love your bunny ears.'
       }),
-      new FairVisitor(-250, 198, 'new_bunny', this.game.assets, {
-        name: 'Fluffy Bunny', bounds: [-320, 182, 160, 44], emote: 'Happy'
-      }),
 
       // Place Centrale (Cœur animé de la fête foraine)
       new FairVisitor(212, 162, 'carrot', this.game.assets, {
@@ -330,8 +327,16 @@ class HubScene extends Scene {
         name: 'Iris', npcId: 6, tone: 2, emote: 'Heart', bounds: [260, 142, 185, 40],
         greeting: 'Watch the little green frog by the pond — it flicks its tongue!'
       }),
-      new FairVisitor(118, 174, 'new_bunny', this.game.assets, {
-        name: 'Clover Bunny', bounds: [66, 154, 110, 38], emote: 'Happy'
+      // Les 2 seuls lapins du Hub : Wei Ying (noir au ruban rouge) & Lan Zhan (blanc) — inséparables !
+      new FairVisitor(196, 174, 'new_bunny', this.game.assets, {
+        name: 'Wei Ying', bunnySheet: 'characters/animals/bunnies/bunny_wei_ying.png',
+        pairMode: true, bounds: [-420, 142, 1300, 72], emote: 'Heart',
+        greeting: '*Binky hop!* Lan Zhan, Lan Zhan, look at all the funfair lights!'
+      }),
+      new FairVisitor(224, 174, 'new_bunny', this.game.assets, {
+        name: 'Lan Zhan', bunnySheet: 'characters/animals/bunnies/bunny_lan_zhan.png',
+        pairMode: true, bounds: [-420, 142, 1300, 72], emote: 'Heart',
+        greeting: '...Mn. *Quietly hops right beside Wei Ying.*'
       }),
       new FairVisitor(276, 160, 'kid', this.game.assets, {
         name: 'Toby', bounds: [190, 142, 170, 40], emote: 'Star',
@@ -369,9 +374,6 @@ class HubScene extends Scene {
       }),
       new FairVisitor(648, 166, 'kid', this.game.assets, {
         name: 'Benji', bounds: [560, 144, 180, 46], emote: 'Happy'
-      }),
-      new FairVisitor(874, 186, 'new_bunny', this.game.assets, {
-        name: 'Meadow Bunny', bounds: [856, 168, 66, 44], emote: 'Heart'
       }),
 
       // === INVITÉS CROSSOVER SPÉCIAUX (Deltarune Fun Gang ensemble, OneShot, Hollow Knight, Zelda, One Piece) ===
@@ -555,6 +557,32 @@ class HubScene extends Scene {
       ]
     };
     this.applyFunGangHangoutActions();
+
+    // Initialiser le duo inséparable Wei Ying & Lan Zhan (cercles joyeux -> Lan Zhan suit Wei Ying dans tout le parc !)
+    const weiYing = this.visitors.find((v) => v.name === 'Wei Ying');
+    const lanZhan = this.visitors.find((v) => v.name === 'Lan Zhan');
+    this.bunnyPair = {
+      weiYing,
+      lanZhan,
+      phase: 'CIRCLE', // 'CIRCLE' | 'FOLLOW'
+      timer: 260,
+      cx: 210,
+      cy: 174,
+      angle: 0,
+      dir: 1,
+      stopIdx: 0,
+      stops: [
+        { x: 210,  y: 174 }, // Place Centrale
+        { x: -240, y: 170 }, // Prize Stand / Food Court
+        { x: -340, y: 176 }, // Sweet Street Ouest
+        { x: 112,  y: 172 }, // Près de la Mare
+        { x: 560,  y: 170 }, // Aile Est / Carrousel
+        { x: 700,  y: 176 }, // Scène & Fontaine
+        { x: 340,  y: 174 }  // Devant Catch the Purins
+      ]
+    };
+    if (weiYing) weiYing.pairTarget = createVector(226, 174);
+    if (lanZhan) lanZhan.pairTarget = createVector(194, 174);
 
     // 8. Papillons répartis sur tout le parc : 4 par aile, chacun confiné (boundaries) dans son aile
     this.butterflies = [];
@@ -948,15 +976,16 @@ class HubScene extends Scene {
     this.camX += (targetCamX - this.camX) * smooth;
     if (Math.abs(targetCamX - this.camX) < 0.08) this.camX = targetCamX;
 
-    // Mise à jour du Trio Fun Gang (boucle synchronisée : action ensemble -> marche groupée -> spot suivant)
+    // Mise à jour du Trio Fun Gang & du duo de lapins Wei Ying + Lan Zhan
     this.updateFunGangTrio();
+    this.updateBunnyPair();
 
     // Mise à jour de toute la faune et des visiteurs (culling temporel pour les PNJ hors écran -> 60 FPS fluides !)
     const upL = this.camX - 96;
     const upR = this.camX + (this.game.viewW || BUFFER_W) + 96;
     for (let i = 0; i < this.visitors.length; i++) {
       const v = this.visitors[i];
-      if ((v.pos.x >= upL && v.pos.x <= upR) || ((frameCount + i) & 3) === 0) {
+      if (v.pairMode || (v.pos.x >= upL && v.pos.x <= upR) || ((frameCount + i) & 3) === 0) {
         v.step(this.moo, this.visitors, this.obstacles);
       }
     }
@@ -1409,6 +1438,59 @@ class HubScene extends Scene {
         fg.phase = 'HANGOUT';
         fg.timer = 360; // ~6 secondes d'action animée ensemble avant de repartir !
         this.applyFunGangHangoutActions();
+      }
+    }
+  }
+
+  /**
+   * Routine synchronisée du duo Wei Ying (noir au ruban rouge) & Lan Zhan (blanc) :
+   * 1) CIRCLE : courent joyeusement en rond l'un autour de l'autre (~4.5s).
+   * 2) FOLLOW : Wei Ying bondit vers un nouveau coin du parc et Lan Zhan le suit fidèlement !
+   */
+  updateBunnyPair() {
+    const bp = this.bunnyPair;
+    if (!bp || !bp.weiYing || !bp.lanZhan) return;
+    const wy = bp.weiYing;
+    const lz = bp.lanZhan;
+
+    bp.timer--;
+    if (bp.phase === 'CIRCLE') {
+      bp.angle += 0.095 * bp.dir;
+      const rx = 20;
+      const ry = 11;
+      wy.maxSpeed = 0.92;
+      lz.maxSpeed = 0.92;
+      wy.pairTarget.set(bp.cx + Math.cos(bp.angle) * rx, bp.cy + Math.sin(bp.angle) * ry);
+      lz.pairTarget.set(bp.cx + Math.cos(bp.angle + Math.PI) * rx, bp.cy + Math.sin(bp.angle + Math.PI) * ry);
+
+      if (bp.timer <= 0) {
+        bp.phase = 'FOLLOW';
+        bp.stopIdx = (bp.stopIdx + 1 + Math.floor(random(bp.stops.length - 1))) % bp.stops.length;
+        const nextStop = bp.stops[bp.stopIdx];
+        bp.cx = nextStop.x;
+        bp.cy = nextStop.y;
+        bp.timer = 540; // Garde-fou (~9s max)
+        wy.pairTarget.set(nextStop.x, nextStop.y);
+      }
+    } else {
+      // FOLLOW : Wei Ying mène la balade, Lan Zhan le suit juste derrière !
+      wy.maxSpeed = 0.85;
+      lz.maxSpeed = 0.88;
+      const dx = wy.pos.x - lz.pos.x;
+      const dy = wy.pos.y - lz.pos.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const trailX = wy.pos.x - (dx / d) * 18;
+      const trailY = wy.pos.y - (dy / d) * 14;
+      lz.pairTarget.set(trailX, trailY);
+
+      const distToStop = Math.hypot(wy.pos.x - bp.cx, wy.pos.y - bp.cy);
+      if (distToStop < 16 || bp.timer <= 0) {
+        bp.phase = 'CIRCLE';
+        bp.cx = constrain(wy.pos.x, -390, 840);
+        bp.cy = constrain(wy.pos.y, 156, 198);
+        bp.dir = Math.random() < 0.5 ? 1 : -1;
+        bp.angle = Math.atan2(wy.pos.y - bp.cy, wy.pos.x - bp.cx);
+        bp.timer = Math.floor(random(240, 320));
       }
     }
   }

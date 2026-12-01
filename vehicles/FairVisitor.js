@@ -31,6 +31,9 @@ class FairVisitor extends Vehicle {
     this.trioTarget = null;
     this.trioAction = null; // { file, w, h, frames, emote }
     this.trioFaceX = null;
+    this.bunnySheet = options.bunnySheet || 'characters/animals/bunnies/bunny_anim.png';
+    this.pairMode = Boolean(options.pairMode); // Mode duo synchronisé (Wei Ying & Lan Zhan)
+    this.pairTarget = null;
     this.emote = options.emote || 'Happy'; // 'Heart' | 'Happy' | 'Star' | 'Exclamation' | 'Surprised' | 'Interrogation'
     this.emoteTimer = 0;
     // Hauteur de l'émote au-dessus des pieds : alignée avec la taille chibi des autres invités
@@ -77,6 +80,7 @@ class FairVisitor extends Vehicle {
       }, 2.3, true);
       this.behaviors.add('arriveSpot', (v) => (v.destVec ? v.arrive(v.destVec, 18) : createVector(0, 0)), 1.25, false);
       this.behaviors.add('arriveTrio', (v) => (v.trioTarget ? v.arrive(v.trioTarget, 16) : createVector(0, 0)), 1.35, false);
+      this.behaviors.add('arrivePair', (v) => (v.pairTarget ? v.arrive(v.pairTarget, 4) : createVector(0, 0)), 2.2, false);
       this.useBehaviorSet('free');
       if (this.parkSpots && this.parkSpots.length > 0 && !this.trioMode && this.kind !== 'new_bunny') {
         this.pickNextParkSpot();
@@ -98,13 +102,18 @@ class FairVisitor extends Vehicle {
       b.activate(name);
       b.changeWeight(name, weight);
     };
-    ['wander', 'boundaries', 'arriveSpot', 'arriveTrio'].forEach((name) => b.deactivate(name));
+    ['wander', 'boundaries', 'arriveSpot', 'arriveTrio', 'arrivePair'].forEach((name) => b.deactivate(name));
 
     if (set === 'trio') {
       on('arriveTrio', 1.35);
       on('avoid', 1.8);
       on('separation', 0.85);
       this.sepRadius = 16;
+    } else if (set === 'pair') {
+      on('arrivePair', 2.2);
+      on('avoid', 1.8);
+      on('boundaries', 2.0);
+      b.deactivate('separation');
     } else if (set === 'spot') {
       on('arriveSpot', 1.25);
       on('avoid', 2.0);
@@ -169,7 +178,16 @@ class FairVisitor extends Vehicle {
       }
     }
 
-    if (this.trioMode) {
+    if (this.pairMode) {
+      // Mode duo synchronisé (Wei Ying & Lan Zhan) : cercles joyeux ensemble puis Lan Zhan suit Wei Ying !
+      if (this.pairTarget) {
+        this.routineState = 'STROLL';
+        this.useBehaviorSet('pair');
+        this.applyManagedBehaviors();
+        this.update();
+        if (Math.abs(this.vel.x) > 0.04) this.facingLeft = this.vel.x < 0;
+      }
+    } else if (this.trioMode) {
       // Mode groupe synchronisé (Fun Gang) : soit en train de faire une action ensemble, soit en marche groupée via arrive() !
       if (this.trioAction) {
         this.routineState = 'CHAT';
@@ -400,7 +418,7 @@ class FairVisitor extends Vehicle {
     } else if (this.kind === 'new_bunny') {
       const row = moving ? (this.facingLeft ? 5 : 4) : 0;
       const col = Math.floor(frameCount / 6 + this.phase) % (moving ? 6 : 8);
-      const img = this.assets.getSheetFrame('characters/animals/bunnies/bunny_anim.png', 32, 32, col, row);
+      const img = this.assets.getSheetFrame(this.bunnySheet, 32, 32, col, row);
       if (img) g.image(img, -16, -24);
     } else if (this.kind === 'fox_nap') {
       const row = this.showBubble ? 0 : 5;
