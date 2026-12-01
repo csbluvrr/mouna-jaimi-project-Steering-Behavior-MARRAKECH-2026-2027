@@ -277,7 +277,7 @@ class HouseScene extends Scene {
     for (const fx of this.fx) fx.show(g, assets);
 
     if (this.area === 'ROOM') this.drawRoomLighting(g);
-    else if (typeof SkyBackdrop !== 'undefined') SkyBackdrop.drawMoodGlaze(g, 'auto', 480, 272);
+    else this.drawExteriorLighting(g);
 
     if (Vehicle.debug) {
       for (const o of this.obstacles) o.showDebug(g);
@@ -748,20 +748,135 @@ class HouseScene extends Scene {
     PixelUI.txt(g, font, 'EXIT', 240, 242, g.color(255, 250, 240), CENTER, 6.5);
   }
 
-  /** La nuit, la chambre s'assombrit et les lampes / la TV diffusent un halo chaud. */
-  drawRoomLighting(g) {
-    const w = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getWeights('auto') : { night: 0 };
-    if (!w.night || w.night < 0.05) return;
-    const n = w.night;
+  /** Éclairage chaleureux extérieur : fenêtres allumées, lanterne d'entrée, balises d'allée & lucioles la nuit ! */
+  drawExteriorLighting(g) {
+    if (typeof SkyBackdrop === 'undefined') return;
+    const w = SkyBackdrop.getWeights('auto');
+    SkyBackdrop.drawMoodGlaze(g, 'auto', 480, 272);
+    const sb = Math.min(1, (w.lantern || 0) * 0.85 + (w.night || 0) * 0.45);
+    if (sb < 0.05) return;
+
+    const t = frameCount;
+    const ctx = g.drawingContext;
+    const boost = 0.65 + (w.night || 0) * 0.75; // Encore plus lumineux quand la nuit est noire !
+
     g.push();
     g.noStroke();
-    g.fill(34, 30, 72, Math.round(110 * n));
-    g.rect(30, 26, 420, 228);
-    g.fill(255, 226, 150, Math.round(70 * n));
-    g.circle(352, 84, 46);
-    g.circle(134, 88, 34);
-    g.fill(150, 210, 255, Math.round(60 * n));
-    g.circle(307, 74, 60);
+    if (ctx) ctx.globalCompositeOperation = 'lighter';
+
+    const glow = (x, y, r, rgb, mult = 1) => {
+      const a = sb * boost * mult;
+      g.fill(rgb[0], rgb[1], rgb[2], Math.min(255, Math.round(28 * a)));
+      g.circle(x, y, r * 2.2);
+      g.fill(rgb[0], rgb[1], rgb[2], Math.min(255, Math.round(52 * a)));
+      g.circle(x, y, r * 1.25);
+      g.fill(255, 250, 224, Math.min(255, Math.round(80 * a)));
+      g.circle(x, y, r * 0.48);
+    };
+
+    const flick = 0.92 + Math.sin(t * 0.11) * 0.08;
+    // 1. Fenêtres chaudes du cottage + lucarne Pompompurin
+    glow(187, 123, 30, [255, 214, 118], flick * 1.1);
+    glow(293, 123, 30, [255, 214, 118], flick * 1.1);
+    glow(240, 66,  22, [255, 226, 138], 0.95);
+    // Reflet chaud sur les vitres
+    g.fill(255, 232, 148, Math.min(255, Math.round(95 * sb * boost)));
+    g.rect(173, 113, 28, 20);
+    g.rect(279, 113, 28, 20);
+
+    // 2. Halo accueillant devant la porte bleue + boîte aux lettres + clapier
+    glow(240, 122, 26, [255, 204, 152], 0.95);
+    glow(240, 162, 24, [255, 214, 140], 0.65);
+    glow(134, 150, 18, [255, 222, 128], 0.75);
+    glow(80,  171, 18, [255, 218, 132], 0.8);
+
+    // 3. Petites lanternes féeriques le long de l'allée pastel & du jardin de bonbons
+    const pathLamps = [
+      [212, 184, [255, 196, 214]], [268, 184, [255, 224, 132]],
+      [212, 222, [176, 224, 255]], [268, 222, [255, 196, 214]],
+      [378, 162, [255, 214, 140]], [426, 194, [255, 188, 214]]
+    ];
+    for (let i = 0; i < pathLamps.length; i++) {
+      const [lx, ly, col] = pathLamps[i];
+      const f = 0.85 + Math.sin(t * 0.1 + i * 1.4) * 0.15;
+      glow(lx, ly, 16, col, f * 0.85);
+    }
+
+    // 4. Lucioles dorées dansantes dans le jardin la nuit
+    if ((w.night || 0) > 0.15) {
+      for (let i = 0; i < 8; i++) {
+        const fx = 36 + ((i * 59 + Math.sin(t * 0.025 + i * 1.7) * 28 + 480) % 416);
+        const fy = 152 + ((i * 29) % 90) + Math.sin(t * 0.06 + i * 2.1) * 7;
+        const p = 0.4 + 0.6 * Math.sin(t * 0.13 + i * 1.9);
+        g.fill(255, 246, 156, Math.round(180 * w.night * p));
+        g.circle(fx, fy, 3.5);
+        g.fill(255, 255, 232, Math.round(230 * w.night * p));
+        g.rect(Math.round(fx), Math.round(fy), 1, 1);
+      }
+    }
+
+    if (ctx) ctx.globalCompositeOperation = 'source-over';
+    g.pop();
+  }
+
+  /** Éclairage additif chaleureux dans la chambre : plus il fait nuit, plus les lampes, guirlandes et écrans rayonnent ! */
+  drawRoomLighting(g) {
+    const w = typeof SkyBackdrop !== 'undefined' ? SkyBackdrop.getWeights('auto') : { night: 0, lantern: 0 };
+    const n = w.night || 0;
+    const sb = Math.min(1, (w.lantern || 0) * 0.85 + n * 0.5);
+    if (sb < 0.05) return;
+
+    const t = frameCount;
+    const ctx = g.drawingContext;
+    const boost = 0.7 + n * 0.85;
+
+    g.push();
+    g.noStroke();
+    // Ambiance nocturne douce dans la chambre (garde la pièce lisible et ultra cozy)
+    if (n > 0.02) {
+      g.fill(26, 24, 62, Math.round(115 * n));
+      g.rect(30, 26, 420, 228);
+    } else {
+      g.fill(255, 184, 118, Math.round(28 * sb));
+      g.rect(30, 26, 420, 228);
+    }
+
+    // Lumières additives qui illuminent réellement la pièce !
+    if (ctx) ctx.globalCompositeOperation = 'lighter';
+    const glow = (x, y, r, rgb, mult = 1) => {
+      const a = sb * boost * mult;
+      g.fill(rgb[0], rgb[1], rgb[2], Math.min(255, Math.round(30 * a)));
+      g.circle(x, y, r * 2.3);
+      g.fill(rgb[0], rgb[1], rgb[2], Math.min(255, Math.round(54 * a)));
+      g.circle(x, y, r * 1.25);
+      g.fill(255, 252, 230, Math.min(255, Math.round(78 * a)));
+      g.circle(x, y, r * 0.45);
+    };
+
+    const flick = 0.93 + Math.sin(t * 0.09) * 0.07;
+    // 1. Lampe Pompompurin sur le bureau (grand halo doré chaud)
+    glow(352, 84, 46, [255, 220, 128], flick * 1.15);
+    // 2. Veilleuse boîte à musique "14•01•05" près du lit (lueur rose-dorée apaisante)
+    glow(134, 92, 42, [255, 198, 178], 1.0);
+    // 3. Écran TV Nintendo Switch (lueur bleu-pastel douce sur le tapis Miffy)
+    const tvFlick = 0.92 + Math.sin(t * 0.21) * 0.08;
+    glow(307, 74, 48, [168, 218, 255], tvFlick * 0.95);
+    // 4. Écran du bureau de code
+    glow(392, 80, 28, [255, 228, 176], 0.8);
+
+    // 5. Guirlande de petites lumières pastel au plafond qui s'illumine la nuit !
+    const bulbs = [
+      [58, 34, [255, 196, 214]], [104, 38, [255, 232, 138]], [152, 34, [168, 224, 255]],
+      [200, 38, [255, 196, 214]], [248, 34, [255, 232, 138]], [296, 38, [168, 224, 255]],
+      [344, 34, [255, 196, 214]], [392, 38, [255, 232, 138]], [430, 34, [168, 224, 255]]
+    ];
+    for (let i = 0; i < bulbs.length; i++) {
+      const [bx, by, col] = bulbs[i];
+      const tw = 0.82 + Math.sin(t * 0.1 + i * 1.1) * 0.18;
+      glow(bx, by, 14, col, tw * 0.78);
+    }
+
+    if (ctx) ctx.globalCompositeOperation = 'source-over';
     g.pop();
   }
 
