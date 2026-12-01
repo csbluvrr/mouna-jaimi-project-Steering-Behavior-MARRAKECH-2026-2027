@@ -525,10 +525,25 @@ class SoundManager {
     return Boolean(this.ctx && this.ctx.state === 'running');
   }
 
+  /** Retire les écouteurs de déblocage une fois l'AudioContext actif (évite tout accroc au clavier/souris). */
+  detachUnlockListeners() {
+    if (typeof window === 'undefined' || !this._unlockHandler) return;
+    window.removeEventListener('pointerdown', this._unlockHandler);
+    window.removeEventListener('click', this._unlockHandler);
+    window.removeEventListener('touchstart', this._unlockHandler);
+    window.removeEventListener('keydown', this._unlockHandler);
+  }
+
   unlockAudio() {
+    // Si l'AudioContext tourne déjà et que la musique joue, ne JAMAIS perturber le scheduler !
+    if (this.ctx && this.ctx.state === 'running' && (this._timer || this.currentMusic)) {
+      this.detachUnlockListeners();
+      return;
+    }
     const ctx = this.ensureContext();
     if (!ctx) return;
     const onRunning = () => {
+      this.detachUnlockListeners();
       if (this.muted) return;
       if (this.masterGain) {
         this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
