@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moo's Funfair</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=20261201n" />
+  <link rel="stylesheet" href="style.css?v=20261201y" />
 
   <!-- Librairies : p5.js + TensorFlow.js 4.17.0 copiés en local (le jeu fonctionne sans Internet) -->
   <script src="assets/lib/p5.min.js"></script>
@@ -59,7 +59,7 @@
   <script src="scenes/Scene.js?v=20261129k"></script>
   <script src="scenes/SceneManager.js?v=20261129y"></script>
   <script src="scenes/TitleScene.js?v=20261129aq"></script>
-  <script src="scenes/HubScene.js?v=20261201t"></script>
+  <script src="scenes/HubScene.js?v=20261201y"></script>
   <script src="scenes/HouseScene.js?v=20261201x"></script>
   <script src="scenes/SnakeScene.js?v=20261129k"></script>
   <script src="scenes/DucklingScene.js?v=20261129k"></script>
@@ -67,7 +67,7 @@
   <script src="scenes/FoxScene.js?v=20261201lm3"></script>
 
   <!-- 5. Point d'entrée p5.js -->
-  <script src="sketch.js?v=20261201o"></script>
+  <script src="sketch.js?v=20261201y"></script>
 </head>
 <body>
   <div id="hud-controls">
@@ -100,6 +100,42 @@
       <div id="controls-list" class="controls-list"></div>
       <div class="wish-actions">
         <button id="controls-close" class="hud-pill hud-pill-sm" type="button">Got it! (Esc)</button>
+      </div>
+    </div>
+  </div>
+  <div id="welcome-modal" aria-hidden="true">
+    <div class="wish-card welcome-card">
+      <div class="wish-header welcome-header">WELCOME TO MOO'S FUNFAIR!</div>
+      <p class="welcome-intro">
+        Explore the fairgrounds, chat with friendly visitors, and play the 4 mini-games to earn
+        <strong>Stars</strong> &amp; <strong>Golden Tickets</strong> — then visit the
+        <strong>Prize Boutique</strong> to unlock cute hats, glasses, accessories &amp; hoodies for Moo!
+      </p>
+      <div class="welcome-games">
+        <div class="welcome-game">
+          <span class="wg-title">1. Bunny Derby</span>
+          <span class="wg-desc">Cheer on racing bunnies or evolve your own in the Training Barn.</span>
+          <span class="wg-ai">AI: Path Following • Raycast Sensors • Neural Network &amp; Genetic Algorithm</span>
+        </div>
+        <div class="welcome-game">
+          <span class="wg-title">2. PokeMoo Feast!!</span>
+          <span class="wg-desc">Guide a growing Caterpie to eat berries &amp; Scorbunnies while dodging Gengar.</span>
+          <span class="wg-ai">AI: Seek / Arrive • Leader Following • Pursue &amp; Flee</span>
+        </div>
+        <div class="welcome-game">
+          <span class="wg-title">3. Catch the Purins!</span>
+          <span class="wg-desc">Gently herd the flocking Pompompurins into the cozy farm pen &amp; avoid Grumpy Goose.</span>
+          <span class="wg-ai">AI: Boids (Separation, Alignment, Cohesion) • Flee &amp; Boundaries</span>
+        </div>
+        <div class="welcome-game">
+          <span class="wg-title">4. The Legend of Moo</span>
+          <span class="wg-desc">Battle the Fire-Mage Fox across 3 interactive temple arenas with your boomerang!</span>
+          <span class="wg-ai">AI: Orbit Strafe • Evade • Obstacle Avoidance • Evolving Neural Network</span>
+        </div>
+      </div>
+      <p class="welcome-footer">Tip: Press <strong>H</strong> anytime to see live Steering Vectors, or <strong>Esc</strong> for the Book Menu. Have fun!</p>
+      <div class="wish-actions">
+        <button id="welcome-close" class="hud-pill hud-pill-sm" type="button">Let's Explore! (Space)</button>
       </div>
     </div>
   </div>

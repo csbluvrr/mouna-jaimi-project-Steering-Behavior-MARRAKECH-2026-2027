@@ -86,6 +86,7 @@ class HubScene extends Scene {
     this.secretCodeBuf = '';
 
     this.ambientSoundTimer = 260;
+    this.seenWelcome = false;
     this.toast = '';
     this.toastUntil = 0;
   }
@@ -103,6 +104,18 @@ class HubScene extends Scene {
     this.secretGateOpen = Boolean(data && data.fromHouse);
     this.secretCodeBuf = '';
     this.fx = [];
+
+    // Popup de bienvenue chaleureux lors de la première entrée dans la fête foraine !
+    if (!this.seenWelcome && !(data && (data.fromBooth || data.fromHouse))) {
+      this.seenWelcome = true;
+      setTimeout(() => {
+        const wm = document.getElementById('welcome-modal');
+        if (wm && this.game.scenes && this.game.scenes.currentName === 'hub') {
+          wm.classList.add('open');
+          wm.setAttribute('aria-hidden', 'false');
+        }
+      }, 220);
+    }
 
     // 1. Sols pré-rendus propres & cohérents pour les 3 ailes [-480..0], [0..480], [480..960]
     this.buildAllWingGrounds();

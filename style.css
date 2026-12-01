@@ -233,6 +233,81 @@ body.in-game #controls-btn {
   font-weight: 800;
 }
 
+/* Modale de bienvenue à l'entrée dans la fête foraine */
+#welcome-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 20, 32, 0.56);
+}
+
+#welcome-modal.open {
+  display: flex;
+}
+
+.welcome-card {
+  width: min(500px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 14px 18px 16px;
+}
+
+.welcome-header {
+  background: #bd757e;
+  font-size: 15px;
+}
+
+.welcome-intro {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #5a3c4a;
+}
+
+.welcome-games {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  margin-bottom: 10px;
+}
+
+.welcome-game {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  background: #fffdf4;
+  border: 2px solid #d4b894;
+}
+
+.wg-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #a64d5e;
+}
+
+.wg-desc {
+  font-size: 11.5px;
+  color: #5a3c4a;
+}
+
+.wg-ai {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4f7e58;
+}
+
+.welcome-footer {
+  margin: 0 0 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b4b5b;
+}
+
 /* Panneaux latéraux de réglage (Bunny Derby & Snake Debug [H], palette bois Sprout Lands) */
 #derby-panel,
 .debug-side-panel {

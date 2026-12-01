@@ -374,6 +374,30 @@ function setupFullscreenButton() {
     });
   }
 
+  // Modale de bienvenue à la première entrée dans le Hub
+  const welcomeModal = document.getElementById('welcome-modal');
+  const welcomeClose = document.getElementById('welcome-close');
+  const closeWelcomeModal = () => {
+    if (!welcomeModal) return;
+    welcomeModal.classList.remove('open');
+    welcomeModal.setAttribute('aria-hidden', 'true');
+  };
+  if (welcomeClose) {
+    welcomeClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeWelcomeModal();
+      if (game.sound) game.sound.playSfx('ui_click', 0.7);
+    });
+  }
+  if (welcomeModal) {
+    welcomeModal.addEventListener('click', (e) => {
+      if (e.target === welcomeModal) {
+        closeWelcomeModal();
+        if (game.sound) game.sound.playSfx('ui_click', 0.6);
+      }
+    });
+  }
+
   document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) {
       lockEscapeInFullscreen();
@@ -392,6 +416,17 @@ function setupFullscreenButton() {
   // Gestion native en phase capture pour F (geste utilisateur garanti) et Échap (menu livre immédiat)
   window.addEventListener('keydown', (e) => {
     if (!game.assets || !game.assets.ready) return;
+
+    // Si la modale de bienvenue est ouverte : Space / Enter / Escape la ferme proprement
+    if (welcomeModal && welcomeModal.classList.contains('open')) {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeWelcomeModal();
+        if (game.sound) game.sound.playSfx('ui_click', 0.7);
+      }
+      return;
+    }
 
     // Touche F : plein écran natif (hors champs texte)
     if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
@@ -509,10 +544,12 @@ function draw() {
     return;
   }
 
-  // Met le jeu en pause tant que le menu Échap ou la modale Controls est ouvert
+  // Met le jeu en pause tant que le menu Échap, la modale Controls ou la modale de bienvenue est ouvert
   const controlsModalEl = document.getElementById('controls-modal');
+  const welcomeModalEl = document.getElementById('welcome-modal');
   const controlsOpen = Boolean(controlsModalEl && controlsModalEl.classList.contains('open'));
-  if ((!game.pauseMenu || !game.pauseMenu.open) && !controlsOpen) {
+  const welcomeOpen = Boolean(welcomeModalEl && welcomeModalEl.classList.contains('open'));
+  if ((!game.pauseMenu || !game.pauseMenu.open) && !controlsOpen && !welcomeOpen) {
     game.scenes.update();
   }
 
@@ -586,6 +623,7 @@ function mousePressed(event) {
     event.target.closest('#hud-controls') ||
     event.target.closest('#wish-modal') ||
     event.target.closest('#controls-modal') ||
+    event.target.closest('#welcome-modal') ||
     event.target.closest('#brain-inspector-modal') ||
     event.target.closest('#derby-panel') ||
     event.target.closest('.debug-side-panel')
