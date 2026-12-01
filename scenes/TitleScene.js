@@ -371,17 +371,19 @@ class TitleScene extends Scene {
         g.rect(0, 0, vw, vh);
         g.pop();
 
-        PixelUI.panel(g, cx - 172, cy - 74, 344, 182, g.color(250, 242, 212));
-        PixelUI.ribbon(g, font, cx, cy - 84, 190, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
+        PixelUI.panel(g, cx - 186, cy - 92, 372, 206, g.color(250, 242, 212));
+        PixelUI.ribbon(g, font, cx, cy - 100, 200, 'CREDITS & LICENSES', [189, 117, 126], 9.5);
 
-        PixelUI.txt(g, font, 'Game & Steering AI: Mouna (Master IA2)', cx, cy - 48, g.color(107, 75, 91), CENTER, 8.5, 326);
-        PixelUI.txt(g, font, 'Tiles & UI: Sprout Lands by Cup Nooble (credited)', cx, cy - 28, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Animals & Characters: Minifolks, Fox, Bunny & NPC Packs', cx, cy - 10, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Mini-Games Art: Pokemon, Pompompurin & Legend of Zink Packs', cx, cy + 8, g.color(107, 75, 91), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Course: Craig Reynolds & M. Buffa (p5.js + TensorFlow.js)', cx, cy + 28, g.color(144, 98, 93), CENTER, 8, 326);
-        PixelUI.txt(g, font, 'Dynamic Pixel Art + Native HD Typography', cx, cy + 46, g.color(144, 98, 93), CENTER, 7.5, 326);
-        PixelUI.txt(g, font, 'Special guest at the fair: Zaynab', cx, cy + 61, g.color(189, 117, 126), CENTER, 7.5, 326);
+        PixelUI.txt(g, font, 'Game, Steering AI & Custom Art: Mouna Jaimi (Master IA2)', cx, cy - 68, g.color(107, 75, 91), CENTER, 8, 354);
+        PixelUI.txt(g, font, 'Course & Tech: Craig Reynolds, M. Buffa • p5.js + TF.js + Web Audio', cx, cy - 51, g.color(144, 98, 93), CENTER, 7.5, 354);
+        PixelUI.txt(g, font, 'World & UI: Sprout Lands (Cup Nooble) • Paper UI Pack • Tiny Swords', cx, cy - 34, g.color(107, 75, 91), CENTER, 7.5, 354);
+        PixelUI.txt(g, font, 'NPCs & Critters: Tiny Neighbours Vol.1 • Minifolks • Mr. Carrot • Fox & Bunnies', cx, cy - 17, g.color(107, 75, 91), CENTER, 7.2, 354);
+        PixelUI.txt(g, font, 'Mini-Games: Pokemon (Caterpie/Scorbunny/Gengar) • Pompompurin • Legend of Zink', cx, cy, g.color(107, 75, 91), CENTER, 7.2, 354);
+        PixelUI.txt(g, font, 'Guests: Deltarune (Fun Gang) • OneShot (Niko) • Hollow Knight • Zelda (Link)', cx, cy + 17, g.color(144, 98, 93), CENTER, 7.2, 354);
+        PixelUI.txt(g, font, 'Guests: One Piece (Luffy/Zoro/Chopper/Law/Perona) • RE4 (Leon & Merchant)', cx, cy + 34, g.color(144, 98, 93), CENTER, 7.2, 354);
+        PixelUI.txt(g, font, 'Music & SFX: Original Web Audio Synthesizer + Retro SFX Pack', cx, cy + 51, g.color(189, 117, 126), CENTER, 7.2, 354);
 
+        this.closeCreditsBtn = { x: cx - 44, y: cy + 84, w: 88, h: 20 };
         PixelUI.drawButton(
           g, font, this.closeCreditsBtn, 'BACK (Esc)',
           PixelUI.pointInRect(mx, my, this.closeCreditsBtn)
