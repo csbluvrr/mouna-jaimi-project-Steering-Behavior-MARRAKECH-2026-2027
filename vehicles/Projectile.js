@@ -101,11 +101,34 @@ class Projectile extends Vehicle {
     this.applyManagedBehaviors();
     this.update();
 
-    const outOfArena = this.pos.x < 10 || this.pos.x > 470 || this.pos.y < 26 || this.pos.y > 246;
     if (this.phase === 'OUT') {
-      if (outOfArena) this.startReturn();
+      // Rebond sur les murs de l'arène : on inverse la composante de vitesse qui sort
+      if (this.pos.x < 10 || this.pos.x > 470) {
+        this.vel.x *= -1;
+        this.pos.x = constrain(this.pos.x, 10, 470);
+        this.startReturn();
+      }
+      if (this.pos.y < 26 || this.pos.y > 246) {
+        this.vel.y *= -1;
+        this.pos.y = constrain(this.pos.y, 26, 246);
+        this.startReturn();
+      }
+      // Vrai ricochet sur un cristal / pilier : réflexion de la vitesse sur la normale
+      // v' = v - 2 (v·n) n, puis on ressort le boomerang de l'obstacle. Sans ça, l'élan
+      // l'emporterait derrière l'obstacle (et le cristal ne protégerait pas le renard caché).
       for (const obs of obstacles) {
-        if (p5.Vector.dist(this.pos, obs.pos) < obs.r + this.r) {
+        const nx = this.pos.x - obs.pos.x;
+        const ny = this.pos.y - obs.pos.y;
+        const d = Math.hypot(nx, ny);
+        if (d < obs.r + this.r) {
+          const ux = d > 0.001 ? nx / d : -Math.sign(this.vel.x || 1);
+          const uy = d > 0.001 ? ny / d : 0;
+          const dot = this.vel.x * ux + this.vel.y * uy;
+          if (dot < 0) {
+            this.vel.x -= 2 * dot * ux;
+            this.vel.y -= 2 * dot * uy;
+          }
+          this.pos.set(obs.pos.x + ux * (obs.r + this.r + 1), obs.pos.y + uy * (obs.r + this.r + 1));
           this.startReturn(); // Ricochet !
           break;
         }

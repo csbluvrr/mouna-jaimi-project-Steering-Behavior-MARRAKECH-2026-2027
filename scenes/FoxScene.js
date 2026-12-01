@@ -14,7 +14,7 @@
  *                             separation, align, evade de la route du leader, puis piqués en pursue sur Moo).
  *     Phase 3 (<= 30 %)     : des cristaux (Obstacle, donc des Vehicle !) surgissent du sol avec arrive()
  *                             et patrouillent ; le renard touché applique HIDE derrière eux.
- *                             Astuce : lancer le boomerang À CÔTÉ du cristal, son arc de retour touche le renard caché !
+ *                             Pour le toucher caché : changer d'angle (courir / sauter) -> sa cachette est recalculée et il doit bouger.
  */
 class FoxScene extends Scene {
   constructor(game) {
@@ -365,7 +365,7 @@ class FoxScene extends Scene {
     } else if (phase === 3) {
       this.summonWisps();
       if (this.crystals.length === 0) this.raiseCrystals();
-      this.phaseBanner = { title: 'PHASE 3 : CRYSTAL HIDE & SEEK!', sub: 'Hua Cheng hides behind crystals - curve your boomerang!', timer: 150 };
+      this.phaseBanner = { title: 'PHASE 3 : CRYSTAL HIDE & SEEK!', sub: 'Hua Cheng hides behind crystals - run or jump to flank him!', timer: 150 };
     }
   }
 
@@ -1548,7 +1548,7 @@ class FoxScene extends Scene {
       stars: won ? this.earnedStars : (this.earnedStars > 0 ? this.earnedStars : null),
       lines: won
         ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted Hua Cheng the Fox Mage (Gen ' + this.bossGen + ')!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
-        : ['Hua Cheng the Fox Mage (Gen ' + this.bossGen + ') adapted fast!', this.bossPhase >= 3 ? 'Tip: throw beside a crystal, the curve hits Hua Cheng!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
+        : ['Hua Cheng the Fox Mage (Gen ' + this.bossGen + ') adapted fast!', this.bossPhase >= 3 ? 'Tip: when Hua Cheng hides, run or jump to flank him!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
       tickets: this.earnedTickets,
       labels: [won ? 'Play Again' : 'Retry Lv.' + this.level, 'Back to Fair'],
       selIdx: this.endIdx
