@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261201t';
+const ASSET_VER = 'v=20261201u';
 
 class AssetManager {
   constructor() {
@@ -59,6 +59,7 @@ class AssetManager {
       files.add('characters/animals/bunnies/bunny_anim.png');
       files.add('characters/animals/bunnies/bunny_wei_ying.png');
       files.add('characters/animals/bunnies/bunny_lan_zhan.png');
+      files.add('minigames/purins/purin_face.png');
       files.add('characters/animals/fox/fox_new_sheet.png');
       for (let i = 1; i <= 15; i++) {
         files.add('characters/npcs/tiny_neighbours/NPC_' + i + '.png');

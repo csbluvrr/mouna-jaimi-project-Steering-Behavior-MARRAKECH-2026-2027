@@ -6,6 +6,15 @@
  *   et un vrai Réseau de Neurones TensorFlow.js (8 -> 8 -> 4) qui évolue entre chaque niveau
  *   par algorithme génétique en s'adaptant au style de jeu réel de Moo (vitesse, sauts, tirs) !
  * - Bonus Zelda périodiques : Heart Container (Bouclier), Magic Potion (Triple Boomerang), Health Potion (+2 PV).
+ * - Boomerang de Moo = vrai boomerang (Projectile : aller tout droit, puis seek() de retour en arc de cercle,
+ *   à rattraper ; 4 maximum en vol).
+ * - Combat de boss en 3 PHASES :
+ *     Phase 1 (100-60 % PV) : duel (orbite + pursue/flee + réseau de neurones).
+ *     Phase 2 (<= 60 %)     : le renard invoque un essaim de FireWisp (suivi de leader en formation en V,
+ *                             separation, align, evade de la route du leader, puis piqués en pursue sur Moo).
+ *     Phase 3 (<= 30 %)     : des cristaux (Obstacle, donc des Vehicle !) surgissent du sol avec arrive()
+ *                             et patrouillent ; le renard touché applique HIDE derrière eux.
+ *                             Astuce : lancer le boomerang À CÔTÉ du cristal, son arc de retour touche le renard caché !
  */
 class FoxScene extends Scene {
   constructor(game) {
@@ -45,6 +54,14 @@ class FoxScene extends Scene {
     this.powerups = [];
     this.fx = [];
     this.powerupTimer = 360;
+
+    // Phases du boss : essaim de feux follets (Phase 2) + cristaux de cachette (Phase 3)
+    this.wisps = [];
+    this.crystals = [];
+    this.bossPhase = 1;
+    this.phaseBanner = null;
+    this.wispDiveTimer = 0;
+    this.mooBody = null; // Cible "corps de Moo" (pos + vitesse 2D) pour pursue / retour du boomerang
 
     this.groundY = 240;
     this.platforms = [];
@@ -106,7 +123,8 @@ class FoxScene extends Scene {
           [176, 224, 11],
           [304, 224, 11]
         ],
-        powerupSpots: [[72, 172], [240, 100], [408, 172], [240, 222]]
+        powerupSpots: [[72, 172], [240, 100], [408, 172], [240, 222]],
+        crystalSpots: [[150, 96], [330, 96]]
       };
     }
     if (lvl === 2) {
@@ -156,7 +174,8 @@ class FoxScene extends Scene {
           [240, 224, 11],
           [336, 224, 11]
         ],
-        powerupSpots: [[64, 174], [152, 122], [328, 122], [416, 174]]
+        powerupSpots: [[64, 174], [152, 122], [328, 122], [416, 174]],
+        crystalSpots: [[118, 92], [362, 92]]
       };
     }
     return {
@@ -207,7 +226,8 @@ class FoxScene extends Scene {
         [240, 224, 11],
         [362, 224, 11]
       ],
-      powerupSpots: [[65, 118], [240, 162], [415, 118], [240, 90]]
+      powerupSpots: [[65, 118], [240, 162], [415, 118], [240, 90]],
+      crystalSpots: [[140, 80], [340, 80]]
     };
   }
 
@@ -288,6 +308,92 @@ class FoxScene extends Scene {
     this.powerupTimer = 280;
 
     this.obstacles = this.stageTheme.obstacles.map(([ox, oy, or]) => new Obstacle(ox, oy, or, 'rock'));
+
+    this.wisps = [];
+    this.crystals = [];
+    this.bossPhase = 1;
+    this.phaseBanner = null;
+    this.wispDiveTimer = 120;
+    this.mooBody = { pos: createVector(this.moo.pos.x, this.moo.pos.y - 14), vel: createVector(0, 0) };
+  }
+
+  /** Nombre de feux follets de l'essaim selon le niveau (2 / 3 / 4). */
+  getWispCount() {
+    return this.level + 1;
+  }
+
+  /** Phase 2 / 3 : le renard invoque (ou complète) son essaim de FireWisp. */
+  summonWisps() {
+    const want = this.getWispCount();
+    const used = new Set(this.wisps.map((w) => w.slot));
+    for (let slot = 0; slot < want && this.wisps.length < want; slot++) {
+      if (used.has(slot)) continue;
+      const w = new FireWisp(this.fox.pos.x + random(-6, 6), this.fox.pos.y + random(-6, 6), slot, this.level);
+      w.vel = p5.Vector.random2D().mult(1.5);
+      this.wisps.push(w);
+      for (let k = 0; k < 4; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+    }
+  }
+
+  /** Phase 3 : les cristaux (Obstacle = Vehicle) surgissent du sol et montent à leur place avec arrive(). */
+  raiseCrystals() {
+    const spots = this.stageTheme.crystalSpots || [[150, 96], [330, 96]];
+    spots.forEach(([cx, cy], i) => {
+      const c = new Obstacle(cx, this.groundY + 30, 11, 'crystal');
+      c.maxSpeed = 1.8;
+      c.maxForce = 0.09;
+      c.rayonZoneDeFreinage = 40;
+      c.home = createVector(cx, cy);
+      c.patrolTarget = createVector(cx, cy);
+      c.phaseOff = i * Math.PI;
+      c.isRisen = false;
+      this.crystals.push(c);
+      this.obstacles.push(c);
+    });
+  }
+
+  /** Passage d'une phase à l'autre selon les PV du boss. */
+  checkBossPhase() {
+    const phase = this.fox.getPhase();
+    if (phase <= this.bossPhase) return;
+    this.bossPhase = phase;
+    this.game.sound.playSfx('jingle_fox', 0.5);
+    if (phase === 2) {
+      this.summonWisps();
+      this.phaseBanner = { title: 'PHASE 2 : WISP SWARM!', sub: 'Leader-following flock - they dive at you with pursue()', timer: 130 };
+    } else if (phase === 3) {
+      this.summonWisps();
+      if (this.crystals.length === 0) this.raiseCrystals();
+      this.phaseBanner = { title: 'PHASE 3 : CRYSTAL HIDE & SEEK!', sub: 'The hurt Fox hides behind crystals - curve your boomerang!', timer: 150 };
+    }
+  }
+
+  /** Dégât sur Moo (boule de feu ou feu follet). Retourne true si Moo est K.O. */
+  hurtMoo() {
+    if (this.mooShield) {
+      this.mooShield = false;
+      this.game.sound.playSfx('ui_click', 0.8);
+      this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', 'BLOCKED!', color(140, 220, 255)));
+      return false;
+    }
+    this.mooHp = Math.max(0, this.mooHp - 1);
+    this.wasHit = true;
+    this.wasHitThisLevel = true;
+    this.game.sound.playSfx('fail_soft', 0.8);
+    this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', '-1', color(255, 130, 140)));
+    if (this.mooHp <= 0) {
+      this.finishDuel(false);
+      return true;
+    }
+    return false;
+  }
+
+  /** Nombre de boomerangs en vol et maximum autorisé (4, ou 7 avec Magic 3x). */
+  getBoomerangStock() {
+    let inFlight = 0;
+    for (const p of this.projectiles) if (p.owner === 'moo') inFlight++;
+    const cap = this.tripleFrames > 0 ? 7 : 4;
+    return { inFlight, cap };
   }
 
   /** Alias conservé pour le bouton Restart du livre-menu. */
@@ -349,6 +455,8 @@ class FoxScene extends Scene {
 
   fireBoomerang(mx, my) {
     if (this.shootCooldown > 0) return;
+    const stock = this.getBoomerangStock();
+    if (stock.inFlight >= stock.cap) return; // Il faut rattraper un boomerang avant d'en relancer un
     this.shootCooldown = 16;
     const baseDir = createVector(mx - this.moo.pos.x, my - (this.moo.pos.y - 14));
     if (baseDir.magSq() < 1) baseDir.set(this.moo.dir === 1 ? -1 : 1, 0);
@@ -486,25 +594,86 @@ class FoxScene extends Scene {
       this.powerupTimer = 560;
     }
 
+    // Corps de Moo (centre du sprite + vitesse 2D réelle) : cible de pursue et du retour des boomerangs
+    this.mooBody.pos.set(this.moo.pos.x, this.moo.pos.y - 14);
+    this.mooBody.vel.set(this.moo.vel.x, this.mooVy);
+
+    // Cristaux de Phase 3 : montent du sol puis patrouillent (arrive vers une cible qui oscille)
+    for (const c of this.crystals) {
+      c.patrolTarget.set(c.home.x, c.home.y + Math.sin(frameCount * 0.025 + c.phaseOff) * 12);
+      c.applyForce(c.arrive(c.patrolTarget));
+      c.update();
+      if (!c.isRisen && c.pos.y < c.home.y + 24) c.isRisen = true;
+    }
+
     // 3. Boss Mage de Feu Zelda (Steering Behaviors + Réseau de Neurones TensorFlow.js !)
+    this.checkBossPhase();
     const firedShots = this.fox.step(this.moo, this.powerups, this.projectiles, this.obstacles, this.mooVy);
     if (firedShots && firedShots.length > 0) {
       for (const s of firedShots) this.projectiles.push(s);
       this.game.sound.playSfx('hit_1', 0.45);
     }
 
+    // 3b. Essaim de feux follets : suivi de leader + piqués (pursue) cadencés
+    this.wispDiveTimer--;
+    if (this.wisps.length > 0 && this.wispDiveTimer <= 0) {
+      const maxDivers = this.level >= 3 ? 2 : 1;
+      let diving = 0;
+      for (const w of this.wisps) if (w.state !== 'ESCORT') diving++;
+      if (diving < maxDivers) {
+        let pick = null;
+        let best = Infinity;
+        for (const w of this.wisps) {
+          if (w.state !== 'ESCORT' || w.spawnFrames > 0) continue;
+          const d = p5.Vector.dist(w.pos, this.mooBody.pos);
+          if (d < best) { best = d; pick = w; }
+        }
+        if (pick) pick.startDive();
+      }
+      this.wispDiveTimer = 150 - this.level * 20;
+    }
+    for (let i = this.wisps.length - 1; i >= 0; i--) {
+      const w = this.wisps[i];
+      w.step(this.fox, this.wisps, this.obstacles, this.mooBody);
+      if (w.spawnFrames <= 0 && p5.Vector.dist(w.pos, this.mooBody.pos) < w.r + 9) {
+        w.isDead = true;
+        this.wisps.splice(i, 1);
+        for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+        if (this.hurtMoo()) return;
+      }
+    }
+
     // 4. Mise à jour des projectiles (boomerangs & boules de feu)
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
-      p.step(p.owner === 'fox' ? this.moo : this.fox, this.obstacles);
+      p.step(p.owner === 'fox' ? this.moo : this.mooBody, this.obstacles);
 
-      if (!p.isDead && p.owner === 'moo' && !this.fox.isKO) {
+      if (p.caught) {
+        this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 16, 'sparkle'));
+      }
+
+      if (!p.isDead && p.owner === 'moo') {
+        // Le boomerang traverse l'essaim et pulvérise les feux follets
+        for (let j = this.wisps.length - 1; j >= 0; j--) {
+          const w = this.wisps[j];
+          if (p5.Vector.dist(p.pos, w.pos) < w.r + p.r + 3) {
+            w.isDead = true;
+            this.wisps.splice(j, 1);
+            this.game.sound.playSfx('hit_3', 0.55);
+            for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+            this.fx.push(new SparkleFX(w.pos.x, w.pos.y - 10, 'text', 'POOF!', color(255, 236, 160)));
+          }
+        }
+      }
+
+      if (!p.isDead && p.owner === 'moo' && !this.fox.isKO && p.canHit()) {
         if (p5.Vector.dist(p.pos, this.fox.pos) < this.fox.r + p.r + 3) {
-          p.isDead = true;
+          const wasReturning = p.phase === 'RETURN';
+          p.registerHit();
           const dealt = this.fox.takeDamage(1);
           this.game.sound.playSfx(dealt ? 'hit_2' : 'ui_click', 0.8);
           for (let k = 0; k < 6; k++) this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y, 'sparkle'));
-          this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 12, 'text', dealt ? '-1' : 'SHIELD!', color(255, 224, 120)));
+          this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y - 12, 'text', dealt ? (wasReturning ? 'CURVE HIT! -1' : '-1') : 'SHIELD!', color(255, 224, 120)));
           if (this.fox.isKO) {
             this.handleLevelWin();
             return;
@@ -513,21 +682,7 @@ class FoxScene extends Scene {
       } else if (!p.isDead && p.owner === 'fox') {
         if (dist(p.pos.x, p.pos.y, this.moo.pos.x, this.moo.pos.y - 14) < 12) {
           p.isDead = true;
-          if (this.mooShield) {
-            this.mooShield = false;
-            this.game.sound.playSfx('ui_click', 0.8);
-            this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', 'BLOCKED!', color(140, 220, 255)));
-          } else {
-            this.mooHp = Math.max(0, this.mooHp - 1);
-            this.wasHit = true;
-            this.wasHitThisLevel = true;
-            this.game.sound.playSfx('fail_soft', 0.8);
-            this.fx.push(new SparkleFX(this.moo.pos.x, this.moo.pos.y - 20, 'text', '-1', color(255, 130, 140)));
-            if (this.mooHp <= 0) {
-              this.finishDuel(false);
-              return;
-            }
-          }
+          if (this.hurtMoo()) return;
         }
       }
 
@@ -553,6 +708,12 @@ class FoxScene extends Scene {
     for (let i = 0; i < 24; i++) {
       this.fx.push(new SparkleFX(this.fox.pos.x, this.fox.pos.y, 'confetti'));
     }
+    // L'essaim disparaît avec son leader
+    for (const w of this.wisps) {
+      for (let k = 0; k < 3; k++) this.fx.push(new SparkleFX(w.pos.x, w.pos.y, 'sparkle'));
+    }
+    this.wisps = [];
+    this.phaseBanner = null;
 
     if (this.level < this.maxLevels) {
       // Bonus intermédiaire + Neuro-évolution réelle du cerveau du boss basée sur le combat de Moo !
@@ -642,7 +803,9 @@ class FoxScene extends Scene {
     for (const pu of this.powerups) pu.show(g);
     for (const p of this.projectiles) p.show(g);
 
+    this.drawCrystals(g, theme);
     this.drawZeldaBoss(g, assets, theme);
+    for (const w of this.wisps) w.show(g, theme.torchOuter);
 
     if (this.moo) {
       if (this.mooShield) {
@@ -675,6 +838,7 @@ class FoxScene extends Scene {
 
     // 4. HUD + Visualiseur neuronal en direct (mode Debug [H])
     this.drawHud(g, theme);
+    this.drawPhaseBanner(g, theme);
     if (Vehicle.debug && this.state === 'PLAYING' && this.fox && this.fox.brain) {
       this.drawMiniBrainHud(g, 360, 186, 112, 78);
     }
@@ -918,6 +1082,7 @@ class FoxScene extends Scene {
     }
 
     for (const obs of this.obstacles) {
+      if (obs.label === 'crystal') continue; // Dessinés à part (drawCrystals)
       const ox = Math.round(obs.pos.x - 11);
       const oy = Math.round(obs.pos.y - 12);
       g.fill(107, 75, 91);
@@ -1088,9 +1253,71 @@ class FoxScene extends Scene {
       g.strokeWeight(1);
       g.circle(f.pos.x, f.pos.y, f.visionRadius * 2);
       g.pop();
-      PixelUI.drawTag(g, assets.font, f.state + ' • GEN ' + f.generation, px, py - 34, g.color(247, 235, 170));
+      if (f.state === 'HIDE' && f.hideCrystal && this.moo) {
+        // Ligne de vue Moo -> cristal -> cachette (comportement HIDE)
+        g.push();
+        g.strokeWeight(1);
+        g.stroke(140, 220, 255, 170);
+        g.line(this.moo.pos.x, this.moo.pos.y - 14, f.hideCrystal.pos.x, f.hideCrystal.pos.y);
+        g.stroke(255, 236, 140, 200);
+        g.line(f.hideCrystal.pos.x, f.hideCrystal.pos.y, f.hideTarget.x, f.hideTarget.y);
+        g.noFill();
+        g.circle(f.hideTarget.x, f.hideTarget.y, 8);
+        g.pop();
+      }
+      PixelUI.drawTag(g, assets.font, f.state + ' • P' + this.bossPhase + ' • GEN ' + f.generation, px, py - 34, g.color(247, 235, 170));
       f.drawDebugVectors(g);
     }
+  }
+
+  /** Cristaux flottants de Phase 3 (des Obstacle, donc des Vehicle qui se déplacent par steering). */
+  drawCrystals(g, th) {
+    if (this.crystals.length === 0) return;
+    const t = frameCount;
+    g.push();
+    g.noStroke();
+    for (const c of this.crystals) {
+      const x = Math.round(c.pos.x);
+      const y = Math.round(c.pos.y);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.08 + c.phaseOff);
+      // Ombre portée au sol + halo
+      g.fill(60, 40, 60, 40);
+      g.ellipse(x, this.groundY + 1, Math.max(6, 18 - (this.groundY - y) * 0.04), 4);
+      g.fill(th.triforce[0], th.triforce[1], th.triforce[2], Math.round(40 + pulse * 40));
+      g.circle(x, y, 30 + pulse * 4);
+      // Losange de cristal
+      g.fill(107, 75, 91);
+      g.quad(x, y - 16, x + 10, y, x, y + 16, x - 10, y);
+      g.fill(th.windowRay[0], th.windowRay[1], th.windowRay[2]);
+      g.quad(x, y - 14, x + 8, y, x, y + 14, x - 8, y);
+      g.fill(th.triforce[0], th.triforce[1], th.triforce[2]);
+      g.quad(x, y - 14, x + 8, y, x, y + 14, x, y);
+      g.fill(255, 255, 255, 200);
+      g.quad(x - 3, y - 7, x - 1, y - 10, x - 1, y - 2, x - 4, y);
+      // Petites runes en orbite
+      for (let k = 0; k < 3; k++) {
+        const a = t * 0.05 + k * 2.1 + c.phaseOff;
+        g.fill(255, 252, 230, 200);
+        g.rect(Math.round(x + Math.cos(a) * 15), Math.round(y + Math.sin(a) * 6), 2, 2);
+      }
+    }
+    g.pop();
+    for (const c of this.crystals) c.showDebug(g);
+  }
+
+  /** Grande bannière annonçant le changement de phase du boss. */
+  drawPhaseBanner(g, th) {
+    const b = this.phaseBanner;
+    if (!b || this.state !== 'PLAYING') return;
+    b.timer--;
+    if (b.timer <= 0) {
+      this.phaseBanner = null;
+      return;
+    }
+    const font = this.game.assets.font;
+    PixelUI.ribbon(g, font, 240, 50, 236, b.title, g.color(...th.badgeCol), 8.5);
+    PixelUI.panel(g, 104, 70, 272, 15, g.color(250, 242, 212));
+    PixelUI.txt(g, font, b.sub, 240, 73, g.color(92, 62, 78), CENTER, 6.6, 264);
   }
 
   /** Dessine le graphe en direct du réseau de neurones (8 -> 8 -> 4) du boss (poids & activations). */
@@ -1207,11 +1434,19 @@ class FoxScene extends Scene {
       g.fill(120, 224, 255);
       g.rect(343, 10, 82, 1);
     }
+    // Repères des phases 2 (60 %) et 3 (30 %) sur la barre de vie
+    g.fill(250, 242, 212);
+    g.rect(343 + Math.round(82 * 0.6), 9, 1, 8);
+    g.rect(343 + Math.round(82 * 0.3), 9, 1, 8);
     g.pop();
     PixelUI.txt(g, font, 'FOX MAGE', 298, 9, g.color(168, 106, 112), LEFT, 6.5);
 
     // Bonus actifs de Moo
     const tags = [];
+    if (this.state === 'PLAYING') {
+      const stock = this.getBoomerangStock();
+      tags.push('RANG ' + Math.max(0, stock.cap - stock.inFlight) + '/' + stock.cap);
+    }
     if (this.mooShield) tags.push('SHIELD');
     if (this.tripleFrames > 0) tags.push('TRIPLE x' + Math.ceil(this.tripleFrames / 60) + 's');
     tags.forEach((tg, i) => PixelUI.hudChip(g, font, 8 + i * 84, 25, 78, '', tg, [120, 200, 240]));
@@ -1240,12 +1475,12 @@ class FoxScene extends Scene {
       headerCol: g.color(96, 160, 112),
       rules: [
         'Conquer 3 evolving temples: Sunlit Sanctuary, Twilight Shrine & Ember Sanctum!',
-        'Click to throw boomerangs & double-jump across each stage\'s unique ledges!',
-        'Each level, the Fox Mage\'s Neural Network evolves from your playstyle to fight smarter!',
-        'Grab Heart Shields, Magic 3x & Potions — clear all 3 temples for 3 stars!'
+        'Click to throw boomerangs: they curve back to you, catch them to throw again (max 4)!',
+        'Boss phases: a Wisp Swarm at 60% HP, then Crystal Hide & Seek at 30% HP!',
+        'Its Neural Network evolves from your playstyle each level. Grab shields & potions!'
       ],
       controls: 'A/D: Run  |  W/Up/Space: Double-Jump  |  S: Drop  |  Click: Boomerang  |  H: Neural HUD',
-      ai: 'TF.js NeuralNetwork (8->8->4) evolved by GA between levels + Steering Behaviors (evade, pursue, avoid)',
+      ai: 'TF.js NN (8->8->4) + GA - Steering: pursue, evade, hide, leader-following flock, seek boomerang',
       btnRect: this.startBtn,
       btnLabel: 'QUEST! (Space)',
       mx,
@@ -1312,7 +1547,7 @@ class FoxScene extends Scene {
       stars: won ? this.earnedStars : (this.earnedStars > 0 ? this.earnedStars : null),
       lines: won
         ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted AI Gen ' + this.bossGen + ' Fox Mage!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
-        : ['The AI Gen ' + this.bossGen + ' Fox Mage adapted fast!', 'Tip: double-jump & use pillars to block bursts!'],
+        : ['The AI Gen ' + this.bossGen + ' Fox Mage adapted fast!', this.bossPhase >= 3 ? 'Tip: throw beside a crystal, the curve hits the Fox!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
       tickets: this.earnedTickets,
       labels: [won ? 'Play Again' : 'Retry Lv.' + this.level, 'Back to Fair'],
       selIdx: this.endIdx

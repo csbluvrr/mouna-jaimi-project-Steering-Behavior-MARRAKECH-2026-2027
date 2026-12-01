@@ -9,7 +9,10 @@
  * - 4 sorties continues : force tactique (steerX, steerY), anticipation de tir (leadAim),
  *   et cadence / esquive agressive (aggression).
  * - Comportements Steering en parallèle : wander, pursue, seekPowerup, flee, evadeCarrot,
- *   neuralTactics (piloté par le réseau de neurones), avoid et boundaries.
+ *   neuralTactics (piloté par le réseau de neurones), hide, avoid et boundaries.
+ * - 3 phases selon les PV : Phase 1 (duel), Phase 2 (<= 60 % : invoque un essaim de FireWisp qui le
+ *   suivent en formation), Phase 3 (<= 30 % : des cristaux flottants surgissent et le renard blessé
+ *   applique le comportement HIDE : il se cache derrière le cristal le plus proche, du côté opposé à Moo).
  */
 class FoxBoss extends Vehicle {
   constructor(x, y, assets, options = {}) {
@@ -42,6 +45,13 @@ class FoxBoss extends Vehicle {
     this.dashTrail = [];   // Silhouettes fantômes lumineuses lors des dashs & esquives
     this.emberTrail = [];  // Braises flottantes s'échappant de la queue du renard
 
+    // Comportement HIDE (Phase 3) : se cacher derrière un cristal après avoir été touché
+    this.hideTarget = createVector(x, y);
+    this.hideCrystal = null;
+    this.hideTimer = 0;
+    this.hideCooldown = 0;
+    this.lastHurtTimer = 0;
+
     this.mooRef = null;
     this.mooVyRef = 0;
     this.powerupRef = null;
@@ -68,6 +78,7 @@ class FoxBoss extends Vehicle {
     this.behaviors.add('pursue', (v) => v.mooRef ? v.pursue(v.mooRef, 12) : createVector(0, 0), 1.45, false);
     this.behaviors.add('seekPowerup', (v) => v.powerupRef ? v.seek(v.powerupRef.pos) : createVector(0, 0), 3.4, false);
     this.behaviors.add('flee', (v) => v.mooRef ? v.flee(v.mooRef.pos, 115) : createVector(0, 0), 1.35, false);
+    this.behaviors.add('hide', (v) => v.arrive(v.hideTarget), 3.0, false);
     this.behaviors.add('neuralTactics', (v) => v.neuralForce.copy(), this.neuralWeight, true);
     this.behaviors.add('evadeCarrot', (v) => {
       if (!v.threatCarrot) return createVector(0, 0);
@@ -75,6 +86,38 @@ class FoxBoss extends Vehicle {
     }, 3.1 + level * 0.35, true);
     this.behaviors.add('avoid', (v) => v.avoid(v.obstaclesRef), 2.4, true);
     this.behaviors.add('boundaries', (v) => v.boundaries(20, 34, 440, 198, 22), 2.5, true);
+  }
+
+  /** Phase du combat selon les PV restants (1 = duel, 2 = essaim de feux follets, 3 = cristaux + hide). */
+  getPhase() {
+    const ratio = this.hp / Math.max(1, this.maxHp);
+    if (ratio <= 0.3) return 3;
+    if (ratio <= 0.6) return 2;
+    return 1;
+  }
+
+  /**
+   * Comportement HIDE (Reynolds / Buckland) : pour chaque cristal, le point de cachette est
+   * de l'autre côté du cristal par rapport à Moo : cachette = cristal + normalize(cristal - Moo) * (r + marge).
+   * On choisit la cachette la plus proche du renard, puis on y va avec arrive().
+   */
+  computeHidingSpot(moo, crystals) {
+    let best = Infinity;
+    this.hideCrystal = null;
+    for (const c of crystals) {
+      const ax = c.pos.x - moo.pos.x;
+      const ay = c.pos.y - (moo.pos.y - 14);
+      const m = Math.max(1, Math.hypot(ax, ay));
+      const hx = c.pos.x + (ax / m) * (c.r + 17);
+      const hy = c.pos.y + (ay / m) * (c.r + 17);
+      const d = (hx - this.pos.x) * (hx - this.pos.x) + (hy - this.pos.y) * (hy - this.pos.y);
+      if (d < best) {
+        best = d;
+        this.hideTarget.set(hx, hy);
+        this.hideCrystal = c;
+      }
+    }
+    return this.hideCrystal !== null;
   }
 
   /** Force de contournement aérien dynamique autour de Moo (empêche le boss de jamais rester figé !). */
@@ -175,8 +218,28 @@ class FoxBoss extends Vehicle {
 
     const dMoo = p5.Vector.dist(this.pos, moo.pos);
 
-    // Priorité absolue : voler les bonus -> poursuite / strafe agressif (jamais passif !)
-    if (this.powerupRef) {
+    // Phase 3 : touché récemment -> va se cacher derrière un cristal flottant (HIDE)
+    if (this.hideCooldown > 0) this.hideCooldown--;
+    if (this.lastHurtTimer > 0) this.lastHurtTimer--;
+    const crystals = [];
+    for (const o of this.obstaclesRef) if (o.label === 'crystal' && o.isRisen) crystals.push(o);
+    if (this.hideTimer <= 0 && this.hideCooldown <= 0 && this.lastHurtTimer > 0 &&
+        this.getPhase() === 3 && crystals.length > 0) {
+      this.hideTimer = 150 + this.level * 15;
+    }
+    if (this.hideTimer > 0) {
+      this.hideTimer--;
+      if (this.hideTimer <= 0 || !this.computeHidingSpot(moo, crystals)) {
+        this.hideTimer = 0;
+        this.hideCooldown = 240 - this.level * 20;
+      }
+    }
+
+    // Priorité absolue : se cacher, puis voler les bonus -> poursuite / strafe agressif (jamais passif !)
+    if (this.hideTimer > 0) {
+      this.state = 'HIDE';
+      this.maxSpeed = this.baseMaxSpeed * 1.2;
+    } else if (this.powerupRef) {
       this.state = 'SEEK_POWERUP';
       this.maxSpeed = this.baseMaxSpeed * 1.15; // Accélération modérée vers le boost (laisse une vraie chance à Moo !)
     } else {
@@ -194,8 +257,13 @@ class FoxBoss extends Vehicle {
     this.behaviors.deactivate('pursue');
     this.behaviors.deactivate('seekPowerup');
     this.behaviors.deactivate('flee');
+    this.behaviors.deactivate('hide');
+    // Le réseau de neurones est mis en sourdine pendant qu'il se cache (sinon il sortirait de sa cachette)
+    this.behaviors.changeWeight('neuralTactics', this.state === 'HIDE' ? 0.25 : this.neuralWeight);
 
-    if (this.state === 'SEEK_POWERUP') {
+    if (this.state === 'HIDE') {
+      this.behaviors.activate('hide');
+    } else if (this.state === 'SEEK_POWERUP') {
       this.behaviors.activate('seekPowerup');
     } else if (this.state === 'PURSUE') {
       this.behaviors.activate('pursue');
@@ -284,7 +352,8 @@ class FoxBoss extends Vehicle {
     }
 
     // Anti-immobilisation : si le boss ralentit trop dans un coin, impulsion de dégagement immédiate !
-    if (this.vel.magSq() < 0.55) {
+    // (sauf quand il est caché derrière un cristal : là, rester immobile est voulu)
+    if (this.state !== 'HIDE' && this.vel.magSq() < 0.55) {
       const kick = createVector(240 - this.pos.x, 120 - this.pos.y);
       if (kick.magSq() < 4) kick.set(this.orbitDir, -0.5);
       kick.setMag(this.maxSpeed * 0.85);
@@ -304,7 +373,8 @@ class FoxBoss extends Vehicle {
     }
 
     // Cadence et style de tir équilibrés modulés par le niveau, les boosts volés et les neurones !
-    this.throwCooldown--;
+    // Caché : il recharge son sort plus lentement (il "reprend son souffle")
+    this.throwCooldown -= this.state === 'HIDE' ? 0.5 : 1;
     const aggr = this.lastOutputs[3];
     if (this.throwCooldown <= 0) {
       const baseCd = this.level === 1 ? 62 : (this.level === 2 ? 58 : 54);
@@ -357,6 +427,7 @@ class FoxBoss extends Vehicle {
     }
     this.hp = Math.max(0, this.hp - amount);
     this.hurtFlash = 14;
+    this.lastHurtTimer = 45;
     if (this.hp <= 0) this.isKO = true;
     return true;
   }

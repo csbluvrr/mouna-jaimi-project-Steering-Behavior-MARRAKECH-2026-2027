@@ -1,13 +1,18 @@
 /**
- * Projectile du duel Fox Showdown (sous-classe de Vehicle).
- * - 'carrot' (lancé par Moo) : vole en ligne droite à bonne vitesse.
- * - 'acorn'  (lancé par le Renard) : lent, avec variante légèrement chercheuse
- *   (seek avec très faible maxForce pour rester esquivable !).
+ * Projectile de The Legend of Moo (sous-classe de Vehicle).
+ * - Boomerang de Moo (owner 'moo') : VRAI boomerang piloté par steering !
+ *     'OUT'    : part en ligne droite (aucune force) pendant outFrames.
+ *     'RETURN' : seek() vers Moo avec une maxForce limitée -> la force ne peut pas faire
+ *                demi-tour d'un coup, donc le boomerang décrit un grand ARC de cercle
+ *                (rayon de virage ≈ vitesse² / maxForce) avant de revenir dans la main de Moo.
+ *     Il ricoche (passe en RETURN) s'il touche un mur, un cristal ou le boss.
+ * - Boule de feu du Renard (owner 'fox') : ligne droite, ou chercheuse (seek à très faible maxForce
+ *   pour rester esquivable !).
  */
 class Projectile extends Vehicle {
   constructor(x, y, dirVec, owner, homing = false, assets = null) {
-    const speed = owner === 'moo' ? 3.2 : 1.75;
-    const force = homing ? 0.035 : 0;
+    const speed = owner === 'moo' ? 3.6 : 1.75;
+    const force = owner === 'moo' ? 0.2 : (homing ? 0.035 : 0);
     super(x, y, speed, force);
 
     this.owner = owner; // 'moo' | 'fox'
@@ -15,11 +20,19 @@ class Projectile extends Vehicle {
     this.assets = assets;
     this.r = 4;
     this.vel = dirVec.copy().setMag(speed);
-    this.life = owner === 'moo' ? 120 : 180;
+    this.life = owner === 'moo' ? 300 : 180;
     this.isDead = false;
+    this.caught = false;
     this.targetRef = null;
 
-    if (homing) {
+    // Boomerang : phase aller / retour + mémoire de la jambe qui a déjà touché le boss
+    this.phase = 'OUT';
+    this.outFrames = 62;
+    this.lastHitLeg = null;
+
+    if (owner === 'moo') {
+      this.behaviors.add('returnHome', (v) => (v.targetRef ? v.seek(v.targetRef.pos) : createVector(0, 0)), 1.0, false);
+    } else if (homing) {
       this.behaviors.add('seek', (v) => {
         if (!v.targetRef) return createVector(0, 0);
         return v.seek(v.targetRef.pos);
@@ -27,7 +40,30 @@ class Projectile extends Vehicle {
     }
   }
 
+  /** Le boomerang fait demi-tour (fin de l'aller, ricochet sur un mur / cristal / le boss). */
+  startReturn() {
+    if (this.owner !== 'moo' || this.phase === 'RETURN') return;
+    this.phase = 'RETURN';
+    this.behaviors.activate('returnHome');
+  }
+
+  /** Le boomerang peut toucher le boss une fois à l'aller et une fois au retour. */
+  canHit() {
+    return this.lastHitLeg !== this.phase;
+  }
+
+  registerHit() {
+    this.lastHitLeg = this.phase;
+    this.startReturn();
+    this.lastHitLeg = this.phase; // Le ricochet ne compte pas comme une nouvelle jambe
+  }
+
   step(target, obstacles) {
+    if (this.owner === 'moo') {
+      this.stepBoomerang(target, obstacles);
+      return;
+    }
+
     if (this.homing && target) {
       this.targetRef = target;
       this.applyManagedBehaviors();
@@ -40,13 +76,49 @@ class Projectile extends Vehicle {
       return;
     }
 
-    // Bloqué par les stands et caisses de la scène (permet de se mettre à couvert)
+    // Bloqué par les piliers et cristaux de la scène (permet de se mettre à couvert)
     for (const obs of obstacles) {
       if (p5.Vector.dist(this.pos, obs.pos) < obs.r + this.r) {
         this.isDead = true;
         return;
       }
     }
+  }
+
+  /** target = point de retour (le corps de Moo). */
+  stepBoomerang(target, obstacles) {
+    this.targetRef = target;
+    this.life--;
+    if (this.phase === 'OUT') {
+      this.outFrames--;
+      if (this.outFrames <= 0) this.startReturn();
+    }
+    if (this.phase === 'RETURN') {
+      // La force de retour grandit doucement : arc large au début, retour franc ensuite
+      this.maxForce = Math.min(0.42, this.maxForce + 0.004);
+      this.maxSpeed = Math.min(4.2, this.maxSpeed + 0.01);
+    }
+    this.applyManagedBehaviors();
+    this.update();
+
+    const outOfArena = this.pos.x < 10 || this.pos.x > 470 || this.pos.y < 26 || this.pos.y > 246;
+    if (this.phase === 'OUT') {
+      if (outOfArena) this.startReturn();
+      for (const obs of obstacles) {
+        if (p5.Vector.dist(this.pos, obs.pos) < obs.r + this.r) {
+          this.startReturn(); // Ricochet !
+          break;
+        }
+      }
+    }
+
+    // Rattrapé par Moo
+    if (this.phase === 'RETURN' && target && p5.Vector.dist(this.pos, target.pos) < 13) {
+      this.isDead = true;
+      this.caught = true;
+      return;
+    }
+    if (this.life <= 0) this.isDead = true;
   }
 
   show(g) {
@@ -69,7 +141,12 @@ class Projectile extends Vehicle {
       g.circle(0, 0, 14);
     }
     if (this.owner === 'moo') {
-      // Boomerang Zelda qui tourne rapidement sur lui-même !
+      // Boomerang Zelda qui tourne rapidement sur lui-même (halo doré au retour)
+      if (this.phase === 'RETURN') {
+        g.noStroke();
+        g.fill(255, 236, 140, 70);
+        g.circle(0, 0, 16);
+      }
       g.rotate(frameCount * 0.45);
       if (img) {
         const fw = Math.min(img.width, img.height);
