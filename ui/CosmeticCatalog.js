@@ -62,8 +62,9 @@ class CosmeticCatalog {
     { id: 'lavender', slot: 'hoodie', name: 'Lavender',     price: 22, swatch: [188, 160, 236], sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_lavender.png' },
     { id: 'sky',      slot: 'hoodie', name: 'Sky Blue',     price: 20, swatch: [142, 198, 242], sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_sky.png' },
     { id: 'red',      slot: 'hoodie', name: 'Berry Red',    price: 22, swatch: [218, 82, 90],   sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_red.png' },
-    { id: 'white',    slot: 'hoodie', name: 'Cloud White',  price: 18, swatch: [244, 242, 238], sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_white.png' },
-    { id: 'black',    slot: 'hoodie', name: 'Midnight',     price: 25, swatch: [68, 62, 74],    sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_black.png' }
+    { id: 'white',      slot: 'hoodie', name: 'Cloud White', price: 18, swatch: [244, 242, 238], sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_white.png' },
+    { id: 'black',      slot: 'hoodie', name: 'Midnight',    price: 25, swatch: [68, 62, 74],    sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_black.png' },
+    { id: 'mint_choco', slot: 'hoodie', name: 'Mint Choco',  price: 24, swatch: [150, 232, 186], swatchStripe: [126, 82, 62], sheet: 'characters/moo/cosmetics/hoodies/moo_hoodie_mint_choco.png' }
   ];
 
   static keyFor(slot, id) {

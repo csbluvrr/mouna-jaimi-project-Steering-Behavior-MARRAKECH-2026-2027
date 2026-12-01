@@ -300,10 +300,16 @@ class PrizeShop {
       g.pop();
 
       if (it.slot === 'hoodie' && it.swatch) {
-        // Pastille couleur + miniature hoodie
+        // Pastille couleur (+ rayures si motif rayé comme Mint Choco !)
         g.noStroke();
         g.fill(it.swatch[0], it.swatch[1], it.swatch[2]);
         g.rect(card.x + 8, card.y + 10, 22, 24, 3);
+        if (it.swatchStripe) {
+          g.fill(it.swatchStripe[0], it.swatchStripe[1], it.swatchStripe[2]);
+          for (let sy = card.y + 13; sy < card.y + 32; sy += 6) {
+            g.rect(card.x + 9, sy, 20, 3);
+          }
+        }
         g.noFill();
         g.stroke(107, 75, 91);
         g.rect(card.x + 8, card.y + 10, 22, 24, 3);
