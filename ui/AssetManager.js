@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261201pb11';
+const ASSET_VER = 'v=20261201pb12';
 
 class AssetManager {
   constructor() {
@@ -73,7 +73,7 @@ class AssetManager {
 
       // Nouveaux invités crossover du Hub (Deltarune, OneShot, Hollow Knight, Zelda, One Piece) + Portraits RPG
       [
-        'kris_walk', 'ralsei_walk', 'susie_walk',
+        'kris_walk', 'ralsei_walk', 'ralsei_front', 'susie_walk',
         'kris_act_mallet', 'kris_act_drink', 'kris_act_balloon',
         'ralsei_act_magic', 'ralsei_act_dance', 'ralsei_act_cheer', 'ralsei_act_cake',
         'susie_act_mallet', 'susie_act_laugh', 'susie_act_cheer', 'susie_act_drink', 'susie_act_snack',

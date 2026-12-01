@@ -79,9 +79,9 @@ class PhotoBooth {
       },
       {
         id: 'ralsei', name: 'Ralsei', tag: 'Deltarune',
-        sheet: 'characters/npcs/guests/ralsei_act_cheer.png', w: 32, h: 32,
+        sheet: 'characters/npcs/guests/ralsei_front.png', w: 32, h: 32,
         idleCol: 0, idleRow: 0, poseCol: 1, poseRow: 0, scale: 3.1,
-        hatY: -30, eyeY: -5, mustacheY: 6, faceX: 0, propScale: 0.76,
+        hatY: -30, eyeY: -10, mustacheY: 2, faceX: 0, propScale: 0.72,
         captions: ['Say cheese, Moo! ♥', 'Let\'s bake a cake after this!', 'Fluffy boys & bunnies!']
       },
       {
