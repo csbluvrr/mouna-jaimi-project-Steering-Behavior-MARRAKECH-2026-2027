@@ -1,172 +1,225 @@
 # Moo's Funfair 🎡
+### Fun little adventures using steering behaviors!
 
-> Projet Steering Behaviors – EMSI Marrakech 2026-2027 – M. Buffa
+> **Steering Behaviors Project — EMSI Marrakech 2026–2027 — Michel Buffa**
 
 | | |
 |---|---|
-| **Autrice** | [ton nom complet] |
-| **Repository GitHub** | https://github.com/csbluvrr/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027 |
-| **Jeu en ligne** | [lien GitHub Pages ou itch.io] |
-| **Vidéo PokéMoo Feast!!** (1 min) | [lien YouTube] |
-| **Vidéo The Legend of Moo** (1 min) | [lien YouTube] |
-| **Vidéo tour de la fête** (optionnelle) | [lien YouTube] |
+| **Author** | Mouna Jaimi |
+| **GitHub Repository** | [Moo's Funfair](https://github.com/csbluvrr/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027) |
+| **Play Online** | [PLAY!] (https://csbluvrr.github.io/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027/) |
+| **Lil video snippet** | [WATCH!] |
 
 ---
 
-## 1. À regarder en priorité
+##  Welcome to Moo's Funfair!
 
-[En 2-3 phrases : quels sont les deux jeux sur lesquels tu as mis le plus d'effort, et pourquoi il faut commencer par eux.]
+Welcome to my game!! a little world full of wandering characters i love and tiny adventures.
 
-1. **The Legend of Moo** (stand Legend, dans le hub)
-2. **PokéMoo Feast!!** (stand PokéMoo)
-3. Le reste : la fête foraine (hub), Catch the Purins, Bunny Derby, la maison secrète
+I wanted to turn the concepts from our Steering Behaviors course into something fun to explore and play with. Instead of presenting algorithms as isolated exercises, I used them to create a world where characters move, interact, react, and have their own little personalities.
 
-Astuce : la touche **H** (mode Debug) affiche les vecteurs de force, les états des personnages et le réseau de neurones en direct.
+The funfair is the main hub, with several attractions:
 
----
+- **The Legend of Moo:** a platformer adventure against Hua Cheng (the mighty fire fox mage lol), a boss with an evolving neural network.
+- **PokéMoo Feast!!:** control Onix and try to catch those very uncooperative Scorbunnies (its a snake game but with my own lil twist :DDDD).
+- **Catch the Purins:** herd a flock of Purins while dealing with rebellious ones and an annoying goose (don't ask why the goose i just really wanted to incorporate one).
+- **Bunny Derby:** train racing bunnies using neural networks and genetic algorithms (perfect to visualize how neural networks work!!).
 
-## 2. Ce que j'ai fait
-
-[Décris le projet en quelques phrases : une fête foraine où chaque stand est un mini-jeu. Pourquoi ce thème ? Pourquoi Moo ?]
-
-Règle d'architecture respectée : **tout ce qui bouge est un `Vehicle`** (même les obstacles et les particules), et chaque déplacement utilise la formule de Reynolds : *force = vitesse désirée − vitesse actuelle*. Chaque Vehicle a un **BehaviorManager** qui additionne des comportements pondérés qu'on active ou désactive.
-
-### The Legend of Moo
-
-| Élément | Comportements |
-|---|---|
-| Hua Cheng (boss) | orbite, `pursue`, `flee`, `seek` (vole les bonus), `evade` + dash, `hide`, `avoid`, `boundaries` + force choisie par un réseau de neurones |
-| Réseau de neurones | TF.js 8 → 8 → 4, évolué entre les niveaux par algorithme génétique (6 îles × 40 mutants) sur le style de jeu du joueur |
-| Boomerang | `seek` de retour avec maxForce limitée → trajectoire en arc ; ricochet par réflexion de la vitesse |
-| Wisps (phase 2) | leader following : `arrive` en formation en V + `separation` + `align` + `evade` de la route du leader, puis `pursue` en piqué |
-| Cristaux (phase 3) | obstacles qui sont des Vehicles : `arrive` depuis le sol puis patrouille ; le boss se cache derrière (`hide`) |
-
-[Explique avec tes mots comment se passe un combat, du début à la fin.]
-
-### PokéMoo Feast!!
-
-| Élément | Comportements |
-|---|---|
-| Onix (tête) | clavier, ou `arrive` vers la souris (touche M) |
-| Corps d'Onix | segments à distance fixe (contrainte de distance, comme le TP 3) |
-| Scorbunnies | `wander`, puis `evade` quand Onix entre dans leur champ de vision, + `avoidCorners`, `avoid`, `boundaries` |
-| Gengars (niveau 3+) | `pursue` + `wander` + `avoid` |
-| Obstacles | certains patrouillent (ce sont aussi des Vehicles) |
-
-[Explique avec tes mots ce qui change d'un niveau à l'autre.]
-
-### Le reste (rapidement)
-
-| Jeu / zone | Comportements principaux |
-|---|---|
-| Hub | Moo (`arrive` au clic), visiteurs (state machine `wander` / `arrive` / groupe), Wei Ying & Lan Zhan (cercles puis leader following), papillons (`flee`), ballons (`arrive` + `separation`) |
-| Catch the Purins | Boids (`align`, `cohesion`, `separation`) + `flee` de la souris, oie en `pursue`, intro "3 2 1 GO" en `arrive` |
-| Bunny Derby | lapins à capteurs (rayons) + réseau de neurones TF.js entraîné par algorithme génétique, `avoid` des bottes de foin |
-| Maison secrète | Pompompurin en leader following, lapins en `wander` + `separation`, Scorbunny en `flee` |
+If you're short on time, I'd recommend starting with **The Legend of Moo** and **PokéMoo Feast!!**. I spent a lot of time making these especially fun to play!
 
 ---
 
-## 3. Pourquoi je l'ai fait comme ça
+## 🧠 The movement system
 
-[Pourquoi une fête foraine ? Pourquoi Pokémon, Pompompurin, Zelda… ? Pourquoi ajouter un réseau de neurones au boss au lieu de simples comportements ?]
+Most moving characters are implemented as `Vehicles`, using Reynolds' steering formula:
 
----
+`steering force = desired velocity - current velocity`
 
-## 4. Points remarquables
+Each Vehicle has a `BehaviorManager` that combines weighted behaviors, which can be activated or deactivated depending on the character's state.
 
-[Choisis 3 ou 4 choses dont tu veux qu'il se souvienne, et explique-les en une ou deux phrases chacune. Par exemple : le boomerang en arc, les phases du boss, l'écran d'évolution entre les niveaux, le mode Debug…]
+The main behaviors include `seek`, `arrive`, `flee`, `pursue`, `evade`, `wander`, `avoid`, `separation`, `align`, `cohesion`, and `boundaries`.
 
----
-
-## 5. Ce qui m'a pris le plus de temps / le plus de difficultés
-
-[Raconte avec tes mots. Quelques vrais problèmes du projet si tu veux t'en servir :]
-- [Les wisps mouraient dès leur apparition à cause des boomerangs déjà en vol → je les ai rendus invulnérables en formation, vulnérables seulement quand ils attaquent]
-- [Les cristaux ne protégeaient pas le boss (l'élan du boomerang le faisait passer derrière) → vrai ricochet par réflexion de la vitesse]
-- [Le réseau n'apprenait jamais à gérer sa distance : le score récompensait la taille de la sortie au lieu de sa direction, les sigmoïdes saturaient → corrigé en notant seulement la direction]
-- [Équilibrage du boomerang : la première version touchait 0 fois sur 51 lancers]
-- [autre chose qui t'a pris du temps]
+State machines allow characters to switch between different behavior combinations, giving them more natural and varied movement.
 
 ---
 
-## 6. Ce dont je suis le plus fière
+## 🌳 The hub — Moo's Funfair
 
-[Ta réponse.]
+This is where I spent a huge amount of time trying to make the world feel alive.
+
+I didn't want a static menu with characters waiting for you. I wanted a little funfair that kept doing its own thing, even when you weren't moving.
+
+Moo uses keyboard steering or `arrive` when you click somewhere. Visitors have a `STROLL → PAUSE → CHAT` state machine, switching between wandering, visiting booths, and walking together.
+
+Wei Ying and Lan Zhan (the black and white bunnies) can circle around each other or use leader following. Butterflies wander and flee from Moo, ducklings move around the pond using Boids behaviors, and balloons (if you talk to the balloon guy next to the game poster you can get balloons!!) follow her hand using `arrive` and separation.
+
 
 ---
 
-## 7. Versions ratées / intermédiaires
+## 🐍 PokéMoo Feast!!
 
-[Ajoute des screenshots ou des GIFs, avec une phrase pour chacun. Idées : les anciennes versions des cosmétiques, les premières versions de Zaynab, le premier boomerang, les wisps avant la correction. Tu peux retrouver les anciennes versions dans l'historique Git.]
+Onix has to collect Scorbunnies. The problem? They really don't want to be collected.
 
-![description](docs/screenshots/[fichier].png)
+You control Onix's head using the keyboard, or switch to mouse control with **M**, where it uses `arrive` to follow the cursor. Its body segments maintain a fixed distance from one another using distance constraints.
+
+Scorbunnies wander until Onix enters their vision radius, then switch to `evade`. They also use `avoid`, `boundaries`, and an extra `avoidCorners` behavior to avoid getting trapped.
+
+From level 3, Gengars join in using `pursue`, `wander`, and `avoid`(i'm using him as the evil guy here but i really find him adorably mischevious). There are five levels with increasing difficulty, more obstacles, and some patrolling obstacles that are Vehicles themselves.
 
 ---
 
-## 8. Assistants IA utilisés
+## 🍮 Catch the Purins
 
-| Outil | Modèle | Utilisé pour |
+The goal is to get **24 out of 32 Purins into the pen within 75 seconds**.
+
+The Purins form a flock using the three Boids behaviors:
+
+- `separation`: don't crowd each other.
+- `align`: move in similar directions.
+- `cohesion`: stay together.
+
+You can herd them using the mouse's shoo bubble, which activates `flee`. Some Purins are rebellious, with stronger wandering and weaker cohesion. A goose pursues nearby Purins and happily ruins your plans.
+
+The flock also avoids fences and the pond, and can only enter the pen through its gate.
+
+**Technologies and concepts:** JavaScript, p5.js, Boids, `align`, `cohesion`, `separation`, `flee`, `pursue`, and `wander`.
+
+---
+
+## 🐰 Bunny Derby
+
+Bunny Derby is my neuro-evolution experiment heavily based on the VoitureSuitCircuit genetic algo by Michael Buffa and Bruno Vasselle.
+
+Each bunny casts rays onto a black-and-white track mask. The detected distances and its speed are passed to a neural network built with **TensorFlow.js**, which outputs steering and throttle values.
+
+In training mode, a population races around the track. Fitness is based on checkpoints and time, and the best brains are copied and mutated using a genetic algorithm.
+
+In Race Day, each lane uses either a saved neural-network brain or a simple rule-based driver. You can also place hay bales on the track, which the bunnies avoid using `avoid`.
+
+---
+
+## 🦊 The Legend of Moo
+
+This is one of the biggest parts of the project: a platformer where Moo fights Hua Cheng the Fox Mage across three temples.
+
+The temples introduce fixed platforms and bounce pads, moving platforms, and finally moving platforms with updrafts.
+
+Moo uses platformer physics: gravity, double jumps, bounce pads, and moving platforms. She has five hearts, and winning a temple restores two hearts.
+
+### The boomerang
+
+The boomerang is a Vehicle. It flies straight when thrown, then uses `seek` to return to Moo with a capped steering force, creating a curved trajectory. It can ricochet off walls, crystals, and Hua Cheng by reflecting its velocity.
+
+It can hit Hua Cheng on both the outgoing and returning journeys. He can dodge the outgoing boomerang, but doesn't notice the returning one. That's where the satisfying **"CURVE HIT!"** comes in.
+
+### Hua Cheng's AI
+
+Hua Cheng combines steering behaviors such as `orbitStrafe`, `pursue`, `flee`, `seek`, `evade`, and `avoid`. A state machine switches between pursuing, attacking, fleeing, seeking power-ups, and hiding.
+
+His neural network is built with **TensorFlow.js (8 → 8 → 4)**. It receives information about Moo, nearby boomerangs, and his own health. Its outputs influence his movement, aiming, and aggression.
+
+The network's steering force is mixed with his other behaviors rather than controlling everything on its own.
+
+### Neuro-evolution
+
+Between temples, Hua Cheng's brain evolves using a genetic algorithm and an island model.
+
+The game records aspects of the player's style, such as average position, speed, and jump frequency. This information generates 12 practice situations.
+
+Six independent islands each create 40 mutated copies per generation. The brains are evaluated on dodging, distance control, aiming, and aggression, and the best island becomes the next version of Hua Cheng's brain.
+
+### The boss phases
+
+- **Phase 1:** Hua Cheng fights using his steering behaviors and neural network.
+- **Phase 2:** he summons 3–5 FireWisps, which use leader following to form a V formation before diving towards Moo with `pursue`.
+- **Phase 3:** two moving crystals become obstacles and cover. Hua Cheng hides behind them, forcing the player to flank him.
+
+Press **H** for debug mode to see steering vectors, the live neural network, boss states, wisp formations, and hiding positions.
+
+---
+
+
+## 🛠️ Challenges and debugging
+
+One of my biggest challenges was getting Hua Cheng's neural network to learn distance control.
+
+I eventually found three problems, one after another:
+
+1. A scoring term that wasn't having any effect.
+2. A weight that was too small.
+3. Sigmoid saturation, which prevented the network from learning useful differences in its outputs.
+
+I also discovered that the dodge score rewarded output magnitude even though the game used its direction. Fixing the scoring helped distance control improve from around 5.5 to between 7.6 and 11.6 out of 14.4.
+
+This taught me that implementing an algorithm is only part of the job. Understanding how it behaves when combined with other systems is just as important!
+
+---
+
+## 💗 What I'm most proud of
+
+I think my favourite part of this project was making the world feel alive.
+
+I spent so much time on the hub, the little character interactions (a lot of them are characters i absolutely adore from a bunch of different franchises), the wandering visitors, the animals, and all the details that make the funfair feel like an actual place rather than just a menu.
+
+I also loved making **The Legend of Moo** and **PokéMoo Feast!!**, because I got to turn the algorithms we studied into actual gameplay with aesthetics i enjoy.
+
+I had TONS and TONS of fun making this. I hope anyone who tries it has just as much fun playing it, and maybe becomes a little curious about these algorithms too. They're genuinely interesting to work with, and I think they have a lot of exciting possibilities ahead of them!!!!!
+
+---
+
+## 🤖 AI assistants used
+
+| Tool | Model | Used for |
 |---|---|---|
-| Gemini | [nom exact du modèle] | [à quoi tu l'as utilisé] |
-| Claude Code (VS Code) | Claude Opus 5.5 | [ex. : code, débogage, tests automatisés, équilibrage, refontes visuelles] |
-| [autre ?] | | |
-
-[Une phrase sur ta façon de travailler avec ces outils : qu'est-ce que tu as décidé toi-même, qu'est-ce que tu as dû corriger ou refaire ?]
+| Gemini | [neon] | [design and coding assistance] |
+| Claude Code (VS Code) | Claude Opus 5.5 | [design and coding assistance] |
 
 ---
 
-## 9. Lancer le jeu en local
+## 🙏 Credits and resources
 
-1. Cloner le repository
-2. Lancer un serveur local dans le dossier (par ex. Live Server dans VS Code, ou `npx serve .`)
-3. Ouvrir `index.html` (testé sur Firefox)
+### Course and theory
 
-Contrôles principaux : flèches / ZQSD pour se déplacer, clic pour aller quelque part, Espace pour interagir, Échap pour le menu, H pour le mode Debug.
+- **Michel Buffa** — Steering Behaviors course and provided base code (`Vehicle`, `BehaviorManager`, and course examples).
+- **Craig W. Reynolds** — *Steering Behaviors For Autonomous Characters* (1999) and *Flocks, Herds, and Schools: A Distributed Behavioral Model* (1987).
+
+### Code and libraries
+
+- **Mouna Jaimi** — Project design and development as well as a few drawings and main character pixel art.
+- [p5.js](https://p5js.org) — Processing Foundation, LGPL 2.1.
+- [TensorFlow.js](https://www.tensorflow.org/js) — Google, Apache 2.0.
+- **Web Audio API** — Procedural music and chimes, implemented in `ui/SoundManager.js`.
+
+### Graphics and assets
+
+- [Sprout Lands](https://cupnooble.itch.io/sprout-lands-asset-pack) — Cup Nooble.
+- [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords) — Pixel Frog.
+- **Tiny Neighbours Vol. 1** — Vryell.
+- **Legend of Zink Asset Pack** — see `assets/minigames/legend_of_moo/zelda/LICENSE.txt`.
+- **Mr. Carrot** — caozii.
+- **Minifolks — Forest Animals** — [Complete author credit].
+- **Paper UI System** — Humble Gift.
+- Other downloaded backgrounds, cursors, and sound assets — [Complete sources].
+
+Some elements were also created or modified for this project, including Moo and her cosmetics, the title screen, Photo Booth, secret house, and recolored animals.
+
+### Characters and fictional universes
+
+This is a non-commercial educational project. Characters and references belong to their respective owners:
+
+- Pokémon — Nintendo, Game Freak, The Pokémon Company.
+- Pompompurin — Sanrio.
+- Miffy — Dick Bruna / Mercis.
+- The Legend of Zelda and Nintendo Switch — Nintendo.
+- Hua Cheng, Wei Ying, and Lan Zhan — Mo Xiang Tong Xiu.
+- Deltarune — Toby Fox.
+- OneShot — Future Cat.
+- Hollow Knight — Team Cherry.
+- One Piece — Eiichiro Oda / Shueisha.
+- Resident Evil 4 — Capcom.
+
+All third-party characters and assets remain the property of their respective owners and are included for educational, non-commercial purposes only.
 
 ---
 
-## 10. Crédits & ressources utilisées
-
-### Cours & théorie
-- **Enseignant du cours** : **Michel Buffa** — cours *Steering Behaviors* et code de base fourni (`Vehicle`, `BehaviorManager`, exemples 1 à 10 : seek, arrival, pursue/evade, wander, path following, obstacle avoidance, boids, neuro-évolution). Ma classe `Vehicle` reprend ce code.
-- **Théorie des Steering Behaviors** : Craig W. Reynolds, *Steering Behaviors For Autonomous Characters* (Game Developers Conference, 1999) et *Flocks, Herds, and Schools: A Distributed Behavioral Model* (SIGGRAPH 1987, les Boids). Ce sont les articles de référence étudiés en cours.
-
-### Code & bibliothèques
-- **Conception, programmation & IA du jeu** : Mouna Jaimi (Master IA2).
-- [`p5.js`](https://p5js.org) — Processing Foundation (licence LGPL 2.1).
-- [`TensorFlow.js`](https://www.tensorflow.org/js) — Google (licence Apache 2.0) : réseaux de neurones du Bunny Derby et de Hua Cheng.
-- **Web Audio API** du navigateur : musiques procédurales et carillons composés pour le jeu.
-
-### Graphismes (packs d'assets)
-- [*Sprout Lands*](https://cupnooble.itch.io/sprout-lands-asset-pack) par **Cup Nooble** : tuiles, objets, UI, police pixel, émotes, plantes, animaux, cadeaux & bonbons, et le PNJ **Catboy** (licence non commerciale, crédit obligatoire).
-- [*Tiny Swords*](https://pixelfrog-assets.itch.io/tiny-swords) par **Pixel Frog** : moutons, canard, flammes, accessoires d'arène.
-- *Tiny Neighbours Vol. 1* par **Vryell** : villageois du hub et émotes animées.
-- *Legend of Zink Asset Pack* : décors, ennemis, objets et effets de The Legend of Moo (voir `assets/minigames/legend_of_moo/zelda/LICENSE.txt`).
-- *Mr. Carrot* par **caozii** (Cao Duy).
-- *Minifolks — Forest Animals* : lapins, renard, oiseau, cerf. [auteur à compléter]
-- *Paper UI System* par **Humble Gift** : livre-menu, parchemins, rubans et icônes (voir `assets/ui/paper_ui/License.pdf`).
-- [à compléter : fonds de ciel parallaxe, curseurs, et toute autre ressource téléchargée]
-- **Créations personnelles** : Moo et ses cosmétiques, écran titre Switch, cabine Photo Booth, maison secrète, recolorations des lapins et canetons. [à vérifier / compléter]
-
-### Audio
-- Effets sonores `.wav` : [source à compléter].
-- Musiques : générées en Web Audio API dans `ui/SoundManager.js`.
-
-### Personnages et univers d'autres œuvres (fan art, projet scolaire non commercial)
-Tous ces personnages appartiennent à leurs auteurs et ayants droit ; ils apparaissent ici comme clins d'œil, sans aucun usage commercial.
-- **Pokémon** (Onix, Scorbunny, Gengar, Caterpie, Poké Ball) — Nintendo / Game Freak / The Pokémon Company.
-- **Pompompurin** — Sanrio.
-- **Miffy** — Dick Bruna / Mercis.
-- **The Legend of Zelda** (Link, Triforce) et **Nintendo Switch** — Nintendo.
-- **Hua Cheng** (*Tian Guan Ci Fu / Heaven Official's Blessing*) et **Wei Ying & Lan Zhan** (*Mo Dao Zu Shi / Grandmaster of Demonic Cultivation*) — Mo Xiang Tong Xiu.
-- **Deltarune** (Kris, Ralsei, Susie) — Toby Fox.
-- **OneShot** (Niko) — Future Cat.
-- **Hollow Knight** (The Knight) — Team Cherry.
-- **One Piece** (Luffy, Zoro, Chopper, Law, Perona) — Eiichiro Oda / Shueisha.
-- **Resident Evil 4** (Leon S. Kennedy, The Merchant) — Capcom.
-
-### Assistants IA
-Voir la section 8.
----
-
-*Tous les personnages appartiennent à leurs propriétaires respectifs. Ils sont utilisés uniquement dans le cadre d'un projet éducatif, sans aucun but commercial.*
+*Thanks for visiting Moo's Funfair! May you have as much fun as i did!!*
