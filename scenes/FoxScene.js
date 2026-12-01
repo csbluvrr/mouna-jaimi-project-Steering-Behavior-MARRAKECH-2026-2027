@@ -91,15 +91,22 @@ class FoxScene extends Scene {
         auraCol: [255, 168, 96],
         badgeCol: [122, 184, 116],
         platforms: [
-          { x: 36,  y: 186, w: 112, h: 14 },
-          { x: 184, y: 136, w: 112, h: 14 },
-          { x: 332, y: 186, w: 112, h: 14 }
+          { x: 24,  y: 190, w: 96,  h: 14 },
+          { x: 142, y: 158, w: 68,  h: 12 },
+          { x: 184, y: 118, w: 112, h: 14 },
+          { x: 270, y: 158, w: 68,  h: 12 },
+          { x: 360, y: 190, w: 96,  h: 14 }
         ],
+        jumpPads: [
+          { x: 128, y: 240, power: -7.6, kind: 'mushroom' },
+          { x: 352, y: 240, power: -7.6, kind: 'mushroom' }
+        ],
+        updrafts: [],
         obstacles: [
-          [152, 224, 11],
-          [328, 224, 11]
+          [176, 224, 11],
+          [304, 224, 11]
         ],
-        powerupSpots: [[92, 168], [240, 118], [388, 168], [240, 222]]
+        powerupSpots: [[72, 172], [240, 100], [408, 172], [240, 222]]
       };
     }
     if (lvl === 2) {
@@ -133,17 +140,23 @@ class FoxScene extends Scene {
         auraCol: [168, 140, 255],
         badgeCol: [152, 116, 204],
         platforms: [
-          { x: 26,  y: 196, w: 88, h: 14 },
-          { x: 112, y: 144, w: 94, h: 14 },
-          { x: 274, y: 144, w: 94, h: 14 },
-          { x: 366, y: 196, w: 88, h: 14 }
+          { x: 22,  y: 194, w: 82, h: 14 },
+          { x: 110, y: 142, w: 84, h: 14, moveY: 16, speed: 0.032, phase: 0 },
+          { x: 204, y: 116, w: 72, h: 12, moveX: 34, speed: 0.028, phase: 1.2 },
+          { x: 286, y: 142, w: 84, h: 14, moveY: 16, speed: 0.032, phase: Math.PI },
+          { x: 376, y: 194, w: 82, h: 14 }
         ],
+        jumpPads: [
+          { x: 64,  y: 194, power: -7.2, kind: 'rune' },
+          { x: 416, y: 194, power: -7.2, kind: 'rune' }
+        ],
+        updrafts: [],
         obstacles: [
           [144, 224, 11],
           [240, 224, 11],
           [336, 224, 11]
         ],
-        powerupSpots: [[70, 178], [159, 126], [321, 126], [410, 178]]
+        powerupSpots: [[64, 174], [152, 122], [328, 122], [416, 174]]
       };
     }
     return {
@@ -176,17 +189,25 @@ class FoxScene extends Scene {
       auraCol: [255, 108, 76],
       badgeCol: [214, 96, 96],
       platforms: [
-        { x: 24,  y: 132, w: 92,  h: 14 },
-        { x: 164, y: 180, w: 152, h: 14 },
-        { x: 364, y: 132, w: 92,  h: 14 },
-        { x: 196, y: 112, w: 88,  h: 14 }
+        { x: 22,  y: 138, w: 86,  h: 14 },
+        { x: 164, y: 184, w: 152, h: 14, moveX: 28, speed: 0.026, phase: 0 },
+        { x: 372, y: 138, w: 86,  h: 14 },
+        { x: 196, y: 108, w: 88,  h: 14, moveX: 36, speed: 0.034, phase: Math.PI }
+      ],
+      jumpPads: [
+        { x: 170, y: 240, power: -7.8, kind: 'rune' },
+        { x: 310, y: 240, power: -7.8, kind: 'rune' }
+      ],
+      updrafts: [
+        { x: 56,  w: 36, topY: 74, bottomY: 240 },
+        { x: 388, w: 36, topY: 74, bottomY: 240 }
       ],
       obstacles: [
         [118, 224, 11],
         [240, 224, 11],
         [362, 224, 11]
       ],
-      powerupSpots: [[70, 114], [240, 162], [410, 114], [240, 94]]
+      powerupSpots: [[65, 118], [240, 162], [415, 118], [240, 90]]
     };
   }
 
@@ -227,7 +248,16 @@ class FoxScene extends Scene {
   setupLevel(lvl, showIntro = false, fullHeal = false) {
     this.level = lvl;
     this.stageTheme = this.getLevelConfig(lvl);
-    this.platforms = this.stageTheme.platforms;
+    this.platforms = this.stageTheme.platforms.map((pl) => ({
+      ...pl,
+      baseX: pl.x,
+      baseY: pl.y,
+      dx: 0,
+      dy: 0
+    }));
+    this.jumpPads = (this.stageTheme.jumpPads || []).map((jp) => ({ ...jp, bounceTimer: 0 }));
+    this.updrafts = (this.stageTheme.updrafts || []).map((u) => ({ ...u }));
+    this.standingPlatform = null;
     this.state = showIntro ? 'INTRO' : 'PLAYING';
 
     this.moo = new Moo(86, this.groundY, this.game.assets);
@@ -335,8 +365,25 @@ class FoxScene extends Scene {
     this.game.sound.playSfx('hit_4', 0.55);
   }
 
-  /** Physique 2D de plateformer pour Moo (course, gravité, saut/double-saut, plateformes). */
+  /** Physique 2D de plateformer pour Moo (course, gravité, saut/double-saut, plateformes mobiles, tremplins & courants ascendants). */
   updatePlatformerMoo() {
+    // 0. Mise à jour des plateformes mobiles (Twilght Shrine & Ember Sanctum)
+    const t = frameCount;
+    for (const pl of this.platforms) {
+      const oldX = pl.x;
+      const oldY = pl.y;
+      if (pl.moveX) pl.x = pl.baseX + Math.sin(t * (pl.speed || 0.03) + (pl.phase || 0)) * pl.moveX;
+      if (pl.moveY) pl.y = pl.baseY + Math.sin(t * (pl.speed || 0.03) + (pl.phase || 0)) * pl.moveY;
+      pl.dx = pl.x - oldX;
+      pl.dy = pl.y - oldY;
+    }
+
+    // Si Moo se tient sur une plateforme mobile, elle suit son mouvement naturellement
+    if (this.onGround && this.standingPlatform) {
+      this.moo.pos.x += this.standingPlatform.dx;
+      this.moo.pos.y += this.standingPlatform.dy;
+    }
+
     let kx = 0;
     if (keyIsDown(LEFT_ARROW) || keyIsDown(65) || keyIsDown(81)) kx -= 1;
     if (keyIsDown(RIGHT_ARROW) || keyIsDown(68)) kx += 1;
@@ -353,18 +400,33 @@ class FoxScene extends Scene {
     else if (kx > 0) this.moo.dir = 2;
     this.moo.isMoving = Math.abs(kx) > 0 && this.onGround;
 
+    // Courants d'air chauds ascendants (Ember Sanctum) : soulèvent Moo en douceur !
+    let inUpdraft = false;
+    for (const u of this.updrafts) {
+      if (this.moo.pos.x >= u.x && this.moo.pos.x <= u.x + u.w &&
+          this.moo.pos.y >= u.topY && this.moo.pos.y <= u.bottomY) {
+        this.mooVy = Math.max(-3.8, this.mooVy - 0.34);
+        this.jumpsLeft = Math.max(1, this.jumpsLeft);
+        inUpdraft = true;
+      }
+    }
+
     const prevY = this.moo.pos.y;
-    this.mooVy = Math.min(6.2, this.mooVy + 0.24);
+    if (!inUpdraft) {
+      this.mooVy = Math.min(6.2, this.mooVy + 0.24);
+    }
     this.moo.pos.y += this.mooVy;
     this.onGround = false;
+    this.standingPlatform = null;
 
     if (this.mooVy >= 0 && this.dropThroughTimer <= 0) {
       for (const pl of this.platforms) {
         if (this.moo.pos.x >= pl.x - 4 && this.moo.pos.x <= pl.x + pl.w + 4) {
-          if (prevY <= pl.y + 3 && this.moo.pos.y >= pl.y) {
+          if (prevY <= pl.y + 4 + Math.max(0, pl.dy) && this.moo.pos.y >= pl.y - 1) {
             this.moo.pos.y = pl.y;
             this.mooVy = 0;
             this.onGround = true;
+            this.standingPlatform = pl;
             this.jumpsLeft = 2;
             break;
           }
@@ -376,7 +438,24 @@ class FoxScene extends Scene {
       this.moo.pos.y = this.groundY;
       this.mooVy = 0;
       this.onGround = true;
+      this.standingPlatform = null;
       this.jumpsLeft = 2;
+    }
+
+    // Tremplins rebondissants (champignons / runes) : propulsent Moo dans les airs !
+    for (const jp of this.jumpPads) {
+      if (jp.bounceTimer > 0) jp.bounceTimer--;
+      if (Math.abs(this.moo.pos.x - jp.x) < 13 && Math.abs(this.moo.pos.y - jp.y) < 8 && this.mooVy >= -0.5) {
+        this.mooVy = jp.power || -7.5;
+        this.onGround = false;
+        this.standingPlatform = null;
+        this.jumpsLeft = 1;
+        jp.bounceTimer = 16;
+        if (this.game.sound) this.game.sound.playSfx('ui_click', 0.8);
+        for (let k = 0; k < 5; k++) {
+          this.fx.push(new SparkleFX(jp.x + random(-8, 8), jp.y - 4, 'sparkle'));
+        }
+      }
     }
 
     // Enregistrement discret du style de Moo pour la neuro-évolution du niveau suivant
@@ -752,26 +831,89 @@ class FoxScene extends Scene {
     for (let x = 3; x < 480; x += 9) g.rect(x, gy + 5, 2, (x % 3) + 1);
 
     for (const pl of this.platforms) {
+      const px = Math.round(pl.x);
+      const py = Math.round(pl.y);
+      const isMoving = Boolean(pl.moveX || pl.moveY);
       g.fill(90, 70, 80, 60);
-      g.rect(pl.x + 3, pl.y + 6, pl.w, pl.h);
+      g.rect(px + 3, py + 6, pl.w, pl.h);
       g.fill(107, 75, 91);
-      g.rect(pl.x - 1, pl.y - 1, pl.w + 2, pl.h + 2, 2);
+      g.rect(px - 1, py - 1, pl.w + 2, pl.h + 2, 2);
       g.fill(...th.wall);
-      g.rect(pl.x, pl.y + 3, pl.w, pl.h - 3, 1);
+      g.rect(px, py + 3, pl.w, pl.h - 3, 1);
       g.fill(...th.wallBrick);
-      g.rect(pl.x, pl.y + pl.h - 3, pl.w, 3);
-      for (let x = pl.x + 14; x < pl.x + pl.w; x += 16) g.rect(x, pl.y + 4, 1, pl.h - 6);
+      g.rect(px, py + pl.h - 3, pl.w, 3);
+      for (let x = px + 14; x < px + pl.w; x += 16) g.rect(x, py + 4, 1, pl.h - 6);
       g.fill(...th.moss);
-      g.rect(pl.x, pl.y, pl.w, 4, 1);
+      g.rect(px, py, pl.w, 4, 1);
       g.fill(...th.mossLight);
-      g.rect(pl.x, pl.y, pl.w, 1);
-      g.fill(...th.mossHang);
-      for (let x = pl.x + 6; x < pl.x + pl.w - 4; x += 13) g.rect(x, pl.y + 4, 2, 3 + (x % 3));
-      for (let x = pl.x + 9; x < pl.x + pl.w - 6; x += 27) {
+      g.rect(px, py, pl.w, 1);
+      // Lueur runique animée sous les plateformes lévitantes !
+      if (isMoving) {
+        const rg = 0.55 + 0.45 * Math.sin(frameCount * 0.12 + (pl.phase || 0));
+        g.fill(th.triforce[0], th.triforce[1], th.triforce[2], Math.round(135 + rg * 100));
+        g.rect(px + 6, py + pl.h - 2, pl.w - 12, 2);
+        g.fill(th.torchGlow[0], th.torchGlow[1], th.torchGlow[2], Math.round(60 * rg));
+        g.ellipse(px + pl.w / 2, py + pl.h + 4, pl.w * 0.7, 5);
+      } else {
+        g.fill(...th.mossHang);
+        for (let x = px + 6; x < px + pl.w - 4; x += 13) g.rect(x, py + 4, 2, 3 + (x % 3));
+      }
+      for (let x = px + 9; x < px + pl.w - 6; x += 27) {
         g.fill(...th.triforce);
-        g.rect(x, pl.y - 2, 2, 2);
+        g.rect(x, py - 2, 2, 2);
         g.fill(...th.vineBloom);
-        g.rect(x + 11, pl.y - 2, 2, 2);
+        g.rect(x + 11, py - 2, 2, 2);
+      }
+    }
+
+    // Courants d'air chauds ascendants (Ember Sanctum)
+    for (const u of (this.updrafts || [])) {
+      const ux = u.x;
+      const h = u.bottomY - u.topY;
+      g.fill(255, 210, 140, 22);
+      g.rect(ux, u.topY, u.w, h);
+      // Grille de braise au sol
+      g.fill(107, 75, 91);
+      g.rect(ux + 2, u.bottomY - 3, u.w - 4, 4, 1);
+      g.fill(255, 168, 86);
+      g.rect(ux + 4, u.bottomY - 2, u.w - 8, 2);
+      // Filets de vent & braises montantes
+      for (let s = 0; s < 5; s++) {
+        const sy = u.bottomY - ((frameCount * 2.1 + s * (h / 5)) % h);
+        const sx = ux + 5 + ((s * 9) % (u.w - 10)) + Math.sin(frameCount * 0.1 + s) * 2;
+        g.fill(255, 240, 190, 135);
+        g.rect(Math.round(sx), Math.round(sy), 2, 7, 1);
+      }
+    }
+
+    // Tremplins rebondissants (champignons pastel au Niv.1, runes lumineuses aux Niv.2-3)
+    for (const jp of (this.jumpPads || [])) {
+      const jx = Math.round(jp.x);
+      const jy = Math.round(jp.y);
+      const boing = jp.bounceTimer > 0 ? Math.sin((jp.bounceTimer / 16) * Math.PI) * 3.5 : 0;
+      if (jp.kind === 'mushroom') {
+        // Champignon rebondissant mignon !
+        g.fill(107, 75, 91);
+        g.rect(jx - 5, jy - 6 - Math.round(boing * 0.4), 10, 6 + Math.round(boing * 0.4));
+        g.fill(248, 236, 206);
+        g.rect(jx - 4, jy - 5 - Math.round(boing * 0.4), 8, 5 + Math.round(boing * 0.4));
+        g.fill(107, 75, 91);
+        g.ellipse(jx, jy - 8 - boing, 22, 10);
+        g.fill(236, 98, 126);
+        g.ellipse(jx, jy - 8 - boing, 20, 8);
+        g.fill(255, 250, 232);
+        g.circle(jx - 5, jy - 9 - boing, 3);
+        g.circle(jx + 4, jy - 9 - boing, 3);
+        g.circle(jx, jy - 11 - boing, 2.5);
+      } else {
+        // Socle runique rebondissant (Twilight & Ember)
+        const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.14);
+        g.fill(107, 75, 91);
+        g.rect(jx - 11, jy - 5, 22, 5, 2);
+        g.fill(th.triforce[0], th.triforce[1], th.triforce[2], Math.round(180 + pulse * 75));
+        g.rect(jx - 9, jy - 4 - boing, 18, 3, 1);
+        g.fill(255, 252, 230, Math.round(110 + pulse * 110));
+        g.triangle(jx - 4, jy - 7 - boing, jx + 4, jy - 7 - boing, jx, jy - 12 - boing);
       }
     }
 
@@ -807,39 +949,68 @@ class FoxScene extends Scene {
     }
   }
 
-  /** Boss : le Renard Mage de Feu dont l'aura et les flammes en orbite s'intensifient à chaque niveau ! */
+  /** Boss : le Renard Mage de Feu super animé (inclinaison, squash/stretch, afterimages de dash, charge de sort & braises !). */
   drawZeldaBoss(g, assets, th) {
     const f = this.fox;
     if (!f) return;
-    const px = Math.round(f.pos.x);
-    const py = Math.round(f.pos.y);
     const t = frameCount;
+    const hoverY = f.isKO ? 0 : Math.sin(t * 0.14) * 3.4;
+    const px = Math.round(f.pos.x);
+    const py = Math.round(f.pos.y + hoverY);
 
     let row = 0;
-    let col = Math.floor(t / 8) % 5;
+    let col = Math.floor(t / 7) % 5;
     if (f.isKO) { row = 5; col = Math.floor(t / 10) % 6; }
-    else if (f.hurtFlash > 0) { row = 4; col = Math.floor(t / 3) % 5; }
-    else if (f.throwAnimFrames > 0) { row = 3; col = Math.floor(t / 3) % 11; }
-    else if (f.vel.magSq() > 0.04) { row = 2; col = Math.floor(t / 5) % 8; }
+    else if (f.hurtFlash > 0) { row = 4; col = Math.floor(t / 2) % 5; }
+    else if (f.throwAnimFrames > 0) { row = 3; col = Math.floor(t / 2) % 11; }
+    else if (f.vel.magSq() > 0.04) { row = 2; col = Math.floor(t / 4) % 8; }
     const img = assets.getSheetFrame('characters/animals/fox/fox_new_sheet.png', 32, 32, col, row);
     const faceLeft = this.moo ? this.moo.pos.x < f.pos.x : f.vel.x < 0;
+    const isRage = !f.isKO && f.hp <= Math.ceil(f.maxHp * 0.4);
+
+    // 0. Braises flottantes échappées de la queue + silhouettes fantômes de dash !
+    g.push();
+    g.noStroke();
+    for (const em of (f.emberTrail || [])) {
+      const ea = Math.round((em.life / em.maxLife) * 220);
+      g.fill(th.torchOuter[0], th.torchOuter[1], th.torchOuter[2], ea);
+      g.rect(Math.round(em.x) - 1, Math.round(em.y) - 1, 3, 3, 1);
+      g.fill(255, 244, 180, ea);
+      g.rect(Math.round(em.x), Math.round(em.y), 1, 1);
+    }
+    if (img && f.dashTrail && f.dashTrail.length > 0) {
+      for (const dt of f.dashTrail) {
+        const frac = dt.life / dt.maxLife;
+        g.push();
+        g.translate(Math.round(dt.x), Math.round(dt.y));
+        g.rotate(dt.tilt || 0);
+        if (g.drawingContext) g.drawingContext.globalAlpha = frac * 0.36;
+        g.scale(faceLeft ? -1.6 : 1.6, 1.6);
+        g.image(img, -16, -24);
+        if (g.drawingContext) g.drawingContext.globalAlpha = 1;
+        g.pop();
+      }
+    }
+    g.pop();
 
     g.push();
     g.translate(px, py);
     g.noStroke();
     if (!f.isKO) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 0.15);
+      const pulse = 0.5 + 0.5 * Math.sin(t * (isRage ? 0.24 : 0.15));
       const aura = th.auraCol;
-      g.fill(aura[0], aura[1], aura[2], Math.round(32 + pulse * 32));
-      g.circle(0, -6, 34 + this.level * 3 + pulse * 4);
-      g.fill(255, 224, 160, Math.round(24 + pulse * 20));
-      g.circle(0, -6, 22);
-      // Nombre de flammes en orbite = 2 + niveau (3 au Lv.1, 4 au Lv.2, 5 au Lv.3 !)
+      g.fill(aura[0], aura[1], aura[2], Math.round((isRage ? 48 : 32) + pulse * 36));
+      g.circle(0, -6, 36 + this.level * 3 + pulse * (isRage ? 7 : 4));
+      g.fill(255, 224, 160, Math.round(24 + pulse * 24));
+      g.circle(0, -6, 22 + (isRage ? 4 : 0));
+
+      // Nombre de flammes en orbite = 2 + niveau (tournent plus vite en mode Rage !)
       const flameCount = 2 + this.level;
+      const orbitSpd = (0.06 + this.level * 0.014) * (isRage ? 1.55 : 1);
       for (let i = 0; i < flameCount; i++) {
-        const a = t * (0.055 + this.level * 0.012) + (TWO_PI * i) / flameCount;
-        const fx = Math.round(Math.cos(a) * (17 + this.level));
-        const fy = Math.round(-6 + Math.sin(a) * 7);
+        const a = t * orbitSpd + (TWO_PI * i) / flameCount;
+        const fx = Math.round(Math.cos(a) * (18 + this.level));
+        const fy = Math.round(-6 + Math.sin(a) * 8);
         g.fill(107, 75, 91);
         g.rect(fx - 2, fy - 3, 5, 6, 1);
         g.fill(...th.torchOuter);
@@ -847,18 +1018,57 @@ class FoxScene extends Scene {
         g.fill(255, 240, 166);
         g.rect(fx, fy - 1, 1, 2);
       }
+
+      // Télégraphe visuel de charge de sort juste avant le tir (throwCooldown 18 -> 1) !
+      if (f.throwCooldown > 0 && f.throwCooldown <= 18) {
+        const ch = 1 - f.throwCooldown / 18;
+        const orbX = faceLeft ? -15 : 15;
+        const orbY = -8;
+        g.noFill();
+        g.stroke(th.torchGlow[0], th.torchGlow[1], th.torchGlow[2], Math.round(120 + ch * 130));
+        g.strokeWeight(1);
+        g.circle(orbX, orbY, 4 + ch * 12);
+        g.noStroke();
+        g.fill(255, 244, 178, Math.round(160 + ch * 95));
+        g.circle(orbX, orbY, 2 + ch * 5);
+      }
     }
     if (f.hasShield) {
       g.noFill();
       g.stroke(120, 224, 255, 210);
       g.strokeWeight(1.5);
-      g.circle(0, -6, 34);
+      g.circle(0, -6, 36);
       g.noStroke();
     }
+
+    // Inclinaison dynamique + squash & stretch expressif (dash, lancer de sort, coup reçu) !
+    let sx = 1.6;
+    let sy = 1.6;
+    let rot = f.animTilt || 0;
+    if (f.hurtFlash > 0) {
+      const wobble = Math.sin(t * 1.4) * 0.24;
+      rot += wobble;
+      sx = 1.82;
+      sy = 1.38;
+    } else if (f.throwAnimFrames > 0) {
+      const snap = f.throwAnimFrames / 16;
+      sx = 1.6 + snap * 0.28;
+      sy = 1.6 - snap * 0.16;
+      rot += (faceLeft ? -0.18 : 0.18) * snap;
+    } else if (f.dashAnimFrames > 0) {
+      sx = 1.85;
+      sy = 1.38;
+    } else {
+      const breath = Math.sin(t * 0.18) * 0.06;
+      sx = 1.6 + breath;
+      sy = 1.6 - breath;
+    }
+
     if (f.hurtFlash > 0 && Math.floor(t / 2) % 2 === 0 && g.drawingContext) {
       g.drawingContext.globalAlpha = 0.5;
     }
-    g.scale(faceLeft ? -1.6 : 1.6, 1.6);
+    g.rotate(rot);
+    g.scale(faceLeft ? -sx : sx, sy);
     if (img) g.image(img, -16, -24);
     if (g.drawingContext) g.drawingContext.globalAlpha = 1;
     g.pop();

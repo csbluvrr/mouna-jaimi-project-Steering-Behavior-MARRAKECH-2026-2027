@@ -35,8 +35,12 @@ class FoxBoss extends Vehicle {
     this.orbitDir = Math.random() < 0.5 ? 1 : -1;
     this.orbitFlipTimer = 140;
     this.throwAnimFrames = 0;
+    this.dashAnimFrames = 0;
     this.hurtFlash = 0;
     this.isKO = false;
+    this.animTilt = 0;
+    this.dashTrail = [];   // Silhouettes fantômes lumineuses lors des dashs & esquives
+    this.emberTrail = [];  // Braises flottantes s'échappant de la queue du renard
 
     this.mooRef = null;
     this.mooVyRef = 0;
@@ -213,8 +217,22 @@ class FoxBoss extends Vehicle {
     this.mooVyRef = mooVy;
     if (this.hurtFlash > 0) this.hurtFlash--;
     if (this.throwAnimFrames > 0) this.throwAnimFrames--;
+    if (this.dashAnimFrames > 0) this.dashAnimFrames--;
     if (this.tripleFrames > 0) this.tripleFrames--;
     if (this.dashCooldown > 0) this.dashCooldown--;
+
+    // Mise à jour des traînées visuelles (afterimages de dash & braises de queue)
+    for (let i = this.dashTrail.length - 1; i >= 0; i--) {
+      this.dashTrail[i].life--;
+      if (this.dashTrail[i].life <= 0) this.dashTrail.splice(i, 1);
+    }
+    for (let i = this.emberTrail.length - 1; i >= 0; i--) {
+      const e = this.emberTrail[i];
+      e.x += e.vx;
+      e.y += e.vy;
+      e.life--;
+      if (e.life <= 0) this.emberTrail.splice(i, 1);
+    }
 
     // Changement périodique de sens d'orbite pour rester imprévisible
     this.orbitFlipTimer--;
@@ -234,11 +252,36 @@ class FoxBoss extends Vehicle {
         if (this.lastInputs[6] < 0.5) perp.mult(-1);
         this.vel.lerp(perp, 0.58);
         this.dashCooldown = Math.max(48, 86 - this.level * 12);
+        this.dashAnimFrames = 14;
       }
     }
 
     this.applyManagedBehaviors();
     this.update();
+
+    // Inclinaison fluide selon la vitesse horizontale + émission de braises / afterimages
+    const targetTilt = constrain(this.vel.x * 0.11, -0.26, 0.26);
+    this.animTilt += (targetTilt - this.animTilt) * 0.22;
+    if ((this.dashAnimFrames > 0 && frameCount % 2 === 0) || (this.vel.magSq() > 2.9 && frameCount % 4 === 0)) {
+      this.dashTrail.push({
+        x: this.pos.x,
+        y: this.pos.y,
+        tilt: this.animTilt,
+        life: 10,
+        maxLife: 10
+      });
+      if (this.dashTrail.length > 6) this.dashTrail.shift();
+    }
+    if (frameCount % 4 === 0 && this.emberTrail.length < 14) {
+      this.emberTrail.push({
+        x: this.pos.x - this.vel.x * 3 + random(-5, 5),
+        y: this.pos.y - 4 + random(-4, 4),
+        vx: -this.vel.x * 0.2 + random(-0.25, 0.25),
+        vy: random(-0.55, -0.15),
+        life: 18,
+        maxLife: 18
+      });
+    }
 
     // Anti-immobilisation : si le boss ralentit trop dans un coin, impulsion de dégagement immédiate !
     if (this.vel.magSq() < 0.55) {
