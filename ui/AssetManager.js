@@ -4,7 +4,7 @@
  * sans dupliquer les fichiers sur le disque.
  */
 const ASSET_BASE = 'assets/';
-const ASSET_VER = 'v=20261201u';
+const ASSET_VER = 'v=20261201pb2';
 
 class AssetManager {
   constructor() {
@@ -53,6 +53,9 @@ class AssetManager {
       files.add('characters/npcs/catboy/kid_4dir_sheet.png');
       files.add('characters/animals/ambient/butterfly_2frames_12x10.png');
       files.add('world/hub/props/stamp_empty_full_16x16.png');
+      files.add('world/hub/booths/photo_booth.png');
+      files.add('world/hub/booths/face_board.png');
+      files.add('world/hub/booths/props_basket.png');
 
       // Nouveaux assets NPC, Mr. Carrot, Nouveau Lapin, Nouveau Renard & Tiny Neighbours Vol1
       files.add('characters/npcs/mr_carrot/carrot_sheet.png');

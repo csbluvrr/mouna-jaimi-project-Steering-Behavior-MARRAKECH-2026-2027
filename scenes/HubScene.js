@@ -63,7 +63,7 @@ class HubScene extends Scene {
     this.carouselPos      = { x: 542,  y: 66,  w: 72, h: 68 };
     this.stagePos         = { x: 676,  y: 66,  w: 84, h: 68 };
     this.creekX           = 790;
-    this.photoBoothPos    = { x: 854,  y: 76,  w: 50, h: 58, stripe: [244, 174, 198], label: 'PHOTO' };
+    this.photoBoothPos    = { x: 830,  y: 66,  w: 60, h: 70, totalW: 118, label: 'PHOTO' };
     this.fireworks        = [];
     this.fireworkTimer    = 90;
     this.cherryPetals     = [];
@@ -147,7 +147,7 @@ class HubScene extends Scene {
       // Aile Est (Carrousel + Scène & Feux d'artifice + Ruisseau/Mare + Anneaux + Fontaine + Banc)
       [this.carouselPos.x + 6,   this.carouselPos.y + 42,   60, 26],
       [this.stagePos.x + 4,      this.stagePos.y + 42,      76, 24],
-      [this.photoBoothPos.x + 4, this.photoBoothPos.y + 36, 42, 22],
+      [this.photoBoothPos.x + 4, this.photoBoothPos.y + 44, 112, 24],
       [this.fountainPos.x - 16,  this.fountainPos.y - 6,    32, 16],
       [this.creekX - 2,          96,                        24, 42], // Ruisseau au nord du pont
       [this.creekX - 2,          178,                       24, 34], // Ruisseau au sud du pont
@@ -237,8 +237,8 @@ class HubScene extends Scene {
       {
         id: 'photo_booth',
         title: 'Photo Booth',
-        rect: [this.photoBoothPos.x - 4, this.photoBoothPos.y + 52, this.photoBoothPos.w + 8, 24],
-        stand: [this.photoBoothPos.x + 25, this.photoBoothPos.y + 72]
+        rect: [this.photoBoothPos.x - 4, this.photoBoothPos.y + 62, 122, 24],
+        stand: [this.photoBoothPos.x + 34, this.photoBoothPos.y + 82]
       }
     ];
 
@@ -1658,7 +1658,7 @@ class HubScene extends Scene {
       () => this.drawMiniCarousel(g, this.carouselPos, nearId === 'carousel'));
     pushVis(this.stagePos.x - 8, this.stagePos.x + 92, this.stagePos.y + this.stagePos.h,
       () => this.drawConcertStage(g, font, this.stagePos, nearId === 'stage'));
-    pushVis(this.photoBoothPos.x, this.photoBoothPos.x + 56, this.photoBoothPos.y + this.photoBoothPos.h,
+    pushVis(this.photoBoothPos.x - 4, this.photoBoothPos.x + this.photoBoothPos.totalW + 4, this.photoBoothPos.y + this.photoBoothPos.h,
       () => this.drawPhotoBooth(g, font, this.photoBoothPos, nearId === 'photo_booth'));
 
     // Mobilier, scènes narratives, panneaux & animaux (tous cullés par zone visible !)
@@ -2341,70 +2341,43 @@ class HubScene extends Scene {
     g.pop();
   }
 
-  /** Cabine Photo interactive de l'Aile Est (remplace l'ancien stand Rings). */
+  /** Cabine Photo interactive de l'Aile Est : cabine + panneau lapin passe-tête + caisse d'accessoires ! */
   drawPhotoBooth(g, font, ph, isNear) {
     const x = ph.x;
     const y = ph.y;
-    const t = frameCount;
+    const assets = this.game.assets;
+    const boothImg = assets.getImage('world/hub/booths/photo_booth.png');
+    const boardImg = assets.getImage('world/hub/booths/face_board.png');
+    const propsImg = assets.getImage('world/hub/booths/props_basket.png');
+
     g.push();
     g.noStroke();
 
-    // Ombre douce au sol
+    // Ombres douces au sol sous les 3 éléments
     g.fill(68, 96, 62, 65);
-    g.ellipse(x + 25, y + 57, 48, 8);
+    g.ellipse(x + 31, y + 69, 54, 7);
+    g.ellipse(x + 81, y + 69, 28, 5);
+    g.ellipse(x + 109, y + 69, 18, 4);
 
-    // Corps de la cabine photo (crème pastel + cadre bois prune)
-    g.fill(107, 75, 91);
-    g.rect(x + 4, y + 18, 42, 39, 2);
-    g.fill(248, 236, 214);
-    g.rect(x + 6, y + 20, 38, 35);
-
-    // Rideau de velours rose framboise légèrement entrouvert à gauche
-    g.fill(74, 44, 66);
-    g.rect(x + 9, y + 24, 17, 29); // Intérieur sombre de la cabine
-    g.fill(210, 96, 134);
-    g.rect(x + 9, y + 24, 7, 29);
-    g.fill(236, 132, 166);
-    g.rect(x + 11, y + 24, 2, 29);
-    g.fill(184, 76, 114);
-    g.rect(x + 22, y + 24, 4, 29);
-
-    // Objectif d'appareil photo + voyant flash clignotant à l'intérieur !
-    g.fill(142, 128, 146);
-    g.rect(x + 16, y + 32, 6, 5, 1);
-    g.fill(186, 232, 255);
-    g.rect(x + 18, y + 33, 2, 3);
-    const flashOn = Math.floor(t / 18) % 2 === 0;
-    g.fill(flashOn ? g.color(255, 242, 148) : g.color(246, 132, 146));
-    g.rect(x + 20, y + 29, 2, 2);
-
-    // Panneau latéral droit : mini bande de 3 photos Polaroid épinglées !
-    g.fill(226, 206, 180);
-    g.rect(x + 28, y + 24, 13, 28, 1);
-    g.fill(255, 252, 244);
-    g.rect(x + 30, y + 26, 9, 24);
-    g.fill(246, 178, 204); g.rect(x + 31, y + 27, 7, 6);
-    g.fill(176, 224, 210); g.rect(x + 31, y + 35, 7, 6);
-    g.fill(250, 218, 138); g.rect(x + 31, y + 43, 7, 6);
-
-    // Auvent rayé rose pastel & crème
-    for (let i = 0; i < 6; i++) {
-      const sx = x + 2 + i * 8;
-      const sw = Math.min(8, x + 48 - sx);
-      g.fill(107, 75, 91); g.rect(sx, y + 13, sw, 11);
-      g.fill(i % 2 === 0 ? g.color(ph.stripe[0], ph.stripe[1], ph.stripe[2]) : g.color(247, 236, 198));
-      g.rect(sx + 1, y + 14, sw - 2, 8);
+    // 1. Cabine Photo principale (60x70)
+    if (boothImg) {
+      g.image(boothImg, x, y, 60, 70);
+    }
+    // 2. Panneau photo lapin passe-tête (30x40, aligné sur le même sol y+70)
+    if (boardImg) {
+      g.image(boardImg, x + 66, y + 30, 30, 40);
+    }
+    // 3. Caisse d'accessoires (18x16, alignée sur le même sol y+70)
+    if (propsImg) {
+      g.image(propsImg, x + 100, y + 54, 18, 16);
     }
 
-    // Enseigne lumineuse PHOTO + petit flash d'appareil sur le toit
-    PixelUI.panel(g, x + 7, y + 1, 36, 12, isNear ? g.color(255, 246, 206) : g.color(247, 236, 198));
-    this.drawWorldSign(g, 'PHOTO', x + 25, y + 7, g.color(142, 66, 102));
-
-    // Petites ampoules scintillantes sur les coins de l'enseigne
-    const bulbCol = (Math.floor(t / 12) % 2 === 0) ? g.color(255, 240, 150) : g.color(255, 178, 208);
-    g.fill(bulbCol);
-    g.rect(x + 5, y + 2, 2, 2);
-    g.rect(x + 43, y + 2, 2, 2);
+    // Petit éclat subtil sur le flash quand Moo s'approche
+    if (isNear && Math.floor(frameCount / 14) % 2 === 0) {
+      g.fill(255, 250, 210, 210);
+      g.rect(x + 25, y + 20, 4, 2);
+      g.rect(x + 26, y + 19, 2, 4);
+    }
     g.pop();
   }
 
@@ -3962,7 +3935,7 @@ class HubScene extends Scene {
     if (hitBox(this.popcornCartPos)) { this.interactWithProp('popcorn'); return; }
     if (hitBox(this.carouselPos)) { this.interactWithProp('carousel'); return; }
     if (hitBox(this.stagePos)) { this.interactWithProp('stage'); return; }
-    if (hitBox(this.photoBoothPos)) { this.interactWithProp('photo_booth'); return; }
+    if (wx >= this.photoBoothPos.x && wx <= this.photoBoothPos.x + this.photoBoothPos.totalW && wy >= this.photoBoothPos.y && wy <= this.photoBoothPos.y + this.photoBoothPos.h) { this.interactWithProp('photo_booth'); return; }
     if (dist(wx, wy, this.fountainPos.x, this.fountainPos.y) < 22) { this.interactWithProp('fountain'); return; }
     if (wx >= 376 && wx <= 428 && wy >= 146 && wy <= 216) { this.interactWithProp('balloon_boy'); return; }
 
