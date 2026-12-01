@@ -45,6 +45,8 @@ class SoundManager {
     this._unlockHandler = () => this.unlockAudio();
     if (typeof window !== 'undefined') {
       window.addEventListener('pointerdown', this._unlockHandler, { passive: true });
+      window.addEventListener('click', this._unlockHandler, { passive: true });
+      window.addEventListener('touchstart', this._unlockHandler, { passive: true });
       window.addEventListener('keydown', this._unlockHandler, { passive: true });
     }
 
@@ -518,14 +520,34 @@ class SoundManager {
     return this.ctx;
   }
 
+  /** Indique si le moteur Web Audio est actif et audible (non bloqué par l'autoplay du navigateur). */
+  isAudioUnlocked() {
+    return Boolean(this.ctx && this.ctx.state === 'running');
+  }
+
   unlockAudio() {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (this.currentMusicKey && !this.muted && !this._timer && !this.currentMusic) {
-      this.startSynthLoop(this.currentMusicKey);
-    }
-    if (this.currentMusic && !this.muted && this.currentMusic.paused) {
-      this.currentMusic.play().catch(() => {});
+    const onRunning = () => {
+      if (this.muted) return;
+      if (this.masterGain) {
+        this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        this.masterGain.gain.setValueAtTime(Math.max(0.001, this.masterGain.gain.value), ctx.currentTime);
+        this.masterGain.gain.linearRampToValueAtTime(this.musicVolume, ctx.currentTime + 0.2);
+      }
+      if (this._timer && this._activeSong) {
+        this._nextNoteTime = ctx.currentTime + 0.04;
+      } else if (this.currentMusicKey && !this.currentMusic) {
+        this.startSynthLoop(this.currentMusicKey);
+      }
+      if (this.currentMusic && this.currentMusic.paused) {
+        this.currentMusic.play().catch(() => {});
+      }
+    };
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(onRunning).catch(() => {});
+    } else {
+      onRunning();
     }
   }
 

@@ -24,6 +24,7 @@ class TitleScene extends Scene {
 
     // Fenêtre exacte de l'écran transparent dans switch_frame.png (avec 2px sous le cadre noir)
     this.swRect = { x: 125, y: 58, w: 230, h: 144 };
+    this.musicBtn = { x: 332, y: 252, w: 78, h: 16 };
     this.creditsBtn = { x: 416, y: 252, w: 58, h: 16 };
     this.closeCreditsBtn = { x: 196, y: 214, w: 88, h: 20 };
 
@@ -330,6 +331,7 @@ class TitleScene extends Scene {
     const vh = this.game.viewH || BUFFER_H;
     const { mx, my } = this.game.getMouseBufferPos();
 
+    this.musicBtn = { x: vw - 150, y: vh - 22, w: 78, h: 16 };
     this.creditsBtn = { x: vw - 66, y: vh - 22, w: 58, h: 16 };
     this.closeCreditsBtn = { x: Math.round(vw / 2) - 44, y: Math.round(vh / 2) + 78, w: 88, h: 20 };
 
@@ -346,6 +348,18 @@ class TitleScene extends Scene {
           if (tk) g.image(tk, 56, 11, 12, 10);
           PixelUI.txt(g, font, String(d.tickets || 0), 72, 12, g.color(107, 75, 91), LEFT, 7);
         }
+
+        const snd = this.game.sound;
+        const audioReady = snd && snd.isAudioUnlocked();
+        const musicLabel = !snd ? 'MUSIC' : (snd.muted ? 'MUSIC: OFF' : (audioReady ? 'MUSIC: ON' : 'PLAY MUSIC'));
+        const musicHover = PixelUI.pointInRect(mx, my, this.musicBtn);
+        const musicCol = (!audioReady && snd && !snd.muted && Math.floor(frameCount / 22) % 2 === 0)
+          ? g.color(255, 236, 174, 240)
+          : g.color(250, 242, 212, 230);
+        PixelUI.drawButton(
+          g, font, this.musicBtn, musicLabel, musicHover,
+          musicCol, g.color(246, 232, 164)
+        );
 
         const credHover = PixelUI.pointInRect(mx, my, this.creditsBtn);
         PixelUI.drawButton(
@@ -390,7 +404,19 @@ class TitleScene extends Scene {
       return;
     }
 
-    if (PixelUI.pointInRect(mx, my, this.creditsBtn)) {
+    if (PixelUI.pointInRect(mx, my, this.musicBtn)) {
+      const snd = this.game.sound;
+      if (snd) {
+        if (!snd.isAudioUnlocked() && !snd.muted) {
+          snd.unlockAudio();
+          snd.playMusic('title');
+        } else {
+          snd.toggleMute();
+          if (!snd.muted) snd.playMusic('title');
+        }
+        snd.playSfx('ui_click', 0.65);
+      }
+    } else if (PixelUI.pointInRect(mx, my, this.creditsBtn)) {
       this.game.sound.playSfx('ui_click');
       this.showCredits = true;
     } else {
