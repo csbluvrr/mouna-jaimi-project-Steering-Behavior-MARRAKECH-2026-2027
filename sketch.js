@@ -241,6 +241,20 @@ function setupFullscreenButton() {
       fn();
     });
   };
+  const updateRunBtnLabel = () => {
+    const runEl = document.getElementById('btn-run');
+    if (!runEl) return;
+    const isRun = Boolean(game.save && game.save.data && game.save.data.autoSprint);
+    runEl.innerHTML = isRun ? '<kbd>Shift</kbd>Run: ON' : '<kbd>Shift</kbd>Walk';
+  };
+  const toggleRunMode = () => {
+    if (!game.save || !game.save.data) return;
+    game.save.data.autoSprint = !game.save.data.autoSprint;
+    game.save.save();
+    updateRunBtnLabel();
+    if (game.sound) game.sound.playSfx('ui_click', 0.55);
+  };
+  bindHubBtn('btn-run', () => toggleRunMode());
   bindHubBtn('btn-menu', () => triggerMenuToggle());
   bindHubBtn('btn-debug', () => {
     Vehicle.debug = !Vehicle.debug;
@@ -428,6 +442,15 @@ function setupFullscreenButton() {
       return;
     }
 
+    // Touche Shift : bascule Marche / Course (toggle)
+    if (e.key === 'Shift' && !e.repeat) {
+      const tag = e.target && e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        toggleRunMode();
+        return;
+      }
+    }
+
     // Touche F : plein écran natif (hors champs texte)
     if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
       const tag = e.target && e.target.tagName;
@@ -493,6 +516,7 @@ function setupFullscreenButton() {
   }, true);
 
   updateLabel();
+  setTimeout(updateRunBtnLabel, 120);
 }
 
 function setup() {

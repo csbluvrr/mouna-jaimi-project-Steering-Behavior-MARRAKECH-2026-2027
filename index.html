@@ -26,7 +26,7 @@
   <script src="behaviors/BehaviorManager.js?v=20261129k"></script>
   <script src="vehicles/Vehicle.js?v=20261201d"></script>
   <script src="vehicles/Obstacle.js?v=20261129k"></script>
-  <script src="vehicles/Moo.js?v=20261129k"></script>
+  <script src="vehicles/Moo.js?v=20261201ae"></script>
   <script src="vehicles/FairVisitor.js?v=20261201t"></script>
   <script src="vehicles/HubButterfly.js?v=20261129k"></script>
   <script src="vehicles/HubDuckling.js?v=20261129k"></script>
@@ -67,14 +67,14 @@
   <script src="scenes/FoxScene.js?v=20261201lm3"></script>
 
   <!-- 5. Point d'entrée p5.js -->
-  <script src="sketch.js?v=20261201ac"></script>
+  <script src="sketch.js?v=20261201ae"></script>
 </head>
 <body>
   <div id="hud-controls">
     <button id="controls-btn" class="hud-pill" type="button" title="Show Game Controls (C)"><kbd>C</kbd>Controls</button>
     <button id="fullscreen-btn" class="hud-pill" type="button" title="Toggle Fullscreen (F)"><kbd>F</kbd>Fullscreen</button>
     <div id="hub-shortcuts">
-      <span   id="btn-run"      class="hud-pill hud-pill-hint" title="Hold Shift to Run"><kbd>Shift</kbd>Run</span>
+      <button id="btn-run"      class="hud-pill" type="button" title="Toggle Run / Walk (Shift)"><kbd>Shift</kbd>Walk</button>
       <span   id="btn-interact" class="hud-pill hud-pill-hint" title="Press Space to Interact"><kbd>Space</kbd>Talk</span>
       <button id="btn-games" class="hud-pill" type="button" title="Pick a Mini-Game (P)"><kbd>P</kbd>Games</button>
       <button id="btn-map"   class="hud-pill" type="button" title="Open Funfair Map (M)"><kbd>M</kbd>Map</button>

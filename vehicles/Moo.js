@@ -62,9 +62,8 @@ class Moo extends Vehicle {
     if (keyIsDown(UP_ARROW) || keyIsDown(87) || keyIsDown(90)) ky -= 1;
     if (keyIsDown(DOWN_ARROW) || keyIsDown(83)) ky += 1;
 
-    // Course par défaut si Auto-Sprint est activé dans le menu (Shift inverse alors pour marcher doucement !)
-    const autoSprint = Boolean(typeof game !== 'undefined' && game.save && game.save.data && game.save.data.autoSprint);
-    const wantRun = autoSprint ? !keyIsDown(SHIFT) : keyIsDown(SHIFT);
+    // Shift bascule le mode Marche / Course (stocké dans game.save.data.autoSprint)
+    const wantRun = Boolean(typeof game !== 'undefined' && game.save && game.save.data && game.save.data.autoSprint);
     this.maxSpeed = wantRun ? this.runSpeed : this.walkSpeed;
 
     if (kx !== 0 || ky !== 0) {
