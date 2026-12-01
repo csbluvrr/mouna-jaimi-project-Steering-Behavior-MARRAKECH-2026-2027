@@ -794,8 +794,8 @@ class PauseMenu {
         fox: {
           title: 'Legend of Moo',
           lines: [
-            'Battle the AI Fox across',
-            '3 temple stages!',
+            'Battle Hua Cheng the Fox',
+            'Mage across 3 temples!',
             'Dodge shots, grab hearts',
             '& strike with boomerang.',
             'Move: WASD | Throw: Space'

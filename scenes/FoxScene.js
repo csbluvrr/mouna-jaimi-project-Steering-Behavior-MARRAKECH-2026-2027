@@ -365,7 +365,7 @@ class FoxScene extends Scene {
     } else if (phase === 3) {
       this.summonWisps();
       if (this.crystals.length === 0) this.raiseCrystals();
-      this.phaseBanner = { title: 'PHASE 3 : CRYSTAL HIDE & SEEK!', sub: 'The hurt Fox hides behind crystals - curve your boomerang!', timer: 150 };
+      this.phaseBanner = { title: 'PHASE 3 : CRYSTAL HIDE & SEEK!', sub: 'Hua Cheng hides behind crystals - curve your boomerang!', timer: 150 };
     }
   }
 
@@ -1440,7 +1440,7 @@ class FoxScene extends Scene {
     g.rect(343 + Math.round(82 * 0.6), 9, 1, 8);
     g.rect(343 + Math.round(82 * 0.3), 9, 1, 8);
     g.pop();
-    PixelUI.txt(g, font, 'FOX MAGE', 298, 9, g.color(168, 106, 112), LEFT, 6.5);
+    PixelUI.txt(g, font, 'HUA CHENG', 298, 9, g.color(168, 106, 112), LEFT, 6.5);
 
     // Bonus actifs de Moo
     const tags = [];
@@ -1505,7 +1505,7 @@ class FoxScene extends Scene {
     PixelUI.ribbon(g, font, 240, 34, 214, 'LEVEL ' + this.level + ' CLEARED!', g.color(...nextCfg.badgeCol));
 
     PixelUI.txt(g, font, 'NEXT STAGE: ' + nextCfg.name, 240, 58, g.color(92, 62, 78), CENTER, 9);
-    PixelUI.txt(g, font, 'The Fox Mage analyzed your moves and evolved its neurons!', 240, 74, g.color(134, 92, 102), CENTER, 7.6);
+    PixelUI.txt(g, font, 'Hua Cheng the Fox Mage studied your moves and evolved!', 240, 74, g.color(134, 92, 102), CENTER, 7.6);
 
     // Visualisation directe du réseau de neurones 8 -> 8 -> 4 qui vient d'évoluer !
     this.drawMiniBrainHud(g, 84, 92, 146, 84);
@@ -1547,8 +1547,8 @@ class FoxScene extends Scene {
       mood: won ? (this.earnedStars === 3 ? 'gold' : 'win') : 'lose',
       stars: won ? this.earnedStars : (this.earnedStars > 0 ? this.earnedStars : null),
       lines: won
-        ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted AI Gen ' + this.bossGen + ' Fox Mage!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
-        : ['The AI Gen ' + this.bossGen + ' Fox Mage adapted fast!', this.bossPhase >= 3 ? 'Tip: throw beside a crystal, the curve hits the Fox!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
+        ? [!this.wasHit ? 'Flawless run across all 3 stages!' : 'Outsmarted Hua Cheng the Fox Mage (Gen ' + this.bossGen + ')!', 'Hearts left: ' + this.mooHp + ' / ' + this.mooMaxHp]
+        : ['Hua Cheng the Fox Mage (Gen ' + this.bossGen + ') adapted fast!', this.bossPhase >= 3 ? 'Tip: throw beside a crystal, the curve hits Hua Cheng!' : 'Tip: boomerangs pierce wisps, double-jump the dives!'],
       tickets: this.earnedTickets,
       labels: [won ? 'Play Again' : 'Retry Lv.' + this.level, 'Back to Fair'],
       selIdx: this.endIdx

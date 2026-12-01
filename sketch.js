@@ -309,10 +309,10 @@ function setupFullscreenButton() {
     },
     fox: {
       title: 'THE LEGEND OF MOO — CONTROLS',
-      goal: 'Battle the neural-network AI Fox across 3 temple stages! Dodge fireballs and strike with your boomerang.',
+      goal: 'Battle Hua Cheng the Fox Mage across 3 temple stages! Dodge fireballs and strike with your boomerang.',
       rows: [
         ['WASD / Arrows', 'Move Moo & dodge fireballs'],
-        ['Space / Click', 'Throw Boomerang at the Fox'],
+        ['Space / Click', 'Throw Boomerang at Hua Cheng'],
         ['H (then 1-3)', 'Toggle Debug Mode & Stage Picker'],
         ['Tab', 'Open Book Menu / Pause']
       ]
