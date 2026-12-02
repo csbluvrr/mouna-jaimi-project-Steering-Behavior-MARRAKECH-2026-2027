@@ -79,7 +79,7 @@ class HubScene extends Scene {
     this.showTicketCheat = false;
     this.ticketPlusBtn = { x: 66, y: 6, w: 18, h: 16 };
 
-    // Secret de la sortie sud : pousser le mur invisible 14s puis taper "140105" -> Maison & Chambre de Moo !
+    // Secret de la sortie sud : pousser le mur invisible 5s puis taper "140105" -> Maison & Chambre de Moo !
     this.secretGatePushSec = 0;
     this.secretGateReady = false;
     this.secretGateOpen = false;
@@ -489,7 +489,13 @@ class HubScene extends Scene {
       new FairVisitor(862, 166, 'guest_strip', this.game.assets, {
         name: 'Zoro', guestFile: 'zoro_walk', guestW: 32, guestH: 32, guestFrames: 4,
         bounds: [805, 144, 115, 54], emote: 'Interrogation',
-        greeting: "Wait... how did I end up at a funfair? Which way is the Sunny?!"
+        dialogue: {
+          text: "Wait... how did I end up at a funfair? Which way is the Sunny?!",
+          choices: [
+            { label: '1. The way out is south!', reply: "Tch. Leaned on that south gate a while, it creaked... Old man said it answers to the day its maker first opened her eyes." },
+            { label: '2. Want me to walk you to the dock?', reply: "I don't need a guide! ...Fine. Which way is left again?" }
+          ]
+        }
       }),
 
       // === INVITÉE SPÉCIALE : Zaynab, amie de l'autrice venue visiter la fête (sprite 4 poses + portrait) ===
@@ -963,12 +969,12 @@ class HubScene extends Scene {
         : this.walkBounds;
       this.moo.step(this.solids, activeBounds);
 
-      // Détection secrète : pousser vers le bas contre le mur invisible de la sortie sud pendant >= 14 secondes
+      // Détection secrète : pousser vers le bas contre le mur invisible de la sortie sud pendant >= 5 secondes
       const pushingDown = keyIsDown(DOWN_ARROW) || keyIsDown(83);
       if (!this.secretGateOpen && inExitLane && this.moo.pos.y >= 229 && pushingDown) {
         const dtSec = Math.min(0.05, (typeof deltaTime === 'number' ? deltaTime : 16.6) / 1000);
         this.secretGatePushSec += dtSec;
-        if (this.secretGatePushSec >= 14 && !this.secretGateReady) {
+        if (this.secretGatePushSec >= 5 && !this.secretGateReady) {
           this.secretGateReady = true;
           this.game.sound.playSfx('squeak_1', 0.45);
           for (let k = 0; k < 8; k++) {
@@ -3994,7 +4000,7 @@ class HubScene extends Scene {
       this.secretStarCount = 0;
     }
 
-    // Code secret "140105" après avoir poussé le mur invisible sud pendant >= 14 secondes !
+    // Code secret "140105" après avoir poussé le mur invisible sud pendant >= 5 secondes !
     if (this.secretGateReady && !this.secretGateOpen && k >= '0' && k <= '9') {
       this.secretCodeBuf = (this.secretCodeBuf + k).slice(-6);
       if (this.secretCodeBuf === '140105') {

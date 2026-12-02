@@ -6,9 +6,9 @@
 | | |
 |---|---|
 | **Author** | Mouna Jaimi |
-| **GitHub Repository** | [Moo's Funfair](https://github.com/csbluvrr/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027) |
-| **Play Online** | (https://csbluvrr.github.io/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027/) |
-| **Lil video snippet** |  |
+| **GitHub Repository** | [Moo's Funfair]https://github.com/csbluvrr/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027 |
+| **Play Online** | [ PLAY! ]https://csbluvrr.github.io/mouna-jaimi-project-Steering-Behavior-MARRAKECH-2026-2027/ |
+| **Lil video snippet** | [ WATCH! ]https://www.youtube.com/watch?v=Px1XLzrLYwo |
 
 ---
 
